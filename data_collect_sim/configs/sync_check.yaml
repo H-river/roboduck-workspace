@@ -1,0 +1,32 @@
+# scripts/real_sync_check.py: image / IMU clock offset from a walking recording
+work_width: 360           # upright width the frames are tracked at
+max_features: 400
+min_distance_px: 8
+fb_max_px: 1.0            # forward-backward LK check
+ransac_px: 1.0
+ransac_iters: 200
+min_inliers: 15
+max_lag_ms: 200
+lag_step_ms: 1
+highpass_s: 1.0           # moving average removed from both rate series
+window_s: 8.0
+hop_s: 4.0
+self_test:
+  seed: 0
+  fps: 30
+  offset_ms: 40           # frames stamped this late
+  tolerance_ms: 5
+  stamp_jitter_ms: 1.0
+  gyro_noise_rad_s: 0.02
+  image_noise: 3.0
+  jpeg_quality: 85
+  motion_aug: true        # blur + rolling shutter (duckrt.augment) at the tick's camera angular velocity
+  exposure_ms: 8.0
+  readout_ms: 20.6
+  segments:               # [[vx, vy, wz], seconds]
+    - [[0.0, 0.0, 0.0], 2.0]
+    - [[0.2, 0.0, 0.0], 8.0]
+    - [[0.0, 0.0, 0.6], 5.0]
+    - [[0.3, 0.0, 0.0], 8.0]
+    - [[0.0, 0.0, -0.6], 5.0]
+    - [[0.15, 0.0, 0.0], 6.0]

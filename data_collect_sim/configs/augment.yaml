@@ -1,0 +1,33 @@
+# duckrt/augment.py: online augmentations of upright frames (training time). PLACEHOLDER = to be set from
+# real-robot data (exposure log / photos). Source of the exposure numbers: vendor mediad (NOTES supplement §0.2).
+motion:
+  probability: 1.0
+  blur:
+    enabled: true
+    # Exposure time [ms]. PLACEHOLDER: vendor auto-exposure spends shutter up to 600 lines (11.4 ms) before
+    # gain, and up to 1200 lines (22.9 ms) after max analogue gain (exposure.rs SOFT_LINES / HARD_LINES,
+    # 19.05 us / line). Replace with the locked / measured classroom value (docs/real_camera_check.md).
+    exposure_ms: [2.0, 22.9]
+    n_samples: 9                 # minimum samples across the exposure window (raised to >= 1 per pixel of blur)
+  rolling_shutter:
+    enabled: true
+    readout_ms: 20.6             # 1080 sensor lines x 19.05 us (exposure.rs:71), 1920x1080 mode
+    # Which side of the UPRIGHT image is read first. ASSUMPTION (no evidence in the vendor code): the
+    # sensor reads raw rows top to bottom, raw row v -> upright column 719 - v, so upright right first.
+    readout_from: upright_right
+photometric:
+  enabled: true
+  probability: 0.8
+  brightness: [0.8, 1.2]         # PLACEHOLDER
+  contrast: [0.85, 1.15]         # PLACEHOLDER
+  rb_gain: [0.92, 1.08]          # colour temperature as red / blue gains, PLACEHOLDER
+jpeg:
+  enabled: true
+  probability: 0.8
+  quality: [35, 90]              # PLACEHOLDER: WebRTC decoded frames are lossy video, not JPEG
+  chroma: ["420", "422"]
+
+selftest:                        # tests/test_augment.py, scripts/augment_demo.py
+  omegas_rad_s: [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 2.0], [1.2, -0.8, 1.5]]
+  exposures_ms: [5.0, 11.4, 22.9]
+  tolerance_px: 0.5

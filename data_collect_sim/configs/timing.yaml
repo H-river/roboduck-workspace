@@ -1,0 +1,13 @@
+# scripts/timing_sensitivity.py: how much image / IMU time misalignment costs in ground-point error.
+# The image is taken at t; the camera pose used to back-project it is the one at t + delta.
+distances_m: [0.3, 0.5, 1.0, 2.0]       # ground points straight ahead of the camera (horizontal distance) ...
+lateral_m: [-0.25, 0.0, 0.25]           # ... and to the side
+offsets_ms: [-100, -50, -33, -20, -10, 0, 10, 20, 33, 50, 100]
+commands: [stand, vx_0.15, vx_0.2, vx_0.3, vx_0.4, turn_+0.6, turn_-0.6, turn_+1.0, turn_-1.0]   # configs/shake.yaml stats.commands
+multipliers: [1.0, 2.0]                 # dynamic shake multipliers
+seeds: 2
+settle_s: 3.0
+measure_s: 10.0
+miss_error_m: 10.0                      # error assigned when the wrong-pose ray misses the ground (above the horizon)
+goal: {distance_m: 1.0, p95_m: 0.05}    # conclusion: largest |delta| keeping the 1 m p95 below 5 cm
+fine_step_ms: 1                         # delta grid for the threshold search
