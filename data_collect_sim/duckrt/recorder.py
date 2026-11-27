@@ -105,13 +105,17 @@ LABEL_SCHEMA = {"skill_gt": "int16, skill id (configs/skills.yaml) of the ideal 
                 "train": "bool, the frame is used for training (phase in configs/oracle.yaml collect.train_phases)"}
 # extra tables (log_row); None = schema inferred
 _F2, _F3 = _vec(F32, 2), _vec(F64, 3)
-LABEL_TABLE_SCHEMA = pa.schema([
-    ("episode_id", pa.string()), ("step", pa.int32()), ("t", F64), ("image_file", pa.string()), ("stream", pa.string()),
-    ("k", pa.int32()), ("variant", pa.string()),
-    ("stage", pa.int32()), ("stage_kind", pa.string()), ("subinstr_text", pa.string()), ("skill_gt", pa.int16()),
-    ("skill_name", pa.string()), ("point_valid", pa.bool_()), ("point_uv", _F2), ("point_world", _F3), ("path_s", F32),
-    ("path_len", F32), ("reason", pa.string()), ("target_area_px", pa.int32()), ("phase", pa.string()),
-    ("exec_phase", pa.string()), ("train", pa.bool_()),
+LABEL_TABLE_SCHEMA = pa.schema([      # contract fields: configs/vla_io.yaml labels
+    ("episode_id", pa.string()), ("step", pa.int32()), ("t", F64), ("image_file", pa.string()),
+    ("stream", pa.string()),            # fixed (fixed-interval frames) / latest / sel_trunk_gyro / sel_camera_fk (decision frames)
+    ("k", pa.int32()),                  # decision index (decision streams)
+    ("stage", pa.int32()), ("stage_kind", pa.string()), ("subinstr_text", pa.string()), ("subinstr_id", pa.int32()),
+    ("skill_id", pa.int16()), ("skill_name", pa.string()), ("point_valid", pa.bool_()), ("target_uv", _F2),
+    ("patch_index", pa.int16()), ("patch_offset", _F2), ("point_world", _F3), ("path_s", F32), ("path_len", F32),
+    ("reason", pa.string()), ("target_area_px", pa.int32()),
+    ("phase", pa.string()), ("exec_phase", pa.string()), ("train_mask", pa.bool_()), ("stage_ok", pa.bool_()),
+    ("cam_att_meas_rad", _F2), ("imu_pitch_roll_rad", _F2), ("cam_ang_vel", _vec(F32, 3)), ("staleness_s", F32),
+    ("T_world_cam", _vec(F64, 16)),
 ])
 VISIBLE_TABLE_SCHEMA = pa.schema([
     ("episode_id", pa.string()), ("step", pa.int32()), ("stream", pa.string()), ("k", pa.int32()), ("variant", pa.string()),
@@ -119,7 +123,7 @@ VISIBLE_TABLE_SCHEMA = pa.schema([
     ("bbox_uv", _vec(pa.int32(), 4)), ("in_view_frac", F32), ("occluded_frac", F32), ("n_facing", pa.int32()),
     ("n_in_view", pa.int32()), ("n_seen", pa.int32()),
 ])
-TABLE_SCHEMAS = {"labels": LABEL_TABLE_SCHEMA, "decision_labels": LABEL_TABLE_SCHEMA,
+TABLE_SCHEMAS = {"labels": LABEL_TABLE_SCHEMA,
                  "visible": VISIBLE_TABLE_SCHEMA, "decision_visible": VISIBLE_TABLE_SCHEMA}
 INDEX_SCHEMA = pa.schema([("episode_id", pa.string()), ("status", pa.string()), ("path", pa.string()),
                           ("source", pa.string()), ("success", pa.bool_()), ("failure_reason", pa.string()),

@@ -113,11 +113,12 @@ def _project_on_polyline(poly: np.ndarray, xy) -> tuple[int, float, float]:
 
 class StageNav:
     def __init__(self, grid: Grid, plan: dict, corridor_m: float = 0.15, max_start_search_m: float = 0.6,
-                 los_grid: Grid | None = None):
+                 los_grid: Grid | None = None, end_grid: Grid | None = None):
         """los_grid: grid for straight-line checks (default: the planning grid); the planning grid has extra
         clearance (pole margin) the robot does not need on a straight line."""
         self.grid = grid
         self.los_grid = los_grid or grid
+        self.end_grid = end_grid or grid      # straight line to the path's end (full planning clearance)
         self.goal = np.asarray(plan["astar_goal_xy"], float)
         self.tail = [np.asarray(p, float) for p in plan.get("tail") or []]
         self.end = self.tail[-1] if self.tail else self.goal

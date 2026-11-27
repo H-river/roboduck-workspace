@@ -278,7 +278,7 @@ class _Builder:
         d = self.defs[name]
         p = validate_params(d["type"], {**{k: v for k, v in d.items() if k not in ("type", "_file")}, **params}, "ramp")
         L = p["slope_length_m"] * (2 if p["down_slope"] else 1) + p["top_length_m"]
-        back, front = (cc["align_m"], cc["exit_m"]) if entry == "foot" else (cc["exit_m"], cc["align_m"])
+        back = front = max(cc["align_m"], cc["exit_m"])           # either end may become the entry
         m = cc["wall_margin_m"]
         for _ in range(tries):
             yaw = float(self.rng.uniform(-math.pi, math.pi))
@@ -419,6 +419,10 @@ def _attempt(rng, cfg, defs, palette, template) -> dict | None:
         goal, ball = gb
         stages.append({"skill": "approach_kick_left", "kind": "kick", "target": ball.id, "goal": goal.id,
                        "ball_color": "ball", "second_ball": None if second_ball is None else second_ball.params["color"]})
+    wc = cfg.get("wait") or {}
+    if wc and rng.uniform() < wc.get("probability", 0.0):   # "wait in place" stage (skill stand), anywhere
+        stages.insert(int(rng.integers(len(stages) + 1)),
+                      {"skill": "stand", "kind": "wait", "target": None, "duration_s": round(float(rng.uniform(*wc["duration_s"])), 2)})
     # start must be clear of every module (robot radius + half a channel)
     for inst in b.insts:
         if _rect_dist(start, inst.footprint()) < rc["radius_m"] + cfg["channel_m"] / 2:
@@ -466,9 +470,10 @@ def pre_kick(ball_xy, goal_xy, rc: dict) -> dict:
 
 def _next_goal(a: dict, si: int, byid: dict, rc: dict, cfg: dict):
     """Where the stage after si heads first (flag centre / kick or ramp alignment point), or None."""
-    if si + 1 >= len(a["stages"]):
+    nxts = [s for s in a["stages"][si + 1:] if s.get("kind") != "wait"]
+    if not nxts:
         return None
-    nx = a["stages"][si + 1]
+    nx = nxts[0]
     inst = byid[nx["target"]]
     if nx.get("kind") == "kick":
         return np.asarray(pre_kick(inst.pos, byid[nx["goal"]].pos, rc)["align_xy"])
@@ -503,6 +508,69 @@ def _flag_stand_point(inst, a, si, byid, rc, cfg, occ, origin, res) -> np.ndarra
     return best
 
 
+def block_ramp_sides(occ: np.ndarray, origin, res: float, ramps, robot_r: float) -> np.ndarray:
+    """Mark the sides of each ramp (rails + robot_r) as occupied, leaving the lane along its axis free (|lateral| <=
+    inner half width - robot_r) and its two ends open: for straight-line checks along / onto a ramp."""
+    occ = occ.copy()
+    ny, nx = occ.shape
+    X = origin[0] + (np.arange(nx) + 0.5) * res
+    Y = origin[1] + (np.arange(ny) + 0.5) * res
+    XX, YY = np.meshgrid(X, Y)
+    for r in ramps:
+        p = r.params
+        L = float(p.get("total_length_m") or (p["slope_length_m"] * (2 if p["down_slope"] else 1) + p["top_length_m"]))
+        c, s = math.cos(r.yaw), math.sin(r.yaw)
+        dx, dy = XX - r.pos[0], YY - r.pos[1]
+        u, lat = c * dx + s * dy, -s * dx + c * dy
+        outer = p["width_m"] / 2 + p["rail_thickness_m"] + robot_r
+        lane = p["width_m"] / 2 - robot_r
+        occ |= (u >= -robot_r) & (u <= L + robot_r) & (np.abs(lat) <= outer) & (np.abs(lat) > lane)
+    return occ
+
+
+def _string_pull(pts, occ, origin, res):
+    out = [np.asarray(pts[0], float)]
+    i = 0
+    while i < len(pts) - 1:
+        j = len(pts) - 1
+        while j > i + 1 and not _segment_free(occ, origin, res, out[-1], pts[j]):
+            j -= 1
+        out.append(np.asarray(pts[j], float))
+        i = j
+    return out
+
+
+def _route_divergence(route, targets, lookahead_m: float, lock_m: float, skip_from: int | None = None) -> float:
+    """Largest angle [deg] between the look-ahead direction along `route` (polyline) and the nearest-in-angle target
+    point, over route points farther than lock_m from every target (points from index skip_from on are ignored)."""
+    pts = [np.asarray(p, float) for p in route]
+    seg = [(a, b) for a, b in zip(pts[:-1], pts[1:]) if np.linalg.norm(b - a) > 1e-9]
+    if not seg:
+        return 0.0
+    samples = []
+    for k, (a, b) in enumerate(seg):
+        if skip_from is not None and k >= skip_from:
+            break
+        n = max(1, int(np.linalg.norm(b - a) / 0.1))
+        samples += [a + (b - a) * t for t in np.linspace(0, 1, n, endpoint=False)]
+    dense = np.concatenate([np.linspace(a, b, max(2, int(np.linalg.norm(b - a) / 0.05))) for a, b in seg])
+    worst = 0.0
+    T = np.asarray(targets, float)
+    for p in samples:
+        if np.min(np.linalg.norm(T - p, axis=1)) < lock_m:
+            continue
+        d = np.linalg.norm(dense - p, axis=1)
+        ahead = np.nonzero(d >= lookahead_m)[0]
+        idx = np.nonzero(np.linalg.norm(dense - p, axis=1) < 1e-6)[0]
+        start = idx[0] if len(idx) else 0
+        ahead = ahead[ahead > start]
+        q = dense[ahead[0]] if len(ahead) else dense[-1]
+        u = q - p
+        ang = min(abs(math.degrees(math.atan2(u[0] * v[1] - u[1] * v[0], u @ v))) for v in (T - p))
+        worst = max(worst, ang)
+    return worst
+
+
 def _segment_free(occ, origin, res, p0, p1) -> bool:
     p0, p1 = np.asarray(p0, float), np.asarray(p1, float)
     n = max(2, int(math.ceil(np.linalg.norm(p1 - p0) / (res / 2))) + 1)
@@ -533,16 +601,29 @@ def _reachability(a: dict, cfg: dict) -> dict | None:
     cur = cell(cur_xy)
     paths, goals, plans = [], [], []
     for si, st in enumerate(a["stages"]):
-        inst = byid[st["target"]]
         kind = st.get("kind", "flag" if st["skill"] == "go_to" else "kick")
+        if kind == "wait":           # stand where the previous stage ended
+            pl = {"astar_goal_xy": [float(cur_xy[0]), float(cur_xy[1])], "tail": [], "duration_s": st["duration_s"]}
+            paths.append([[round(float(cur_xy[0]), 3), round(float(cur_xy[1]), 3)]])
+            goals.append([round(float(cur_xy[0]), 3), round(float(cur_xy[1]), 3)])
+            plans.append(pl)
+            continue
+        inst = byid[st["target"]]
         if kind == "cross_ramp":
-            pl = ramp_crossing(inst, st["entry_end"], cfg["ramp"]["cross"])   # entry end fixed at placement
-            if not (_segment_free(occ_noramp, origin, res, pl["align_xy"], pl["entry_xy"])
-                    and _segment_free(occ_noramp, origin, res, pl["exit_xy"], pl["out_xy"])):
-                return None
-            if occ[cell(pl["out_xy"])[1], cell(pl["out_xy"])[0]]:
-                return None
-            p = astar(occ, cur, cell(pl["align_xy"]))
+            foot, far, _ = ramp_ends(inst)
+            ends = sorted(("foot", "far"), key=lambda e: float(np.linalg.norm((foot if e == "foot" else far) - cur_xy)))
+            p = None
+            for entry in ends:                                     # the nearer end first
+                pl = ramp_crossing(inst, entry, cfg["ramp"]["cross"])
+                if not (_segment_free(occ_noramp, origin, res, pl["align_xy"], pl["entry_xy"])
+                        and _segment_free(occ_noramp, origin, res, pl["exit_xy"], pl["out_xy"])):
+                    continue
+                if occ[cell(pl["out_xy"])[1], cell(pl["out_xy"])[0]]:
+                    continue
+                p = astar(occ, cur, cell(pl["align_xy"]))
+                if p is not None:
+                    st["entry_end"] = entry
+                    break
         elif kind == "flag":
             stand = _flag_stand_point(inst, a, si, byid, rc, cfg, occ, origin, res)
             pl = {"astar_goal_xy": stand.tolist(), "tail": [], "goal_xy": stand.tolist(), "flag_xy": [float(v) for v in inst.pos[:2]]}
@@ -561,6 +642,20 @@ def _reachability(a: dict, cfg: dict) -> dict | None:
         if p is None:
             return None
         end = pl["tail"][-1] if pl["tail"] else pl["astar_goal_xy"]
+        vd = rc.get("max_view_divergence_deg")
+        if vd is not None:      # the target must stay within reach of the narrow camera view along the route
+            route = _string_pull([world(c) for c in p], occ, origin, res) + [np.asarray(q, float) for q in pl["tail"]]
+            if kind == "flag":
+                tg = [inst.pos[:2]]
+            elif kind == "kick":
+                tg = [inst.pos[:2]]
+            else:
+                tg = [inst.pos[:2], *inst.footprint()]
+            n_astar = len(route) - len(pl["tail"]) - 1
+            div = _route_divergence(route, tg, rc["view_lookahead_m"], rc["view_lock_m"], skip_from=n_astar if kind == "cross_ramp" else None)
+            pl["view_divergence_deg"] = round(div, 1)
+            if div > vd:
+                return None
         paths.append([world(c) for c in p] + [[round(v, 3) for v in q] for q in pl["tail"]])
         goals.append([round(float(end[0]), 3), round(float(end[1]), 3)])
         plans.append(pl)
@@ -577,7 +672,9 @@ def _subinstructions(rng, cfg, stages) -> list[dict]:
     sc = cfg["subinstructions"]
     out = []
     for k, st in enumerate(stages):
-        if st.get("kind") == "cross_ramp":
+        if st.get("kind") == "wait":
+            key, fmt = "wait", {}
+        elif st.get("kind") == "cross_ramp":
             key, fmt = "cross_ramp", {}
         elif st["skill"] == "go_to":
             key = "go_to_flag"
@@ -621,6 +718,22 @@ def generate(seed: int, template: str | None = None, cfg: dict | None = None) ->
             reasons["LayoutError"] = reasons.get("LayoutError", 0) + 1
             continue
         reach = _reachability(a, cfg)
+        if reach is None and len(a["stages"]) > 2:
+            # try other orders of the stages before the kick (wait stages keep their slot): the kick's approach
+            # cone / the view-divergence filter depend on where the previous stage ends
+            import itertools
+
+            movable = [i for i, st in enumerate(a["stages"]) if st.get("kind") in ("flag", "cross_ramp")]
+            base = list(a["stages"])
+            for perm in itertools.islice(itertools.permutations(movable), 1, 24):
+                st2 = list(base)
+                for dst, src in zip(movable, perm):
+                    st2[dst] = base[src]
+                a2 = dict(a, stages=[dict(x) for x in st2])
+                reach = _reachability(a2, cfg)
+                if reach is not None:
+                    a = a2
+                    break
         if reach is None:
             reasons["unreachable"] = reasons.get("unreachable", 0) + 1
             continue

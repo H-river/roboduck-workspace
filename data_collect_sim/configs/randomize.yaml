@@ -63,7 +63,8 @@ ramp:
     wall_margin_m: 0.20         # approach / exit points this far inside the walls
     corridor_clearance_m: 0.15  # other modules keep this far (plus the robot radius) from the approach / exit lines
     align_m: 0.50               # alignment point on the axis this far before the entrance (A* goal of the stage)
-    exit_m: 0.80                # stage path ends this far past the exit (far enough to stay in view after the descent)
+    exit_m: 0.60                # stage path ends this far past the exit (both ends keep max(align_m, exit_m) free;
+                                # the entry is the end nearer to where the previous stage ended)
 distractors:
   flag_probability: 0.5         # extra flags of other colours (single_flag / flag_then_kick / course)
   flag_count: [1, 2]
@@ -74,7 +75,7 @@ distractors:
 wait:
   probability: 0.10
   duration_s: [3.0, 6.0]
-max_attempts: 200               # resampling attempts per scene before giving up
+max_attempts: 1000              # resampling attempts per scene before giving up
 reachability:
   resolution_m: 0.05
   # Kick stage: the stage path ends at the pre-kick stand point, the root this far behind the ball on the
@@ -95,7 +96,14 @@ reachability:
   # angle of "directly behind the ball" (seen from the goal). From the goal side the path has to go round the
   # ball, and with the ~54 deg wide model image the ball and the path cannot both stay in view -> under the
   # rule "no target in view -> search" the robot cannot get round. Open decision (NOTES 第四阶段).
-  kick_approach_max_deg: 45
+  kick_approach_max_deg: 25
+  # 2026-11-28 overnight: reject routes on which the look-ahead direction and the target direction diverge by more
+  # than this (outside the lock zone, before the ramp's straight tail). The model image is only ~54 deg wide
+  # (21.6 left / 32.6 right); with "target not in the picture -> turn_right" and no executor memory, such detours
+  # cannot be followed (the robot spins). Restricts the data distribution; null disables.
+  max_view_divergence_deg: 45
+  view_lookahead_m: 0.7
+  view_lock_m: 0.6
   pole_radius_m: 0.03           # flag poles block (the mat itself is walkable)
   pole_margin_m: 0.03           # extra clearance around poles (thin: the swinging feet reached them at robot_radius)
 
@@ -178,4 +186,4 @@ check:                          # scripts/gen_scenes.py --check
   max_qvel: 50.0
   tile_px: 224
   tiles_per_row: 10
-  workers: 8
+  workers: 4

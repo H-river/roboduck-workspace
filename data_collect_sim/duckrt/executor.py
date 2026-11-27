@@ -1,30 +1,29 @@
 """Executor: turns ideal-VLA (or VLA) outputs into runtime commands. ALL state lives here.
 
-    odo = Odometry(cfg["odometry"], rng)                # PLACEHOLDER model: true motion + drift noise
-    ex = Executor(cfg, skills, K_model_nominal, odo)
-    ex.new_stage("flag")                                # the upper layer moves through the sub-instructions
-    ex.on_vla(out, t_exposure, T_robot_cam_meas)        # at the VLA rate (2 Hz)
-    c = ex.step(t, imu_pitch_deg, kick_active, detector) # at the executor rate (10 Hz) -> ExecCmd
-    if c.done: ...next stage...                          # arrival / kick done is decided HERE, not by the VLA
+    odo = Odometry(cfg["odometry"], rng)                  # PLACEHOLDER model: true motion + drift noise
+    ex = Executor(cfg, K_model, odo)
+    ex.new_stage("flag", t)                               # the upper layer moves through the sub-instructions
+    ex.on_vla(out, t_exposure, T_robot_cam_meas, now)     # each VLA output, when it ARRIVES (after the inference delay)
+    c = ex.step(t, imu_pitch_deg, kick_active, detector)  # 10 Hz -> ExecCmd; c.done: stage finished (executor's call)
 
-What the executor may use (all available on the robot): the VLA output (skill, model-image pixel), the
-camera pose it computes itself (IMU x head FK x calibrated mount: T_robot_cam_meas), its odometry, the
-IMU pitch, whether a kick is playing, and (kick only) a local ball detection after the head-down look.
+The executor only uses what the robot has: the VLA output (skill, model-image pixel), the camera pose it computes itself
+(IMU x head FK x calibrated mount: T_robot_cam_meas at the frame's exposure), its odometry (which also bridges the
+inference delay: the point is placed with the odometry pose at the exposure time), the IMU pitch, whether a kick is
+playing, and in the kick sequence a local ball detection after the look-down.
 
-State machine (configs/oracle.yaml executor):
-  wait       no VLA output yet / output too old              -> STAND
-  follow     go to the latest VLA point (tracked by odometry); a fresh point nearer than lock_m (and not on
-             a ramp) LOCKS it                                 -> phase committed
-  search     VLA says search: turn in place towards the side the point was last seen (latched for the
-             whole search; default side when never seen); a new point ends it
-  committed  walk to the locked ground point by odometry; arrival radius -> stage done (flag), crossing done
-             (ramp, fallback) or the kick sequence
-  ramp       cross_ramp after the IMU saw the climb: direction of the VLA point only (no flat-ground
-             distance); done after the descent, once flat again for flat_after_m
-  kick       settle -> head_down (head command, then local detection: privileged + noise in simulation, or
-             none = ball assumed at the pre-kick geometry from the locked point + odometry) -> head_up ->
-             kick_window (heading hold, vy for the lateral offset) -> KICK when the ball estimate is in the
-             window -> kick_after -> done
+Phases (label phase in brackets; only "vla" frames are for training):
+  settle     [settle]     after a stage switch / at the start: stand settle_s, then wait for a VLA output
+  follow     [vla]        walk to the latest VLA point (odometry-tracked, heading closed loop on the IMU yaw)
+  turn       [vla]        VLA said turn_right / turn_left (no point): turn in place that way (no direction memory)
+  stand      [vla]        VLA said stand (wait stage): stand; the wait stage ends after its duration
+  ramp       [vla]        cross_ramp after the IMU saw the climb: direction of the point only (no flat projection)
+  committed  [committed]  a fresh point nearer than lock_m (flat ground) was LOCKED: walk to it by odometry, VLA ignored
+  confirm    [committed]  flag: at the locked point, read the next VLA output(s); a point >= confirm.min_point_m away
+                          means the locked point was not the path's end -> unlock and follow, else the stage is done
+  look_down  [look_down]  kick: stood kick.stand_back_m before the locked point (the ball): head down, local detection
+  kick_turn / kick_window / kick / kick_after  [kick]  turn so the ball is on the left-foot line (+ the measured shot
+                          bias), small straight steps (no side steps) until the ball estimate is in the window, KICK
+Dead zones (SKILLS_REPORT): forward >= vx_min 0.15, in-place |wz| >= 0.4; side steps are not used.
 """
 
 from __future__ import annotations
@@ -55,9 +54,9 @@ def se2_inv_apply(pose, p):
 
 
 class Odometry:
-    """PLACEHOLDER (until the robot's odometry is measured): the true planar motion between updates,
-    expressed in the previous robot frame, with a per-episode translation scale error and yaw-rate bias,
-    plus random-walk noise. Starts at the true pose (odom frame = world frame at t0, then drifts)."""
+    """PLACEHOLDER (until the robot's odometry is measured): the true planar motion between updates, expressed in the
+    previous robot frame, with a per-episode translation scale error and yaw-rate bias, plus random-walk noise.
+    Starts at the true pose (odom frame = world frame at t0, then drifts)."""
 
     def __init__(self, cfg: dict, rng: np.random.Generator):
         self.cfg, self.rng = cfg, rng
@@ -84,8 +83,8 @@ class Odometry:
             self.pose = np.array([xy[0], xy[1], wrap(self.pose[2] + dpsi_est)])
             self._true, self._t = true, t
         self.hist.append((t, self.pose.copy()))
-        if len(self.hist) > 200:
-            del self.hist[:-200]
+        if len(self.hist) > 300:
+            del self.hist[:-300]
         return self.pose
 
     def pose_at(self, t: float) -> np.ndarray:
@@ -101,15 +100,15 @@ class Odometry:
 
 
 class Disturbance:
-    """Command disturbance during collection (labels are unaffected): segments starting as a Poisson
-    process; each lasts duration_s and adds a heading-rate bias (random sign) and scales vx."""
+    """Command disturbance during collection (labels unaffected): segments start as a Poisson process; a segment is
+    either a heading pull (wz bias, random sign, for duration_s) or a short pause (zero command for pause_s)."""
 
     def __init__(self, cfg: dict, rng: np.random.Generator):
         self.cfg, self.rng = cfg, rng
         self.until = -1.0
-        self.wz, self.vx_scale = 0.0, 1.0
-        self.next_check = None
-        self.log: list[tuple[float, float, float, float]] = []   # (t_start, t_end, wz, vx_scale)
+        self.kind = None
+        self.wz = 0.0
+        self.log: list[dict] = []
 
     def active(self, t: float) -> bool:
         return t < self.until
@@ -119,15 +118,19 @@ class Disturbance:
         if not c.get("enabled", False) or phase not in c["phases"]:
             return tuple(cmd)
         if not self.active(t) and self.rng.uniform() < 1.0 - math.exp(-c["rate_hz"] * dt):
-            dur = float(self.rng.uniform(*c["duration_s"]))
+            if self.rng.uniform() < c["pause_fraction"]:
+                self.kind, dur, self.wz = "pause", float(self.rng.uniform(*c["pause_s"])), 0.0
+            else:
+                self.kind, dur = "heading", float(self.rng.uniform(*c["duration_s"]))
+                self.wz = float(self.rng.uniform(*c["wz_bias"])) * (1 if self.rng.uniform() < 0.5 else -1)
             self.until = t + dur
-            self.wz = float(self.rng.uniform(*c["wz_bias"])) * (1 if self.rng.uniform() < 0.5 else -1)
-            self.vx_scale = float(self.rng.uniform(*c["vx_scale"]))
-            self.log.append((t, t + dur, self.wz, self.vx_scale))
+            self.log.append({"t0": t, "t1": t + dur, "kind": self.kind, "wz": self.wz})
         if not self.active(t):
             return tuple(cmd)
+        if self.kind == "pause":
+            return (0.0, 0.0, 0.0)
         vx, vy, wz = cmd
-        return (vx * self.vx_scale, vy, wz + self.wz)
+        return (vx, vy, wz + self.wz)
 
 
 @dataclass
@@ -136,260 +139,291 @@ class ExecCmd:
     cmd: tuple[float, float, float] = (0.0, 0.0, 0.0)
     head_cmd: tuple | None = None
     kick_foot: str | None = None
-    phase: str = "wait"
+    phase: str = "settle"
     done: bool = False
     fail: str | None = None
     info: dict = field(default_factory=dict)
 
 
-LOCKED_PHASES = ("committed", "kick_settle", "head_down", "head_up", "kick_turn", "kick_window", "kick", "kick_after", "done")
-LABEL_PHASE = {"wait": "wait", "follow": "follow", "search": "search", "ramp": "ramp", "head_down": "head_down"}
+LOCKED_PHASES = ("committed", "confirm_wait", "look_down", "kick_turn", "kick_window", "kick", "kick_after", "done")
+_LABEL_PHASE = {"settle": "settle", "follow": "vla", "turn": "vla", "stand": "vla", "ramp": "vla",
+                "committed": "committed", "confirm": "committed", "confirm_wait": "committed", "done": "committed",
+                "look_down": "look_down", "kick_turn": "kick", "kick_window": "kick", "kick": "kick", "kick_after": "kick"}
 
 
 def label_phase(exec_phase: str) -> str:
-    """Phase written into the labels: everything after a lock (walk to the locked point, the kick
-    sequence) is 'committed'; the head-down look is 'head_down'."""
-    return LABEL_PHASE.get(exec_phase, "committed")
+    """Contract phase (configs/vla_io.yaml phases) of an executor phase."""
+    return _LABEL_PHASE.get(exec_phase, "committed")
 
 
 class Executor:
-    def __init__(self, cfg: dict, skills, K_model: np.ndarray, odo: Odometry, kick_geometry: dict):
+    def __init__(self, cfg: dict, K_model: np.ndarray, odo: Odometry):
         self.cfg = cfg["executor"]
-        self.skills = skills
         self.K_inv = np.linalg.inv(np.asarray(K_model, float))
         self.odo = odo
-        self.kick_geom = kick_geometry          # pre_kick_back_m / pre_kick_lateral_m (the planning convention)
-        self.stage_kind = None
-        self.log: list[dict] = []
         self.pitch_lp = None
         self._t_prev = None
+        self.stage_kind = None
 
     # -- stage control ---------------------------------------------------------------------------------
-    def new_stage(self, kind: str) -> None:
+    def new_stage(self, kind: str, t: float, duration_s: float | None = None) -> None:
         self.stage_kind = kind
-        self.phase = "wait"
-        self.point_odom = None          # latest VLA point (odom frame) and its time
+        self.duration_s = duration_s
+        self.t_stage = t
+        self._set("settle", t)
+        self.point_odom = None
         self.point_t = -1e9
         self.point_dironly = False
-        self.last_side = 0              # memory: side (+1 left / -1 right) of the last point seen; 0 = never
-        self.search_dir = 0
-        self.search_time = 0.0
-        self.n_searches = 0
-        self.search_dirs: list[int] = []
+        self.turn_dir = 0
+        self.turn_time = 0.0
+        self.n_turns = 0
+        self.turn_log: list[tuple[float, int]] = []   # (t start, dir) of each turn segment
         self.lock_odom = None
         self.lock_info = None
-        self.t_phase = None
-        self.ramp_up = self.ramp_down = False
+        self.n_unlocks = 0
+        self.ramp_up = self.ramp_down = False     # ever seen (diagnostics)
+        self.on_ramp = False
         self.ramp_flat_from = None
+        self._ramp_hold, self._t_prev_hold = 0.0, None
+        self.stage_dist = 0.0           # odometry path length in this stage
+        self.up_at_dist = None
+        self._last_xy = None
         self.ball_odom = None
         self.kick_heading = None
         self.detect_info = None
-        self.last_vla = None
-        self.n_unlocks = 0
-        self.last_pr = None             # robot-frame point (at exposure) of the last VLA output (diagnostics)
+        self.n_detect_fail = 0
+        self.last_pr = None
+        self.stand_since = None
+
+    def _set(self, phase: str, t: float) -> None:
+        self.phase, self.t_phase = phase, t
 
     # -- geometry --------------------------------------------------------------------------------------
     def pixel_to_robot(self, uv, T_robot_cam: np.ndarray):
         """(point on the robot-frame ground plane z = 0 or None, bearing [rad] of the pixel ray)."""
         d = T_robot_cam[:3, :3] @ (self.K_inv @ np.array([uv[0], uv[1], 1.0]))
-        t = T_robot_cam[:3, 3]
+        tt = T_robot_cam[:3, 3]
         bearing = math.atan2(d[1], d[0])
         if d[2] >= -1e-6:
             return None, bearing
-        s = -t[2] / d[2]
-        return (t + s * d)[:2], bearing
+        s = -tt[2] / d[2]
+        return (tt + s * d)[:2], bearing
 
-    def _robot_point(self):
-        return se2_inv_apply(self.odo.pose, self.point_odom) if self.point_odom is not None else None
+    def robot_point(self, p_odom):
+        return se2_inv_apply(self.odo.pose, p_odom)
 
-    # -- inputs ----------------------------------------------------------------------------------------
+    # -- VLA input -------------------------------------------------------------------------------------
     def on_vla(self, out, t_exposure: float, T_robot_cam_meas: np.ndarray, now: float) -> None:
-        self.last_vla = out
         c = self.cfg
-        if self.phase == "confirm":                      # flag arrival check: is there still a point further on?
+        if self.phase in LOCKED_PHASES or (self.phase == "settle" and now - self.t_phase < c["settle_s"]):
+            return                                            # locked / settling: VLA outputs are not used
+        if self.phase == "confirm":                           # flag arrival check
             if out.uv is not None:
                 p_r, _ = self.pixel_to_robot(out.uv, T_robot_cam_meas)
                 if p_r is not None and np.linalg.norm(p_r) >= c["confirm"]["min_point_m"]:
                     self.n_unlocks += 1
                     self.lock_odom = None
-                    self.phase = "follow"
-                    self.point_odom = se2_apply(self.odo.pose_at(t_exposure), p_r)
-                    self.point_t = now
-                    self.point_dironly = False
+                    self._take_point(p_r, False, t_exposure, now)
+                    self._set("follow", now)
             return
-        if self.phase in LOCKED_PHASES:
-            return                                        # locked: VLA outputs are not used
-        if out.uv is None:
-            # search label (configured search skill, a fixed convention): turn towards the side the point was
-            # last seen, else the default side; an explicit turn_right is always a right turn. Latched while
-            # the search lasts.
-            if self.phase != "search":
-                self.phase = "search"
-                self.n_searches += 1
-                if out.skill == "turn_right":
-                    self.search_dir = -1
-                else:
-                    self.search_dir = self.last_side or (1 if c["search"]["default_dir"] == "left" else -1)
-                self.search_dirs.append(self.search_dir)
+        if out.skill == "stand":
+            if self.phase != "stand":
+                self._set("stand", now)
+                self.stand_since = now
+            return
+        if out.uv is None:                                    # turn label: turn that way, no memory
+            d = 1 if out.skill == "turn_left" else -1
+            if self.phase != "turn" or d != self.turn_dir:
+                self.turn_dir = d
+                self.n_turns += 1
+                self.turn_log.append((now, d))
+                self._set("turn", now)
             return
         p_r, bearing = self.pixel_to_robot(out.uv, T_robot_cam_meas)
-        pose_e = self.odo.pose_at(t_exposure)
-        on_ramp = self.stage_kind == "cross_ramp" and self.ramp_up and self.ramp_flat_from is None
-        if p_r is None or on_ramp:
-            # direction only: a point 1 m along the pixel's bearing (no flat-ground distance)
+        on_ramp = self.stage_kind == "cross_ramp" and self.on_ramp
+        dironly = p_r is None or on_ramp
+        if dironly:            # direction only: a point dir_point_m along the pixel's bearing (no flat-ground distance)
             p_r = np.array([math.cos(bearing), math.sin(bearing)]) * c["ramp"]["dir_point_m"]
-            self.point_dironly = True
-        else:
-            self.point_dironly = False
-        self.point_odom = se2_apply(pose_e, p_r)
-        self.point_t = now
-        self.last_pr = (np.asarray(p_r, float).copy(), bool(self.point_dironly))
-        rp = self._robot_point()
-        self.last_side = 1 if math.atan2(rp[1], rp[0]) >= 0 else -1
+        self._take_point(p_r, dironly, t_exposure, now)
         d_exp = float(np.linalg.norm(p_r))
-        lockable = (self.stage_kind == "flag" or (self.stage_kind == "kick" and out.skill == "approach_kick_left")
-                    or (self.stage_kind == "cross_ramp" and self.ramp_down))   # ramp: only the exit point, after the descent
-        if not self.point_dironly and d_exp < c["lock_m"]:
-            if lockable:
-                self.lock_odom = self.point_odom.copy()
-                self.lock_info = {"t": now, "d_at_lock": d_exp, "pose_at_lock": self.odo.pose.copy()}
-                self._set("committed", now)
-                return
-        self.phase = "ramp" if on_ramp else "follow"
+        # cross_ramp: the path's end (past the exit) once off the ramp; a false lock is caught by the truth check
+        # cross_ramp: only the path's end (past the exit) can come nearer than lock_m; not while pitched on the ramp
+        lockable = self.stage_kind in ("flag", "kick") or (self.stage_kind == "cross_ramp" and not on_ramp)
+        if not dironly and lockable and d_exp < c["lock_m"]:
+            self.lock_odom = self.point_odom.copy()
+            self.lock_info = {"t": now, "d_at_lock": d_exp, "pose_at_lock": self.odo.pose.tolist(), "skill": out.skill}
+            self._set("committed", now)
+            return
+        self._set("ramp" if on_ramp else "follow", now)
 
-    def _set(self, phase: str, t: float) -> None:
-        self.phase, self.t_phase = phase, t
+    def _take_point(self, p_r, dironly: bool, t_exposure: float, now: float) -> None:
+        self.point_odom = se2_apply(self.odo.pose_at(t_exposure), p_r)
+        self.point_t = now
+        self.point_dironly = dironly
+        self.last_pr = (np.asarray(p_r, float).copy(), dironly)
 
     # -- drive laws ------------------------------------------------------------------------------------
-    def _goto(self, p_r, f, dironly=False):
+    def _goto(self, p_r, f, dironly=False, near=False):
         bearing = math.atan2(p_r[1], p_r[0])
         d = float(np.linalg.norm(p_r))
-        if abs(math.degrees(bearing)) > f["turn_in_place_deg"]:
+        if not near and abs(math.degrees(bearing)) > f["turn_in_place_deg"]:
             return (0.0, 0.0, math.copysign(f["turn_wz"], bearing))
         vx = f["vx_max"] if (dironly or d > f["slow_m"]) else f["vx_min"]
-        return (vx, 0.0, float(np.clip(f["k_yaw"] * bearing, -f["wz_max"], f["wz_max"])))
+        wmax = self.cfg["committed"]["near_wz_max"] if near else f["wz_max"]
+        return (vx, 0.0, float(np.clip(f["k_yaw"] * bearing, -wmax, wmax)))
 
     def _ramp_update(self, t: float, pitch_deg: float, cmd) -> None:
+        """on_ramp (not latched): the low-passed IMU pitch deviates from the flat value by more than the up / down
+        threshold for hold_s of straight walking; back to flat when it stays within flat_thresh for hold_s."""
         r = self.cfg["ramp"]
         straight = cmd[0] > 0.05 and abs(cmd[2]) <= r["straight_wz_max"]
-        if self._t_prev is None or not straight:
+        if self._t_prev is None:
             self._t_prev = t
             return
         a = min(1.0, (t - self._t_prev) / r["pitch_lp_s"])
+        dt = t - self._t_prev
         self._t_prev = t
         self.pitch_lp = pitch_deg if self.pitch_lp is None else self.pitch_lp + a * (pitch_deg - self.pitch_lp)
         dev = self.pitch_lp - r["flat_pitch_deg"]
-        if not self.ramp_up and dev < -r["up_thresh_deg"]:
-            self.ramp_up = True
-        elif self.ramp_up and not self.ramp_down and dev > r["down_thresh_deg"]:
-            self.ramp_down = True
-        elif self.ramp_down and self.ramp_flat_from is None and abs(dev) < r["flat_thresh_deg"]:
-            self.ramp_flat_from = self.odo.pose[:2].copy()
+        if not self.on_ramp:      # entering: only while walking straight (turns rock the trunk pitch)
+            want = straight and (dev < -r["up_thresh_deg"] or dev > r["down_thresh_deg"])
+            need = r["hold_s"]
+        else:                     # leaving: whatever the robot does (turning near the exit kept it "on the ramp")
+            want = not (abs(dev) < r["flat_thresh_deg"])
+            need = r["leave_hold_s"]
+        self._ramp_hold = self._ramp_hold + dt if want != self.on_ramp else 0.0
+        if self._ramp_hold >= need:
+            self.on_ramp = want
+            self._ramp_hold = 0.0
+            self.ramp_up = self.ramp_up or (want and dev < 0)
+            self.ramp_down = self.ramp_down or (want and dev > 0)
 
-    def _arrive(self, t: float) -> None:
-        """At the locked point: kick -> settle (kick sequence), flag -> confirm, ramp -> done."""
-        self._set({"kick": "kick_settle", "flag": "confirm"}.get(self.stage_kind, "done"), t)
+    def _arrive(self, t: float) -> ExecCmd:
+        if self.stage_kind == "kick":
+            p = self.robot_point(self.lock_odom)
+            b = math.atan2(p[1], p[0])
+            if abs(math.degrees(b)) > self.cfg["kick"]["face_tol_deg"] and t - self.t_phase < 6.0:
+                return ExecCmd(Mode.WALK_FLAT, (0.0, 0.0, math.copysign(self.cfg["follow"]["turn_wz"], b)), phase="committed")
+            self._set("look_down", t)
+            return ExecCmd(Mode.STAND, phase="look_down")
+        if self.stage_kind in ("flag", "cross_ramp"):
+            self._set("confirm", t)
+            return ExecCmd(Mode.STAND, phase="confirm")
+        self._set("done", t)
+        return ExecCmd(Mode.STAND, phase="done", done=True, info={"how": "lock_arrival"})
 
     # -- one executor tick -------------------------------------------------------------------------------
     def step(self, t: float, imu_pitch_deg: float, kick_active: bool, detector=None) -> ExecCmd:
         c = self.cfg
         f = c["follow"]
         ph = self.phase
+        xy = self.odo.pose[:2]
+        if self._last_xy is not None:
+            self.stage_dist += float(np.linalg.norm(xy - self._last_xy))
+        self._last_xy = xy.copy()
+        dt = 1.0 / float(c["rate_hz"])
         if ph in ("follow", "ramp") and t - self.point_t > c["vla_stale_s"]:
-            ph = self.phase = "wait"
-        if ph == "wait":
-            return ExecCmd(Mode.STAND, phase="wait")
-        if ph == "search":
-            self.search_time += self.cfg_dt
-            if self.search_time > c["search"]["timeout_s"]:
-                return ExecCmd(Mode.STAND, phase="search", fail="search_timeout")
-            wz = c["search"]["wz"]["left" if self.search_dir > 0 else "right"]
-            return ExecCmd(Mode.WALK_FLAT, (0.0, 0.0, self.search_dir * wz), phase="search")
+            ph = "settle"
+            self._set("settle", t - c["settle_s"])          # wait for a fresh output (no settle delay)
+        if ph == "settle":
+            return ExecCmd(Mode.STAND, phase="settle")
+        if ph == "stand":
+            if self.stage_kind == "wait" and self.duration_s is not None and t - self.stand_since >= self.duration_s:
+                self._set("done", t)
+                return ExecCmd(Mode.STAND, phase="done", done=True, info={"how": "wait_elapsed"})
+            return ExecCmd(Mode.STAND, phase="stand")
+        if ph == "turn":
+            self.turn_time += dt
+            if self.turn_time > c["turn"]["timeout_s"]:
+                return ExecCmd(Mode.STAND, phase="turn", fail="search_timeout")
+            return ExecCmd(Mode.WALK_FLAT, (0.0, 0.0, self.turn_dir * c["turn"]["wz"]), phase="turn")
         if ph in ("follow", "ramp"):
-            cmd = self._goto(self._robot_point(), f if ph == "follow" else {**f, **c["ramp"]["follow"]}, self.point_dironly)
+            self.turn_time = 0.0
+            p = self.robot_point(self.point_odom)
+            cmd = self._goto(p, f if ph == "follow" else {**f, **c["ramp"]["follow"]}, self.point_dironly)
             if self.stage_kind == "cross_ramp":
                 self._ramp_update(t, imu_pitch_deg, cmd)
-                if self.ramp_flat_from is not None and np.linalg.norm(self.odo.pose[:2] - self.ramp_flat_from) >= c["ramp"]["flat_after_m"]:
-                    self._set("done", t)
-                    return ExecCmd(Mode.STAND, phase="done", done=True, info={"how": "imu_descent"})
             return ExecCmd(Mode.WALK_FLAT, cmd, phase=ph)
         if ph == "committed":
-            p = se2_inv_apply(self.odo.pose, self.lock_odom)
+            p = self.robot_point(self.lock_odom)
             d = float(np.linalg.norm(p))
-            arrive = c["arrive_m"][self.stage_kind]
-            if d < arrive or (p[0] < 0 and d < 2 * arrive):
-                self._arrive(t)
-                return ExecCmd(Mode.STAND, phase=self.phase, done=self.phase == "done", info={"how": "lock_arrival"})
+            cc = c["committed"]
+            if self.stage_kind == "kick":
+                target = c["kick"]["stand_back_m"]          # stop this far before the locked point (the ball)
+                if d <= target + c["arrive_m"]["kick"] or p[0] < target * 0.5:
+                    return self._arrive(t)
+                near = d < target + cc["near_m"]
+            else:
+                arrive = c["arrive_m"][self.stage_kind]
+                if d < arrive or (p[0] < cc["behind_x"] and d < cc["near_m"]):
+                    return self._arrive(t)
+                near = d < cc["near_m"]
             if self.stage_kind == "cross_ramp":
                 self._ramp_update(t, imu_pitch_deg, (f["vx_min"], 0.0, 0.0))
-            if p[0] < c["committed"]["behind_x"] and d < c["committed"]["near_m"]:      # passed it: arrived
-                self._arrive(t)
-                return ExecCmd(Mode.STAND, phase=self.phase, done=self.phase == "done", info={"how": "lock_arrival_passed"})
-            if d < c["committed"]["near_m"]:   # close: gentle steering only (sharp turns here toppled the robot)
-                w = float(np.clip(f["k_yaw"] * math.atan2(p[1], p[0]), -c["committed"]["near_wz_max"], c["committed"]["near_wz_max"]))
-                return ExecCmd(Mode.WALK_FLAT, (f["vx_min"], 0.0, w), phase="committed")
-            return ExecCmd(Mode.WALK_FLAT, self._goto(p, {**f, "vx_max": f["vx_min"]}), phase="committed")
+            return ExecCmd(Mode.WALK_FLAT, self._goto(p, {**f, "vx_max": f["vx_min"]}, near=near), phase="committed")
         if ph == "confirm":
+            if self.stage_kind == "cross_ramp" and not self.ramp_up:
+                # never climbed: the locked point was not past the ramp (arrival needs the pitch evidence) -> go on
+                self.n_unlocks += 1
+                self.lock_odom = None
+                self._set("settle", t - c["settle_s"])
+                return ExecCmd(Mode.STAND, phase="settle")
             if t - self.t_phase >= c["confirm"]["wait_s"]:
                 self._set("done", t)
                 return ExecCmd(Mode.STAND, phase="done", done=True, info={"how": "lock_arrival_confirmed", "unlocks": self.n_unlocks})
             return ExecCmd(Mode.STAND, phase="confirm")
         k = c["kick"]
-        if ph == "kick_settle":
-            if t - self.t_phase >= k["settle_s"]:
-                self._set("head_down", t)
-            return ExecCmd(Mode.STAND, phase=ph)
-        if ph == "head_down":
-            if t - self.t_phase >= k["head_down_s"]:
-                det = detector() if (detector is not None and k["detect"] != "lock_odometry") else None
-                if det is not None:
-                    self.ball_odom = se2_apply(self.odo.pose, det)
-                    self.detect_info = {"source": "detector", "ball_robot": [float(det[0]), float(det[1])]}
-                else:   # only the locked point + odometry: ball where the planning convention puts it
-                    pl = self.lock_info["pose_at_lock"]
-                    u = self.lock_odom - pl[:2]
-                    u = u / max(np.linalg.norm(u), 1e-6)
-                    n = np.array([-u[1], u[0]])
-                    g = self.kick_geom
-                    self.ball_odom = self.lock_odom + g["pre_kick_back_m"] * u + g["pre_kick_lateral_m"] * n
-                    self.detect_info = {"source": "lock_odometry"}
-                self._set("head_up", t)
-                return ExecCmd(Mode.STAND, phase="head_up")
-            return ExecCmd(Mode.STAND, head_cmd=tuple(k["head_down_cmd"]), phase="head_down")
-        if ph == "head_up":
-            if t - self.t_phase >= k["head_up_s"]:
-                # heading that puts the ball on the kicking-foot line: rotate by th with -sin(th) x + cos(th) y = foot_y
-                b = se2_inv_apply(self.odo.pose, self.ball_odom)
-                rho = math.hypot(b[0], b[1])
-                th = math.atan2(b[1], b[0]) - math.asin(max(-1.0, min(1.0, k["foot_y"] / max(rho, 1e-6))))
-                self.kick_heading = float(wrap(self.odo.pose[2] + th))
-                self.detect_info["turn_deg"] = math.degrees(th)
-                self._set("kick_turn" if abs(math.degrees(th)) > k["turn_min_deg"] else "kick_window", t)
-            return ExecCmd(Mode.STAND, phase=ph)
+        if ph == "look_down":
+            el = t - self.t_phase
+            if el < k["settle_s"]:
+                return ExecCmd(Mode.STAND, phase="look_down")
+            if el < k["settle_s"] + k["head_down_s"]:
+                return ExecCmd(Mode.STAND, head_cmd=tuple(k["head_down_cmd"]), phase="look_down")
+            det = detector() if (detector is not None and k["detect"] != "lock_odometry") else None
+            if det is None and k["detect"] != "lock_odometry":
+                self.n_detect_fail += 1                    # not in view: give up the sequence, back to the VLA
+                if self.n_detect_fail > k["max_detect_fail"]:
+                    return ExecCmd(Mode.STAND, phase="look_down", fail="ball_not_detected")
+                self.lock_odom = None
+                self._set("settle", t)
+                return ExecCmd(Mode.STAND, phase="settle")
+            if det is not None:
+                self.ball_odom = se2_apply(self.odo.pose, det)
+                self.detect_info = {"source": "detector", "ball_robot": [float(det[0]), float(det[1])]}
+            else:              # only the locked point + odometry: the ball is the locked point
+                self.ball_odom = self.lock_odom.copy()
+                self.detect_info = {"source": "lock_odometry"}
+            b = self.robot_point(self.ball_odom)
+            rho = math.hypot(b[0], b[1])
+            th = math.atan2(b[1], b[0]) - math.asin(max(-1.0, min(1.0, k["foot_y"] / max(rho, 1e-6))))
+            # + measured shot bias compensation (SKILLS_REPORT: after-walk kick goes bias_deg to the side)
+            self.kick_heading = float(wrap(self.odo.pose[2] + th + math.radians(k["bias_comp_deg"])))
+            self.detect_info["turn_deg"] = math.degrees(th) + k["bias_comp_deg"]
+            self._set("kick_turn", t)
+            return ExecCmd(Mode.STAND, phase="kick_turn")
         if ph == "kick_turn":
             err = wrap(self.kick_heading - self.odo.pose[2])
-            if abs(math.degrees(err)) < k["turn_tol_deg"] or t - self.t_phase > k["turn_timeout_s"]:
+            if t - self.t_phase < k["head_up_s"]:
+                return ExecCmd(Mode.STAND, phase="kick_turn")     # head back up first
+            if abs(math.degrees(err)) < k["turn_tol_deg"] or t - self.t_phase > k["head_up_s"] + k["turn_timeout_s"]:
                 self._set("kick_window", t)
                 return ExecCmd(Mode.STAND, phase="kick_window")
-            return ExecCmd(Mode.WALK_FLAT, (0.0, 0.0, math.copysign(self.cfg["follow"]["turn_wz"], err)), phase=ph)
+            return ExecCmd(Mode.WALK_FLAT, (0.0, 0.0, math.copysign(f["turn_wz"], err)), phase="kick_turn")
         if ph == "kick_window":
-            b = se2_inv_apply(self.odo.pose, self.ball_odom)
+            b = self.robot_point(self.ball_odom)
             ey = b[1] - k["foot_y"]
-            if t - self.t_phase < 1e-6 + 1.5 * self.cfg_dt and abs(ey) > k["y_abort"]:
-                self._set("done", t)
-                return ExecCmd(Mode.STAND, phase="done", fail="kick_misaligned", info={"ball_robot": [float(b[0]), float(b[1])], "at": "window_start"})
             if b[0] <= k["trigger_x"] and abs(ey) <= k["y_tol"]:
                 self._set("kick", t)
                 self.detect_info["ball_robot_at_trigger"] = [float(b[0]), float(b[1])]
                 return ExecCmd(Mode.KICK, kick_foot=k["foot"], phase="kick")
             if b[0] < k["abort_x"] or t - self.t_phase > k["window_timeout_s"]:
                 self._set("done", t)
-                return ExecCmd(Mode.STAND, phase="done", fail="kick_misaligned",
-                               info={"ball_robot": [float(b[0]), float(b[1])]})
-            wz = float(np.clip(k["k_heading"] * wrap(self.kick_heading - self.odo.pose[2]), -k["wz_max"], k["wz_max"]))
-            # lateral correction only while the ball is still far: kicking out of a sideways step toppled the robot
-            vy = float(np.clip(k["k_vy"] * ey, -k["vy_max"], k["vy_max"])) if b[0] > k["vy_until_x"] else 0.0
-            return ExecCmd(Mode.WALK_FLAT, (k["vx"], vy, wz), phase=ph)
+                return ExecCmd(Mode.STAND, phase="done", fail="kick_misaligned", info={"ball_robot": [float(b[0]), float(b[1])]})
+            if b[0] < k["straight_x"]:
+                return ExecCmd(Mode.WALK_FLAT, (k["vx"], 0.0, 0.0), phase="kick_window")      # straight steps into the kick
+            off = float(np.clip(k["k_lat_rad_per_m"] * ey, -math.radians(k["lat_max_deg"]), math.radians(k["lat_max_deg"])))
+            wz = float(np.clip(k["k_heading"] * wrap(self.kick_heading + off - self.odo.pose[2]), -k["wz_max"], k["wz_max"]))
+            return ExecCmd(Mode.WALK_FLAT, (k["vx"], 0.0, wz), phase="kick_window")
         if ph == "kick":
             if t - self.t_phase > 0.15 and not kick_active:
                 self._set("kick_after", t)
@@ -398,9 +432,5 @@ class Executor:
             if t - self.t_phase >= k["after_s"]:
                 self._set("done", t)
                 return ExecCmd(Mode.STAND, phase="done", done=True, info={"how": "kick_done"})
-            return ExecCmd(Mode.STAND, phase=ph)
+            return ExecCmd(Mode.STAND, phase="kick_after")
         return ExecCmd(Mode.STAND, phase=ph, done=(ph == "done"))
-
-    @property
-    def cfg_dt(self) -> float:
-        return 1.0 / float(self.cfg["rate_hz"])

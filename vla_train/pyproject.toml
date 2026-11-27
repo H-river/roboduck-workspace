@@ -1,0 +1,23 @@
+[project]
+name = "vla-train"
+version = "0.1.0"
+description = "RoboDuck VLA (DINOv2-S/14 frozen + CLIP text frozen + small fusion transformer), trained on data_collect_sim oracle data"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "torch>=2.5",
+    "torchvision",
+    "transformers>=4.45",
+    "numpy",
+    "pyarrow",
+    "opencv-python-headless==5.1.0.95",
+    "pyyaml",
+    "onnx",
+    "onnxruntime",
+    "matplotlib",
+    "imageio[ffmpeg]",
+    "pytest",
+    "safetensors",
+]
+
+[tool.uv]
+package = false
