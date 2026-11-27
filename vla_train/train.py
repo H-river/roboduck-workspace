@@ -3,7 +3,8 @@
     env -u PYTHONPATH uv run python train.py --data ../data_collect_sim/outputs/datasets/vla_v1 --out runs/v1 --minutes 35
     ... --overfit 200            # pipeline check: 200 samples, no augmentation, until < 1 px and all skills right
 Options: --export <samples_train.parquet> (instead of --data), --val-data / --val-export (held-out), --streams fixed latest,
---att cam_att_meas_rad | imu_pitch_roll_rad | none, --no-aug, --no-kick (mask approach_kick_left), --random-vision.
+--att cam_att_meas_rad | imu_pitch_roll_rad | none, --no-aug, --no-kick (mask approach_kick_left), --random-vision,
+--max-steps, --max-episodes N (data-size curve).
 Writes <out>/model.pt (head weights + metadata: contract version / sha, vision / text sources, args), log.jsonl,
 metrics_val.json.
 """
@@ -64,6 +65,7 @@ def main():
     ap.add_argument("--overfit", type=int, default=0)
     ap.add_argument("--minutes", type=float, default=35.0)
     ap.add_argument("--max-steps", type=int, default=10 ** 9)
+    ap.add_argument("--max-episodes", type=int, default=0, help="keep the first N train episodes (sorted ids); 0 = all")
     ap.add_argument("--batch", type=int, default=64)
     ap.add_argument("--lr", type=float, default=3e-4)
     ap.add_argument("--workers", type=int, default=2)
@@ -80,6 +82,9 @@ def main():
         train = D.from_export(a.export, streams=a.streams, kick=kick)
     else:
         train = D.from_episodes(a.data, streams=a.streams, splits=["train"], kick=kick)
+    if a.max_episodes:
+        keep = set(sorted({r["episode_id"] for r in train})[: a.max_episodes])
+        train = [r for r in train if r["episode_id"] in keep]
     val = []
     for p in a.val_export:
         val += D.from_export(p, streams=["latest"], kick=kick)
@@ -107,7 +112,6 @@ def main():
     log = open(out / "log.jsonl", "a")
     step = 0
     budget = a.minutes * 60
-    est_steps = None
     best = None
 
     def save(tag="model.pt", metrics=None):
@@ -123,10 +127,10 @@ def main():
         el = time.time() - t0
         if el > budget or step >= a.max_steps:
             break
-        if est_steps is None and step == 50:
-            est_steps = int(budget / (el / 50))
-        frac = step / est_steps if est_steps else 0.0
-        lr = a.lr * min(1.0, (step + 1) / 200) * (0.5 * (1 + math.cos(math.pi * min(frac, 1.0))) if est_steps else 1.0)
+        # cosine progress = the larger of elapsed time / budget and step / max-steps (a speed estimate from the first
+        # steps is wrong with many loader workers: those steps consume the prefetched queue)
+        frac = max(el / budget, step / a.max_steps if a.max_steps < 10 ** 9 else 0.0)
+        lr = a.lr * min(1.0, (step + 1) / 200) * 0.5 * (1 + math.cos(math.pi * min(frac, 1.0)))
         for g in opt.param_groups:
             g["lr"] = lr
         b = {k: v.to(dev, non_blocking=True) for k, v in b.items()}

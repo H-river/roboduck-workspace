@@ -146,3 +146,34 @@ v1 closed-loop failure analysis (`outputs/vla_eval/v1_n650`, 4388 driving decisi
 turn_right (target / path not in the picture), model says go_to with a point" (427, 10 %); 8 of the 11 false arrivals ended
 1.0-2.3 m from the flag, i.e. the executor locked such a hallucinated point and declared arrival; 3 ended on the mat's edge
 (0.20-0.21 m from the centre). Point error vs the ideal point: p50 17.5 px in the lower image (near points), 12.2 px above.
+
+### Phase D result: collection finished 06:10
+
+- `outputs/datasets/vla_v1`: **3200 episodes** (layout holdout 100, appearance holdout 100, train 3000), 18.7 GB,
+  1,431,212 labelled frames (all four streams). Templates in train: flag_then_kick 1198 / two_flags 911 / single_flag 891
+  (the prompt's weights with course removed, renormalised: 40 / 30 / 30 %).
+- Truth stage rates (frozen code, all 3200 episodes): **flag 96.6 %** (4154 stages; search timeout 73, false arrival 46,
+  obstacle contact 22) -> gate 85 % passed; **kick 69.3 %** (1258; wrong direction 232, weak 86, misaligned 30, obstacle 25)
+  -> gate 60 % passed, so kick frames are in the training filter (per the prompt's rule they would have been excluded
+  otherwise); wait 100 % (343). Whole episodes ok 2673 / 3200.
+- Full audit (`vla_v1/audit/audit.md`): A1-A6 all pass on all 3200 episodes.
+- Export (`vla_v1/export`): `samples_train.parquet` 447,854 rows under the default filter (stream fixed or latest,
+  train_mask, stage_ok); holdouts 15,431 / 15,813; `contract.json` (v1, sha256 3a591cd3...), `stats.json`
+  (kick_gate_passed true). Reading smoke test (`vla_train/smoke_read.py`, 2000 per split, augmentation on for train):
+  0 problems.
+- **Incident 05:54**: the OOM killer killed a closed-loop worker (collection 4 workers + closed loop 4 workers + the
+  test suite at once). The collection was not affected (its ledger has all 3200), but `multiprocessing.Pool` waited
+  forever for the lost task (58/60 episodes). `run_vla.py` now waits for each result with a timeout and lists lost
+  episodes in its report.
+
+Training speed: the loader was the bottleneck (~1 step/s at batch 64). Profiling: 39 ms / sample, of which ~30 ms in
+the motion-blur warp maps (per-pixel Rodrigues in float64 for each of 9-19 exposure samples).
+`duckrt.augment.motion` now computes one homography per column (K R(t) K^-1); output bit-identical to the old version
+(kept as `motion_reference`, new test), 3x faster. `VLADataset` keeps its fields in numpy arrays and `train.py`
+calls `gc.freeze()` before the loader forks, so 12 workers share the 450 k sample dicts (4.2 GB total). Result:
+**~6.3 steps/s with 12 workers** (was ~1).
+
+Ablation round 1 (`vla_train/runs/ablations/ablations.md`, 10 min each, slow loader, ~600 steps): attitude input
+(camera / IMU / none) and frame stream (latest / sel_trunk_gyro / sel_camera_fk) all within noise of each other
+(within-1-patch 0.667-0.689); no_aug got 7827 steps in the same 10 min (no augmentation cost), so it is not comparable.
+Round 2 repeats them at equal steps (4000) with the fast loader.

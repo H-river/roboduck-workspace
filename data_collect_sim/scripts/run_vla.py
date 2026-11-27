@@ -61,6 +61,7 @@ def main():
     ap.add_argument("--root", required=True)
     ap.add_argument("--workers", type=int, default=3)
     ap.add_argument("--ideal", action="store_true")
+    ap.add_argument("--episode-timeout", type=float, default=900.0, help="seconds to wait for the next result")
     a = ap.parse_args()
     cfg = load_cfg()
     root = resolve(a.root)
@@ -75,15 +76,26 @@ def main():
     t0 = time.time()
     import multiprocessing as mp
 
+    # a worker killed from outside (e.g. the OOM killer) loses its task and Pool then waits forever: wait for each
+    # result with a timeout and report the episodes that never came back instead of hanging
+    res = []
     with mp.get_context("spawn").Pool(processes=a.workers, maxtasksperchild=2) as pool:
-        res = list(pool.imap_unordered(job, jobs))
+        it = pool.imap_unordered(job, jobs)
+        for _ in jobs:
+            try:
+                res.append(it.next(timeout=a.episode_timeout))
+            except mp.TimeoutError:
+                print(f"no result for {a.episode_timeout:.0f} s: giving up on the remaining {len(jobs) - len(res)} episodes", flush=True)
+                break
+        pool.terminate()
+    lost = sorted({j["eid"] for j in jobs} - {r["episode_id"] for r in res})
     for r in res:
         if r.get("traceback"):
             print(r["traceback"])
     import pyarrow.parquet as pq
 
     lines = [f"# Closed-loop VLA evaluation ({a.split}, {', '.join(a.templates)}, {a.n} scenes each)", "",
-             f"- model: `{a.onnx}`; wall {time.time() - t0:.0f} s", ""]
+             f"- model: `{a.onnx}`; wall {time.time() - t0:.0f} s" + (f"; NO RESULT (worker lost): {lost}" if lost else ""), ""]
     out = {}
     for t in a.templates:
         for who in ("model", "ideal") if a.ideal else ("model",):
