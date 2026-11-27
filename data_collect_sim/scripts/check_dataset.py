@@ -1,0 +1,179 @@
+"""Recorder / dataset self-test (step 4.4).
+
+    uv run python scripts/check_dataset.py         # -> <root>/check_report.{md,json}; exit 1 if a check fails
+
+1. record 3 episodes with scripts/record_demo.py's driver (flag segmentation stored per frame);
+2. reload with duckrt.dataset: all ROW_SCHEMA columns present, t strictly increasing, every frame
+   within one image period of its row, command seq consecutive (+1 per row), meta complete;
+3. end-to-end geometry: for every frame where the flag mat is fully visible, project the mat's
+   4 corners (meta modules = privileged) with the row's stored T_world_cam and the model K from
+   the reader -> area centroid of the projected quadrilateral, vs the mat's centroid in a
+   segmentation render taken with that frame (recorder debug); error < geometry_tolerance_px;
+4. disk use per episode, recording overhead on the sim speed.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import os
+import shutil
+import sys
+import time
+from pathlib import Path
+
+os.environ.setdefault("MUJOCO_GL", "egl")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import numpy as np  # noqa: E402
+
+from duckrt.camera import ground_to_pixel  # noqa: E402
+from duckrt.config import CONFIG_DIR, load_camera_cfg, load_sim_cfg, load_yaml, resolve, set_robot  # noqa: E402
+from duckrt.dataset import Dataset  # noqa: E402
+from duckrt.recorder import ROW_SCHEMA  # noqa: E402
+from duckrt.testing import md_table  # noqa: E402
+
+META_KEYS = ["schema_version", "episode_id", "source", "success", "duration_s", "repo", "robot", "policies", "layout",
+             "scene_seed", "randomization", "modules", "camera", "labels_planned"]
+
+
+def poly_centroid(P: np.ndarray) -> np.ndarray:
+    x, y = P[:, 0], P[:, 1]
+    x1, y1 = np.roll(x, -1), np.roll(y, -1)
+    cr = x * y1 - x1 * y
+    a = cr.sum() / 2
+    return np.array([((x + x1) * cr).sum() / (6 * a), ((y + y1) * cr).sum() / (6 * a)])
+
+
+def mat_corners(mod: dict) -> list[np.ndarray]:
+    sx, sy = mod["params"]["mat_size_m"]
+    c, s = math.cos(mod["yaw"]), math.sin(mod["yaw"])
+    p = np.asarray(mod["pos"], float)
+    out = []
+    for ex, ey in ((-1, -1), (1, -1), (1, 1), (-1, 1)):     # counter-clockwise
+        lx, ly = ex * sx / 2, ey * sy / 2
+        out.append(np.array([p[0] + c * lx - s * ly, p[1] + s * lx + c * ly, 0.001]))
+    return out
+
+
+def check_episode(ep, img_period: float, tol: float) -> dict:
+    r = {"episode_id": ep.meta["episode_id"], "rows": len(ep), "frames": len(ep.image_rows())}
+    missing_cols = [f.name for f in ROW_SCHEMA if f.name not in ep.columns]
+    r["columns_ok"] = not missing_cols
+    r["missing_columns"] = missing_cols
+    t = ep.column("t")
+    r["t_monotonic"] = bool(np.all(np.diff(t) > 0))
+    it = ep.column("image_t")
+    rows = ep.image_rows()
+    dt_img = np.abs(it[rows] - t[rows]) if rows else np.array([])
+    r["max_image_row_dt_s"] = float(dt_img.max()) if len(dt_img) else None
+    r["image_dt_ok"] = bool(len(dt_img) and dt_img.max() <= img_period + 1e-9)
+    gaps = np.diff(rows) * float(ep.meta["row_hz"]) ** -1 if len(rows) > 1 else np.array([])
+    r["max_frame_gap_s"] = float(gaps.max()) if len(gaps) else None
+    seq = ep.column("cmd_seq")
+    r["seq_consecutive"] = bool(np.all(np.diff(seq) == 1))
+    r["meta_ok"] = all(k in ep.meta for k in META_KEYS)
+    # geometry
+    dbg_p = ep.path / "debug_segmentation.json"
+    dbg = {d["step"]: d for d in json.loads(dbg_p.read_text())} if dbg_p.exists() else {}
+    flags = [m for m in ep.meta["modules"] if m["type"] == "flag"]
+    K = ep.K_model()
+    n = ep.pp.model_size
+    errs = []
+    for i in rows:
+        d = dbg.get(i)
+        if not d:
+            continue
+        T = ep.T_world_cam(i)
+        for fm in flags:
+            seg = d.get(fm["id"])
+            if seg is None or seg["touches_edge"]:
+                continue
+            px = [ground_to_pixel(c, K, T, n, n) for c in mat_corners(fm)]
+            if any(p is None for p in px):
+                continue    # not fully visible
+            cen = poly_centroid(np.array(px))
+            errs.append(float(np.hypot(cen[0] - seg["u"], cen[1] - seg["v"])))
+    r["geometry_n"] = len(errs)
+    r["geometry_max_px"] = max(errs) if errs else None
+    r["geometry_mean_px"] = float(np.mean(errs)) if errs else None
+    r["geometry_ok"] = bool(errs) and max(errs) < tol
+    r["disk_mb"] = sum(f.stat().st_size for f in ep.path.rglob("*") if f.is_file()) / 1e6
+    r["frames_mb"] = sum(f.stat().st_size for f in (ep.path / "frames").iterdir()) / 1e6
+    return r
+
+
+def overhead(seconds: float) -> dict:
+    """Wall time of the same scripted drive: no camera / camera at image_hz / camera + recorder."""
+    from duckrt.messages import Mode
+    from duckrt.recorder import Recorder
+    from duckrt.runtime import SimRuntime
+    from duckrt.scene.builder import load_layout
+
+    rc = load_yaml(CONFIG_DIR / "recorder.yaml")
+    lay = load_layout(rc["record_demo"]["layout"])
+    out = {}
+    for label in ("no_camera", "camera_5hz", "recorder"):
+        rt = SimRuntime(load_sim_cfg(), layout=lay, camera_cfg=load_camera_cfg(), render_head=label != "no_camera", seed=0)
+        rt.camera.fps = float(rc["image_hz"])
+        rec = None
+        if label == "recorder":
+            root = resolve("outputs/datasets/_overhead")
+            shutil.rmtree(root, ignore_errors=True)
+            rec = Recorder(rt, root=root, cfg=rc)
+            rec.start("script", episode_id="overhead")
+        w0 = time.perf_counter()
+        rt.run(seconds, command_fn=lambda _t: (Mode.WALK_FLAT, (0.2, 0.0, 0.0)))
+        wall = time.perf_counter() - w0
+        if rec is not None:
+            rec.stop(True)
+            shutil.rmtree(resolve("outputs/datasets/_overhead"), ignore_errors=True)
+        out[label] = {"sim_s": seconds, "wall_s": wall, "realtime_factor": seconds / wall}
+        rt.backend.close()
+    return out
+
+
+def main() -> None:
+    set_robot("hd1910")
+    import record_demo
+
+    rc = load_yaml(CONFIG_DIR / "recorder.yaml")
+    cc = rc["check_dataset"]
+    root = resolve(cc["root"])
+    shutil.rmtree(root, ignore_errors=True)
+    print("[1] record")
+    record_demo.record_episodes(root, rc["record_demo"]["episodes"], debug_seg=True)
+    print("[2-3] reload / checks")
+    ds = Dataset(root)
+    res = [check_episode(ds.episode(e), 1.0 / rc["image_hz"], cc["geometry_tolerance_px"]) for e in ds.episode_ids()]
+    print("[4] overhead")
+    ov = overhead(cc["speed_seconds"])
+    checks = {
+        "1_recorded": len(res) == rc["record_demo"]["episodes"],
+        "2_columns_time_seq_meta": all(r["columns_ok"] and r["t_monotonic"] and r["image_dt_ok"] and r["seq_consecutive"] and r["meta_ok"] for r in res),
+        "3_geometry": all(r["geometry_ok"] for r in res),
+        "4_measured": True,
+    }
+    rep = {"episodes": res, "overhead": ov, "checks": checks, "pass": all(checks.values())}
+    (root / "check_report.json").write_text(json.dumps(rep, indent=1, default=float))
+    L = [f"# check_dataset：{'PASS' if rep['pass'] else 'FAIL'}", "",
+         md_table(["检查", "结果"], [[k, "✔" if v else "✘"] for k, v in checks.items()]), "",
+         md_table(["episode", "行", "帧", "列齐全", "t 单调", "帧-行最大时差 s", "seq 连续", "meta", "几何（帧数 / 最大 / 平均 px）",
+                   "磁盘 MB（其中帧）"],
+                  [[r["episode_id"], r["rows"], r["frames"], r["columns_ok"], r["t_monotonic"], r["max_image_row_dt_s"],
+                    r["seq_consecutive"], r["meta_ok"],
+                    f"{r['geometry_n']} / {r['geometry_max_px']:.2f} / {r['geometry_mean_px']:.2f}" if r["geometry_n"] else "—",
+                    f"{r['disk_mb']:.2f} ({r['frames_mb']:.2f})"] for r in res]), "",
+         "## 录制对仿真速度的影响（同一段 vx 0.2 行走，单进程墙钟）", "",
+         md_table(["情况", "仿真 s", "墙钟 s", "实时倍率"],
+                  [[k, f"{v['sim_s']:.0f}", f"{v['wall_s']:.2f}", f"x{v['realtime_factor']:.1f}"] for k, v in ov.items()]), "",
+         f"每秒数据量：{np.mean([r['disk_mb'] / max(r['rows'] / rc['row_hz'], 1e-9) for r in res]):.3f} MB/s"
+         f"（{rc['image_hz']} Hz 帧、JPEG 质量 {rc['jpeg_quality']}、360×640）。"]
+    (root / "check_report.md").write_text("\n".join(L) + "\n")
+    print("\n".join(L))
+    sys.exit(0 if rep["pass"] else 1)
+
+
+if __name__ == "__main__":
+    main()

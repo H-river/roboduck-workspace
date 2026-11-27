@@ -1,0 +1,318 @@
+"""Episode recorder: hangs on SimRuntime.on_tick (the runtime's loop is not modified).
+
+One table row per upper-layer tick (row_hz, configs/recorder.yaml), stored in steps.parquet;
+upright head-camera frames at image_hz as JPEG (the model image is NOT stored: duckrt.dataset
+re-derives it with duckrt.preprocess, so a new crop needs no re-recording).
+
+Timing: on_tick(state, frame, command) runs after the tick's physics; `state` and the frame were
+taken at the tick's start (frame exposure = state.t, the runtime camera clock is set to image_hz).
+Privileged values are snapshotted at the end of every tick, i.e. at the start of the next one, so
+each row's privileged block is at the same time as its robot-side block (row t = state.t).
+
+Row columns (ROW_SCHEMA): index (episode_id, step, t, image_file, image_t); robot-side (imu_quat,
+gyro, imu_pitch, imu_roll, joint_pos, joint_vel, head_q); command (cmd_mode, cmd, head_cmd,
+body_cmd, cmd_seq, skill_id, subinstr_text, subinstr_id); runtime (phase, fall_flag, events);
+camera (T_world_cam, T_robot_cam: of the frame when there is one, else at the row time);
+privileged (base_pos, base_quat, base_yaw, base_lin_vel, ball_pos, ball_vel). Label columns
+(target point truth, validity, skill truth) are NOT here: the next phase computes them offline
+from the privileged state into labels.parquet (LABEL_SCHEMA documents the plan).
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import hashlib
+import json
+import math
+import shutil
+import subprocess
+import time
+from pathlib import Path
+
+import cv2
+import numpy as np
+import pyarrow as pa
+import pyarrow.parquet as pq
+
+from duckrt.config import CONFIG_DIR, ROOT, load_yaml, resolve
+
+SCHEMA_VERSION = 1
+F32, F64 = pa.float32(), pa.float64()
+
+
+def _vec(t, n):
+    return pa.list_(t, n)
+
+
+ROW_SCHEMA = pa.schema([
+    ("episode_id", pa.string()), ("step", pa.int32()), ("t", F64),
+    ("image_file", pa.string()), ("image_t", F64),
+    ("imu_quat", _vec(F64, 4)), ("gyro", _vec(F32, 3)), ("imu_pitch", F32), ("imu_roll", F32),
+    ("joint_pos", _vec(F32, 14)), ("joint_vel", _vec(F32, 14)), ("head_q", _vec(F32, 4)),
+    ("cmd_mode", pa.string()), ("cmd", _vec(F32, 3)), ("head_cmd", _vec(F32, 4)), ("body_cmd", _vec(F32, 6)),
+    ("cmd_seq", pa.int64()), ("skill_id", pa.int16()), ("subinstr_text", pa.string()), ("subinstr_id", pa.int32()),
+    ("phase", pa.string()), ("fall_flag", pa.bool_()), ("events", pa.list_(pa.string())),
+    ("T_world_cam", _vec(F64, 16)), ("T_robot_cam", _vec(F64, 16)),
+    ("base_pos", _vec(F64, 3)), ("base_quat", _vec(F64, 4)), ("base_yaw", F64), ("base_lin_vel", _vec(F64, 3)),
+    ("ball_pos", _vec(F64, 3)), ("ball_vel", _vec(F64, 3)),
+])
+# planned, filled by the next phase into labels.parquet (same episode_id / step keys)
+LABEL_SCHEMA = {"target_uv": "float32[2], model-image pixel of the target's ground contact point",
+                "target_valid": "bool, the target point is inside the valid model-image region and visible",
+                "skill_gt": "int16, skill id (configs/skills.yaml) the oracle would choose"}
+INDEX_SCHEMA = pa.schema([("episode_id", pa.string()), ("status", pa.string()), ("path", pa.string()),
+                          ("source", pa.string()), ("success", pa.bool_()), ("failure_reason", pa.string()),
+                          ("duration_s", F64), ("n_rows", pa.int32()), ("n_frames", pa.int32()), ("layout", pa.string()),
+                          ("scene_seed", pa.int64()), ("robot", pa.string()), ("created", pa.string())])
+
+
+def repo_commit() -> dict:
+    try:
+        sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
+        dirty = bool(subprocess.run(["git", "status", "--porcelain", "--untracked-files=no"], cwd=ROOT,
+                                    capture_output=True, text=True).stdout.strip())
+        return {"commit": sha, "dirty": dirty}
+    except Exception as e:  # noqa: BLE001
+        return {"commit": None, "error": str(e)}
+
+
+def _sha256(p: Path) -> str:
+    return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+
+
+def _jsonable(x):
+    if isinstance(x, dict):
+        return {str(k): _jsonable(v) for k, v in x.items() if not str(k).startswith("_") or k in ("_arena_size", "_arena_centre")}
+    if isinstance(x, (list, tuple)):
+        return [_jsonable(v) for v in x]
+    if isinstance(x, np.ndarray):
+        return x.tolist()
+    if isinstance(x, (np.floating, np.integer, np.bool_)):
+        return x.item()
+    return x
+
+
+class Recorder:
+    def __init__(self, rt, root: str | Path | None = None, cfg: dict | None = None):
+        self.rt = rt
+        self.cfg = cfg or load_yaml(CONFIG_DIR / "recorder.yaml")
+        self.root = resolve(root or self.cfg["default_root"])
+        self.row_period = 1.0 / float(self.cfg["row_hz"])
+        self.img_period = 1.0 / float(self.cfg["image_hz"])
+        self.active = False
+        self._prev_on_tick = rt.on_tick
+        rt.on_tick = self._on_tick
+        if rt.camera is None or not getattr(rt.camera, "real", False):
+            raise RuntimeError("the recorder needs the real-camera model (robot camera config with intrinsics_from)")
+        self.debug_types = set(self.cfg.get("debug_segmentation_types") or [])
+        self.overhead_s = 0.0
+
+    # -- episode control -----------------------------------------------------------------------
+    def start(self, source: str, episode_id: str | None = None, scene: dict | None = None, extra_meta: dict | None = None) -> str:
+        """source: teleop / script / oracle. scene: {layout, scene_seed, randomization, ...} (meta)."""
+        if self.active:
+            raise RuntimeError("episode already recording")
+        rt = self.rt
+        self.episode_id = episode_id or f"{dt.datetime.now():%Y%m%d_%H%M%S}_{source}_{np.random.default_rng().integers(1 << 30):08x}"
+        self.dir = self.root / "_incoming" / self.episode_id
+        if self.dir.exists():
+            shutil.rmtree(self.dir)
+        (self.dir / "frames").mkdir(parents=True)
+        self.source, self.scene, self.extra_meta = source, dict(scene or {}), dict(extra_meta or {})
+        self.rows: list[dict] = []
+        self.debug_rows: list[dict] = []
+        self.n_frames = 0
+        self.t0 = rt.t
+        self.next_row_t = rt.t
+        self.next_img_t = rt.t
+        rt.render_head = True
+        rt.camera.fps = float(self.cfg["image_hz"])
+        rt.next_frame_t = rt.t
+        if self.debug_types:
+            rt.camera.debug_segmentation = True
+        self.annotation = {"skill_id": None, "subinstr_text": None, "subinstr_id": None}
+        self._events: list[str] = []
+        self._kick_prev = rt.switcher.kick is not None
+        self._fall_prev = rt.switcher.fall_flag
+        self._snap = self._snapshot()
+        self.active = True
+        return self.episode_id
+
+    def annotate(self, skill_id: int | None = None, subinstr_text: str | None = None, subinstr_id: int | None = None) -> None:
+        """Sticky annotations written into every following row (executor / oracle / script)."""
+        self.annotation = {"skill_id": skill_id, "subinstr_text": subinstr_text, "subinstr_id": subinstr_id}
+
+    def discard(self) -> None:
+        if self.active:
+            shutil.rmtree(self.dir, ignore_errors=True)
+        self.active = False
+        self.rt.camera.debug_segmentation = False
+
+    def stop(self, success: bool, failure_reason: str | None = None) -> Path:
+        """Write steps.parquet + meta.json, move the episode to <root>/<id> (or <root>/failed/<id>), update the index."""
+        if not self.active:
+            raise RuntimeError("not recording")
+        self.active = False
+        self.rt.camera.debug_segmentation = False
+        tbl = pa.Table.from_pylist(self.rows, schema=ROW_SCHEMA)
+        pq.write_table(tbl, self.dir / "steps.parquet")
+        meta = self._meta(success, failure_reason)
+        (self.dir / "meta.json").write_text(json.dumps(meta, indent=1))
+        if self.debug_rows:
+            (self.dir / "debug_segmentation.json").write_text(json.dumps(self.debug_rows))
+        status = "ok" if success else "failed"
+        dest = (self.root / self.episode_id) if success else (self.root / "failed" / self.episode_id)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        if dest.exists():
+            shutil.rmtree(dest)
+        shutil.move(str(self.dir), str(dest))
+        try:
+            self.dir.parent.rmdir()   # _incoming, when empty
+        except OSError:
+            pass
+        self._update_index(meta, status, dest)
+        return dest
+
+    # -- per tick ------------------------------------------------------------------------------
+    def _on_tick(self, state, frame, command) -> None:
+        if self._prev_on_tick is not None:
+            self._prev_on_tick(state, frame, command)
+        if not self.active:
+            return
+        w0 = time.perf_counter()
+        sw = self.rt.switcher
+        kick_now = sw.kick is not None
+        if kick_now and not self._kick_prev:
+            self._events.append(f"kick_start@{state.t:.3f}")
+        if self._kick_prev and not kick_now:
+            self._events.append(f"kick_end@{state.t:.3f}")
+        if sw.fall_flag and not self._fall_prev:
+            self._events.append(f"fall@{state.t:.3f}")
+        self._kick_prev, self._fall_prev = kick_now, sw.fall_flag
+        if state.t >= self.next_row_t - 1e-9:
+            img_file = img_t = None
+            ext = None
+            if frame is not None and frame.t_exposure >= self.next_img_t - 1e-9:
+                img_file = f"{len(self.rows):06d}.jpg"
+                bgr = cv2.cvtColor(frame.image, cv2.COLOR_RGB2BGR)
+                ok, buf = cv2.imencode(".jpg", bgr, [cv2.IMWRITE_JPEG_QUALITY, int(self.cfg["jpeg_quality"])])
+                (self.dir / "frames" / img_file).write_bytes(buf.tobytes())
+                img_t = float(frame.t_exposure)
+                ext = frame.cam_extrinsics
+                self.n_frames += 1
+                self.next_img_t += self.img_period
+                if self.debug_types and "segmentation" in frame.meta:
+                    self.debug_rows.append({"step": len(self.rows), **self._debug_centroids(frame)})
+            self.rows.append(self._row(state, command, img_file, img_t, ext))
+            self._events = []
+            self.next_row_t += self.row_period
+        self._snap = self._snapshot()
+        self.overhead_s += time.perf_counter() - w0
+
+    def _snapshot(self) -> dict:
+        b = self.rt.backend
+        ball = None
+        for ms in self.rt.backend.world.modules:
+            if ms.type == "ball":
+                ball = ms
+        out = {"base_pos": b.base_pos(), "base_quat": b.base_quat(), "base_yaw": b.base_yaw(),
+               "base_lin_vel": b.base_lin_vel_world(), "ext": self.rt.camera.extrinsics(), "ball_pos": None, "ball_vel": None}
+        if ball is not None:
+            m = b.model
+            j = m.joint(f"mod_{ball.id}_free").id
+            qa, va = m.jnt_qposadr[j], m.jnt_dofadr[j]
+            out["ball_pos"], out["ball_vel"] = b.data.qpos[qa:qa + 3].copy(), b.data.qvel[va:va + 3].copy()
+        return out
+
+    def _row(self, state, cmd, img_file, img_t, ext) -> dict:
+        s = self._snap
+        ext = ext or s["ext"]
+        qb = self.rt.backend.imu.body_quat(state.imu_quat)
+        w, x, y, z = qb
+        pitch = math.asin(max(-1.0, min(1.0, 2 * (w * y - z * x))))
+        roll = math.atan2(2 * (w * x + y * z), 1 - 2 * (x * x + y * y))
+        sw = self.rt.switcher
+        phase = sw.mode.value + (f":{sw.kick.phase}" if sw.kick is not None else "")
+        a = self.annotation
+        return {
+            "episode_id": self.episode_id, "step": len(self.rows), "t": float(state.t), "image_file": img_file, "image_t": img_t,
+            "imu_quat": state.imu_quat.tolist(), "gyro": state.gyro.tolist(), "imu_pitch": pitch, "imu_roll": roll,
+            "joint_pos": state.joint_pos.tolist(), "joint_vel": state.joint_vel.tolist(), "head_q": self.rt.backend.head_q().tolist(),
+            "cmd_mode": None if cmd is None else cmd.mode.value if hasattr(cmd.mode, "value") else str(cmd.mode),
+            "cmd": [0.0, 0.0, 0.0] if cmd is None else list(cmd.cmd),
+            "head_cmd": [0.0] * 4 if (cmd is None or cmd.head_cmd is None) else list(cmd.head_cmd),
+            "body_cmd": [0.0] * 6 if (cmd is None or cmd.body_cmd is None) else list(cmd.body_cmd),
+            "cmd_seq": None if cmd is None else int(cmd.seq),
+            "skill_id": a["skill_id"], "subinstr_text": a["subinstr_text"], "subinstr_id": a["subinstr_id"],
+            "phase": phase, "fall_flag": bool(state.fall_flag), "events": list(self._events),
+            "T_world_cam": ext.T_world_cam.ravel().tolist(), "T_robot_cam": ext.T_robot_cam.ravel().tolist(),
+            "base_pos": s["base_pos"].tolist(), "base_quat": s["base_quat"].tolist(), "base_yaw": float(s["base_yaw"]),
+            "base_lin_vel": s["base_lin_vel"].tolist(),
+            "ball_pos": None if s["ball_pos"] is None else s["ball_pos"].tolist(),
+            "ball_vel": None if s["ball_vel"] is None else s["ball_vel"].tolist(),
+        }
+
+    def _debug_centroids(self, frame) -> dict:
+        """Model-image centroid / area of each module of the debug types, from the segmentation
+        rendered with the frame (same exposure)."""
+        seg = frame.meta["segmentation"]
+        pp = self.rt.camera.pp
+        m = self.rt.backend.model
+        out = {}
+        for inst in self.rt.backend.world.modules:
+            if inst.type not in self.debug_types:
+                continue
+            gids = [g for g in range(m.ngeom) if m.geom(g).name.startswith(f"mod_{inst.id}_")
+                    and m.geom(g).name.endswith(("_mat", "_zone", "_sphere"))]
+            w = pp.upright_to_model(np.isin(seg, gids).astype(np.float32))
+            s = float(w.sum())
+            if s <= 0:
+                out[inst.id] = None
+                continue
+            v, u = np.mgrid[0:w.shape[0], 0:w.shape[1]]
+            out[inst.id] = {"u": float((u * w).sum() / s), "v": float((v * w).sum() / s), "area_px": s,
+                            "touches_edge": bool(w[0].any() or w[-1].any() or w[:, 0].any() or w[:, -1].any())}
+        return out
+
+    # -- meta / index --------------------------------------------------------------------------
+    def _meta(self, success: bool, failure_reason: str | None) -> dict:
+        rt = self.rt
+        c = rt.camera
+        pp = c.pp
+        cards = {}
+        for role, pol in rt.policies.items():
+            cards[role] = {"card": pol.card.name, "onnx": str(pol.card.onnx), "onnx_sha256": _sha256(pol.card.onnx)}
+        mods = []
+        for st in rt.backend.module_states():
+            mods.append(_jsonable({k: st[k] for k in ("id", "type", "definition", "pos", "yaw", "params", "rgba", "sites", "footprint")}))
+        return _jsonable({
+            "schema_version": SCHEMA_VERSION, "episode_id": self.episode_id, "source": self.source,
+            "success": bool(success), "failure_reason": failure_reason,
+            "duration_s": float(rt.t - self.t0), "t_start": float(self.t0), "n_rows": len(self.rows), "n_frames": self.n_frames,
+            "created": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
+            "repo": repo_commit(),
+            "robot": rt.cfg["robot_name"], "policies": cards,
+            "layout": self.scene.get("layout"), "scene_seed": self.scene.get("scene_seed"),
+            "randomization": self.scene.get("randomization", {}), "scene_extra": {k: v for k, v in self.scene.items()
+                                                                                   if k not in ("layout", "scene_seed", "randomization")},
+            "modules": mods,
+            "camera": {"image_frame": "upright", "render_size": [c.width, c.height], "K_upright_render": c.K,
+                       "K_model": c.K_model, "perturbation": c.perturbation, "image_hz": self.cfg["image_hz"],
+                       "jpeg_quality": self.cfg["jpeg_quality"],
+                       "crop": {"r0": pp.r0, "size": pp.crop, "model_size": pp.model_size,
+                                "note": "crop used at recording time; duckrt.dataset applies the CURRENT camera_real.yaml crop"},
+                       "camera_real_yaml_sha256": _sha256(resolve(c.cfg["intrinsics_from"]))},
+            "row_hz": self.cfg["row_hz"], "labels_planned": LABEL_SCHEMA, **self.extra_meta,
+        })
+
+    def _update_index(self, meta: dict, status: str, dest: Path) -> None:
+        p = self.root / "index.parquet"
+        rows = pq.read_table(p).to_pylist() if p.exists() else []
+        rows = [r for r in rows if r["episode_id"] != meta["episode_id"]]
+        lay = meta.get("layout")
+        rows.append({"episode_id": meta["episode_id"], "status": status, "path": str(dest.relative_to(self.root)),
+                     "source": meta["source"], "success": meta["success"], "failure_reason": meta["failure_reason"],
+                     "duration_s": meta["duration_s"], "n_rows": meta["n_rows"], "n_frames": meta["n_frames"],
+                     "layout": lay.get("name") if isinstance(lay, dict) else lay, "scene_seed": meta.get("scene_seed"),
+                     "robot": meta["robot"], "created": meta["created"]})
+        pq.write_table(pa.Table.from_pylist(rows, schema=INDEX_SCHEMA), p)

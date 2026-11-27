@@ -1,6 +1,8 @@
 # Teleop viewer (scripts/teleop.py).
 window:
   head_scale: 3            # head camera image (320x240) shown at this scale
+  min_width: 960           # window at least this wide (HUD text)
+  max_head_height: 960     # smaller scale when the head image would be taller (hd1910 upright 360x640 -> x1)
   inset_width: 300         # top_cam inset, top-right corner (height from the camera aspect)
   hud_height: 132
   font_size: 18

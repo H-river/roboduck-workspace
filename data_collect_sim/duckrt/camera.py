@@ -197,6 +197,7 @@ class HeadCamera:
         self.cfg = hc
         self.backend = backend
         self.cid = backend.model.camera(HEAD_CAM).id
+        self.debug_segmentation = False   # recorder debug: also render a segmentation image per frame
         self.real = bool(hc.get("intrinsics_from"))
         self.fps = float(hc["fps"])
         if self.real:
@@ -276,5 +277,7 @@ class HeadCamera:
         meta = {"K": self.K.copy(), "fovy_deg": self.fovy}
         if self.real:
             meta.update({"image_frame": "upright", "K_model": self.K_model, "perturbation": dict(self.perturbation)})
+        if self.debug_segmentation:
+            meta["segmentation"] = b.render(HEAD_CAM, self.width, self.height, segmentation=True)
         return FrameMsg(t_exposure=b.time, image=img, head_q=b.head_q(), imu_quat=b.imu_quat(),
                         cam_extrinsics=ext, meta=meta)

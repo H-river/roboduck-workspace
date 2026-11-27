@@ -631,3 +631,31 @@
 - 参数的取法：原地转 ±0.6 rad/s（训练原地转范围 [0.4, 1.0]；1.5 测得 ≤ 0.375 不转）；go_to 的 vx 包络 [0.15, 0.3]（0.1 不迈步）；kick 站位取 kick card 的 `spawn.offset_xy`（左脚 (0.09, +0.042)），容差 0.015 m（训练噪声）。
 - 发现：hd1910 上 `approach_kick_right` 不可用（没有 kick_right 权重，§0.1-A3）；表里保留它，执行器读 `available` 决定。
 - 没调参数。
+
+---
+
+## 第 4 步：录制器（2026-11-27）
+
+### 4.1 做了什么
+- `duckrt/recorder.py`（`Recorder`）：挂在 `SimRuntime.on_tick` 上（链上原来的回调），运行时主循环没改。`start(source, episode_id, scene)` / `annotate(skill_id, subinstr_text, subinstr_id)` / `stop(success, failure_reason)` / `discard()`。参数在 `configs/recorder.yaml`：表格 10 Hz（= 上层频率）、图像 5 Hz（开始录制时把运行时相机时钟设成 5 Hz）、JPEG 质量 90。
+- **时间对齐**：`on_tick` 在本 tick 物理步之后调用，但 `state` 和帧都取自 tick 开始；所以特权状态在每个 tick 结束时快照、给下一行用，同一行的机器人侧、特权、相机全是同一时刻（行时间 = `state.t` = 帧曝光时刻）。有帧的行，相机外参取该帧自己的外参。
+- **每行**（`ROW_SCHEMA`，31 列）：索引（episode_id、step、t、image_file、image_t）；机器人侧（imu_quat、gyro、IMU 算的 pitch / roll、14 个关节位置 / 速度（编码器）、头部 4 关节）；命令（cmd_mode、(vx, vy, wz)、head_cmd、body_cmd、cmd_seq、skill_id、subinstr_text / id）；运行时（切换器阶段 `MODE[:kick phase]`、fall_flag、events：kick_start / kick_end / fall）；相机（T_world_cam、T_robot_cam，4×4 展平）；特权（躯干位置 / 姿态 / 偏航 / 线速度、球位置 / 速度）。**不存 model 图像**。
+- **meta.json**：布局完整 dict、场景 seed、随机化参数、各模块的 id / 类型 / 位姿 / 尺寸参数 / 颜色 / site / 足迹；相机（upright 渲染 K、model K、截取参数、扰动、camera_real.yaml 的 sha256）；机器人配置名、各角色的 card 名和 ONNX sha256；来源、成功、失败原因、时长；仓库提交号（含 dirty 标志）、`schema_version`；`labels_planned`（下一阶段写进 `labels.parquet` 的列：target_uv、target_valid、skill_gt）。
+- **格式**：`<root>/<episode_id>/{meta.json, steps.parquet, frames/*.jpg}`，失败的在 `<root>/failed/<episode_id>/`，根目录 `index.parquet`（每条 episode 一行，含 status / 路径）。先写进 `<root>/_incoming/`，结束时整体移动，中途崩溃不会留下半条 episode。没有换别的格式。
+- `duckrt/dataset.py`：`Dataset(root).index() / episode_ids() / episode(id)`；`Episode.column(name)`（数值 → float 数组，定长列表 → (n, k) 数组）、`row(i)`、`image_rows()`、`upright_image(i)`、`model_image(i)`（用**当前** camera_real.yaml 的截取现算）、`K_model()`、`T_world_cam(i)`。
+- `scripts/teleop.py --record [ROOT]`：Enter 开始 / 结束并保存，Backspace 丢弃，R 重置时丢弃当前这条；HUD 显示录制状态；录制期间摔倒过则存到 `failed/`。窗口大小改为按运行时相机算（hd1910 的 upright 360×640 用 1 倍，最小宽 960，`configs/teleop.yaml`）。`--smoke N --record` 可以无窗口自测录制路径（已测）。
+- `scripts/record_demo.py`：flat_single_flag 上 3 条（起点 ±10 cm / ±20° 扰动），站 0.5 s → 特权位姿 P 控制走到旗（和 `Course.goto` 同一律，参数在 recorder.yaml；vx 下限 0.15、原地转 |ωz| ≥ 0.45，避开 1.5 测到的死区）→ 站 1 s。`course_video.py` 没改。
+- `--debug-seg`（`debug_segmentation_types`）：每帧同时渲染分割图，存旗垫在 model 图像里的质心，供几何检查用。
+
+### 4.2 自测（`scripts/check_dataset.py`，报告 `outputs/datasets/check/check_report.md`）：**全部通过**
+| 检查 | 结果 |
+|---|---|
+| 录 3 条 | 3/3 成功（127 / 129 / 134 行，64–67 帧） |
+| 列齐全、t 严格递增、帧与行时差、命令序号连续、meta 齐全 | 全部满足；帧与行时差 0 s（≤ 0.2 s） |
+| 端到端几何：旗垫 4 个角用存下的 T_world_cam 和读取器的 K_model 投影 → 四边形面积质心，对比同一曝光的分割质心 | 55 帧（旗垫完整可见的），最大 0.38 px，平均 0.14–0.18 px（门槛 2 px） |
+| 磁盘 / 速度 | 每条约 1.0 MB（帧占 0.93 MB），0.08 MB/s；单进程实时倍率：无相机 ×34.8、相机 5 Hz ×21.3、加录制 ×18.3 |
+- 几何检查用投影四边形的面积质心，不用旗垫中心的投影（透视下正方形中心的投影不是面积质心，近处会差好几个像素）。
+- `tests/test_recorder.py`：2 s 往返（列、10 Hz / 5 Hz、seq、注释、model 图像）。
+
+### 4.3 调了哪些参数、为什么
+- 没调。record_demo 的 vx 下限和原地转下限来自 1.5 的死区测量，不是为了让自测通过。

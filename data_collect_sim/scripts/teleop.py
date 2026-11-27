@@ -4,14 +4,16 @@ One pygame window. Keys are read as state, so holding and several keys at once w
   W/S  +/- vx     A/D  +/- vy     Q/E  +/- wz        (held = on, released = 0, 0 -> full in 0.3 s)
   Shift  toggle low / high gear (50 % / 100 % of the walk card's command_range)
   1  WALK_FLAT    0  STAND    J  KICK (one-shot)    R  reset the layout    Esc  quit
+  with --record [ROOT]:  Enter  start / stop + save the episode    Backspace  discard it
 
 The upper layer sends a CommandMsg at 10 Hz, the head camera renders at 15 fps and the
 policy runs at its own rate, all on the sim clock; the sim is paced to the wall clock and
-a warning is printed when it falls behind. on_tick(state, frame, command) is the hook for
-the phase-2 recorder (does nothing now).
+a warning is printed when it falls behind. on_tick(state, frame, command) is the runtime hook;
+--record chains duckrt.recorder.Recorder onto it (episodes -> ROOT, default outputs/datasets/teleop).
 
     uv run python scripts/teleop.py --layout demo_v1
     uv run python scripts/teleop.py --layout demo_v1 --autopilot     # headless check: drive to flag A
+    uv run python scripts/teleop.py --robot hd1910 --layout flat_single_flag --record
 """
 
 from __future__ import annotations
@@ -66,6 +68,12 @@ class Teleop:
         self.next_top = 0.0
         self.rtf_hist: list[tuple[float, float]] = []
         self.behind_warn_t = -1e9
+        self.rec = None
+        if getattr(args, "record", None):
+            from duckrt.recorder import Recorder
+
+            self.rec = Recorder(self.rt, root=args.record)
+            self.rec_fell = False
 
     # -- upper layer (10 Hz) --------------------------------------------------------------------
     def target_velocity(self) -> np.ndarray:
@@ -107,9 +115,25 @@ class Teleop:
         elif key == "j":
             self.pending_kick = True
         elif key == "r":
+            if self.rec is not None and self.rec.active:
+                self.rec.discard()
+                print("[record] reset: episode discarded", flush=True)
             self.rt.reset()
             self.vel[:] = 0
             self.mode = Mode.WALK_FLAT
+        elif key == "enter" and self.rec is not None:
+            if not self.rec.active:
+                eid = self.rec.start("teleop", scene={"layout": self.rt.backend.world.layout, "scene_seed": self.args.seed,
+                                                      "randomization": {"overrides": self.overrides}})
+                self.rec_fell = False
+                print(f"[record] started {eid}", flush=True)
+            else:
+                ok = not self.rec_fell
+                path = self.rec.stop(ok, None if ok else "fall")
+                print(f"[record] saved ({'ok' if ok else 'failed: fall'}) -> {path}", flush=True)
+        elif key == "backspace" and self.rec is not None and self.rec.active:
+            self.rec.discard()
+            print("[record] discarded", flush=True)
         return True
 
     # -- sim stepping ---------------------------------------------------------------------------
@@ -120,6 +144,8 @@ class Teleop:
                 self.upper_tick()
                 self.next_upper += self.rt.upper_period
             self.rt.tick()
+            if self.rec is not None and self.rec.active and self.rt.switcher.fall_flag:
+                self.rec_fell = True
             n += 1
         if self.rt.t >= self.next_top - 1e-9:
             tc = self.cam_cfg["top_cam"]
@@ -150,7 +176,8 @@ class Teleop:
             f"actual    vx {v[0]:+.3f}  vy {v[1]:+.3f}  wz {v[2]:+.3f}     pose x {p[0]:+.2f}  y {p[1]:+.2f}  yaw {math.degrees(b.base_yaw()):+6.1f}°",
             (f"head cam pitch {pitch:+.1f}° down" if pitch is not None else "head cam -") + hint,
             f"sim t {self.rt.t:6.1f} s   real-time factor {rtf:.2f}   W/S A/D Q/E move, Shift gear, 1 walk, 0 stand, J kick, R reset, Esc quit",
-        ]
+        ] + ([f"REC {'● ' + self.rec.episode_id + f'  {len(self.rec.rows)} rows' if self.rec.active else 'off'}"
+              "   Enter start / stop + save, Backspace discard"] if self.rec is not None else [])
 
     def realtime_factor(self) -> float:
         h = self.rtf_hist
@@ -163,16 +190,21 @@ class Teleop:
         import pygame
 
         w = self.tcfg["window"]
-        hc = self.cam_cfg["head_camera"]
-        W, H = hc["width"] * w["head_scale"], hc["height"] * w["head_scale"]
+        cw, ch = self.rt.camera.width, self.rt.camera.height
+        scale = min(w["head_scale"], max(1, w["max_head_height"] // ch))
+        W, H = cw * scale, ch * scale
+        self.head_scale = scale
         pygame.init()
-        screen = pygame.display.set_mode((W, H + w["hud_height"]))
+        screen = pygame.display.set_mode((max(W, w["min_width"]), H + w["hud_height"]))
         pygame.display.set_caption(f"RoboDuck teleop — {self.layout_name}")
         font = pygame.font.SysFont("monospace", w["font_size"])
         keymap = {pygame.K_w: "w", pygame.K_s: "s", pygame.K_a: "a", pygame.K_d: "d", pygame.K_q: "q", pygame.K_e: "e"}
         events = {pygame.K_ESCAPE: "escape", pygame.K_LSHIFT: "shift", pygame.K_RSHIFT: "shift", pygame.K_1: "1",
-                  pygame.K_0: "0", pygame.K_j: "j", pygame.K_r: "r"}
+                  pygame.K_0: "0", pygame.K_j: "j", pygame.K_r: "r", pygame.K_RETURN: "enter", pygame.K_KP_ENTER: "enter",
+                  pygame.K_BACKSPACE: "backspace"}
         self.next_upper = self.rt.t
+        if self.args.smoke and self.rec is not None:
+            self.handle_key("enter")   # headless check of the recording path: record the whole smoke run
         wall0, sim0 = time.perf_counter(), self.rt.t
         start_wall = wall0
         running = True
@@ -182,6 +214,8 @@ class Teleop:
                 pygame.image.save(screen, str(out / "window_smoke.png"))
                 print(f"[smoke] {self.args.smoke} s wall -> sim t {self.rt.t:.2f} s, real-time factor {self.realtime_factor():.2f}, "
                       f"frames {self.rt.frames}; screenshot {out / 'window_smoke.png'}")
+                if self.rec is not None and self.rec.active:
+                    self.handle_key("enter")
                 break
             for ev in pygame.event.get():
                 if ev.type == pygame.QUIT:
@@ -218,8 +252,9 @@ class Teleop:
             iw = w["inset_width"]
             ih = int(iw * self.top_img.shape[0] / self.top_img.shape[1])
             surf = pygame.surfarray.make_surface(np.ascontiguousarray(self.top_img.transpose(1, 0, 2)))
-            screen.blit(pygame.transform.smoothscale(surf, (iw, ih)), (W - iw - 6, 6))
-            pygame.draw.rect(screen, (240, 240, 240), (W - iw - 7, 5, iw + 2, ih + 2), 1)
+            SW = screen.get_width()
+            screen.blit(pygame.transform.smoothscale(surf, (iw, ih)), (SW - iw - 6, 6))
+            pygame.draw.rect(screen, (240, 240, 240), (SW - iw - 7, 5, iw + 2, ih + 2), 1)
         for i, line in enumerate(self.hud_lines()):
             col = (255, 90, 90) if ("fall_flag YES" in line or "WATCHDOG" in line) else (230, 230, 230)
             screen.blit(font.render(line, True, col), (8, H + 6 + i * (w["font_size"] + 6)))
@@ -233,9 +268,10 @@ class Teleop:
         os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
         pygame.init()
         w = self.tcfg["window"]
-        hc = self.cam_cfg["head_camera"]
-        W, H = hc["width"] * w["head_scale"], hc["height"] * w["head_scale"]
-        screen = pygame.display.set_mode((W, H + w["hud_height"]))
+        cw, ch = self.rt.camera.width, self.rt.camera.height
+        scale = min(w["head_scale"], max(1, w["max_head_height"] // ch))
+        W, H = cw * scale, ch * scale
+        screen = pygame.display.set_mode((max(W, w["min_width"]), H + w["hud_height"]))
         font = pygame.font.SysFont("monospace", w["font_size"])
         b = self.rt.backend
         target = b.module_state(ac["target"])["pos"][:2]
@@ -290,6 +326,8 @@ def main() -> None:
     ap.add_argument("--autopilot", action="store_true", help="headless key-pressing check (drive to the target flag)")
     ap.add_argument("--smoke", type=float, default=0.0, help="run the real-time window loop headless for N s and exit")
     ap.add_argument("--seed", type=int, default=0, help="sim seed (actuator-delay RNG)")
+    ap.add_argument("--record", nargs="?", const="outputs/datasets/teleop", default=None, metavar="ROOT",
+                    help="record episodes (Enter start / stop + save, Backspace discard; needs --robot hd1910)")
     add_robot_arg(ap)
     args = ap.parse_args()
     set_robot(args.robot)

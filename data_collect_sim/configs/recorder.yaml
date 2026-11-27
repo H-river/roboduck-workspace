@@ -1,0 +1,35 @@
+# Episode recorder (duckrt/recorder.py) and its self-test scripts. Dataset layout:
+#   <root>/index.parquet                     one row per saved episode (ok and failed)
+#   <root>/<episode_id>/meta.json            scene, camera, robot, policies, provenance
+#   <root>/<episode_id>/steps.parquet        one row per upper-layer tick
+#   <root>/<episode_id>/frames/<step>.jpg    upright head-camera frames (JPEG)
+#   <root>/failed/<episode_id>/...           same layout for failed episodes
+schema_version: 1
+row_hz: 10                    # = runtime upper_hz (configs/sim.yaml): one table row per executor tick
+image_hz: 5                   # head-camera frames saved per second (the runtime camera clock is set to this)
+jpeg_quality: 90
+default_root: outputs/datasets
+# debug: also store, per saved frame, the model-image centroid / area of these module types from a
+# segmentation render at the same exposure (used by scripts/check_dataset.py; off for real data)
+debug_segmentation_types: []
+
+record_demo:                  # scripts/record_demo.py
+  layout: flat_single_flag
+  episodes: 3
+  seeds: [0, 1, 2]
+  start_jitter: {xy_m: 0.10, yaw_deg: 20.0}   # robot start perturbation per episode
+  goto:                       # privileged-pose P control (same law as course_video.py Course.goto)
+    vx_max: 0.20
+    vx_min: 0.15              # hd1910 walk does not step below ~0.12 m/s (SKILLS_REPORT)
+    wz_max: 0.6
+    k_yaw: 1.5
+    slow_bearing_deg: 60
+    arrive_m: 0.15
+    timeout_s: 30
+  stand_after_s: 1.0
+  subinstruction: "walk to the red flag"
+
+check_dataset:                # scripts/check_dataset.py
+  root: outputs/datasets/check
+  geometry_tolerance_px: 2.0
+  speed_seconds: 10.0         # sim seconds for the recording-overhead measurement
