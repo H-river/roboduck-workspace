@@ -15,6 +15,7 @@ configs/camera_real.yaml crop / size, so changing the crop needs no re-recording
 from __future__ import annotations
 
 import json
+import warnings
 from pathlib import Path
 
 import cv2
@@ -33,6 +34,13 @@ class Episode:
         self.table = pq.read_table(self.path / "steps.parquet")
         self.pp = pp
         self._cols: dict[str, np.ndarray] = {}
+        rec = (self.meta.get("camera") or {}).get("crop") or {}
+        cur = {"r0": pp.r0, "size": pp.crop, "model_size": pp.model_size}
+        self.crop_recorded = {k: rec.get(k) for k in cur}
+        self.crop_mismatch = bool(rec) and self.crop_recorded != cur
+        if self.crop_mismatch:
+            warnings.warn(f"{self.path.name}: recorded with crop {self.crop_recorded}, reading with the current "
+                          f"configs/camera_real.yaml crop {cur} (model images / K_model use the current one)", stacklevel=2)
 
     def __len__(self) -> int:
         return self.table.num_rows

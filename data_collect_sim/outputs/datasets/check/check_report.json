@@ -13,11 +13,11 @@
    "seq_consecutive": true,
    "meta_ok": true,
    "geometry_n": 17,
-   "geometry_max_px": 0.22847438280951587,
-   "geometry_mean_px": 0.17734625802947146,
+   "geometry_max_px": 0.2283814378689422,
+   "geometry_mean_px": 0.17712078590957137,
    "geometry_ok": true,
-   "disk_mb": 1.019982,
-   "frames_mb": 0.92092
+   "disk_mb": 1.017095,
+   "frames_mb": 0.918089
   },
   {
    "episode_id": "demo_flat_single_flag_s1",
@@ -31,12 +31,12 @@
    "max_frame_gap_s": 0.2,
    "seq_consecutive": true,
    "meta_ok": true,
-   "geometry_n": 17,
-   "geometry_max_px": 0.22501482652046945,
-   "geometry_mean_px": 0.14474006086054156,
+   "geometry_n": 19,
+   "geometry_max_px": 0.27929490304382865,
+   "geometry_mean_px": 0.1499409726017803,
    "geometry_ok": true,
-   "disk_mb": 1.031774,
-   "frames_mb": 0.931017
+   "disk_mb": 1.02763,
+   "frames_mb": 0.926861
   },
   {
    "episode_id": "demo_flat_single_flag_s2",
@@ -50,29 +50,29 @@
    "max_frame_gap_s": 0.2,
    "seq_consecutive": true,
    "meta_ok": true,
-   "geometry_n": 21,
-   "geometry_max_px": 0.37762417680916993,
-   "geometry_mean_px": 0.16361011809301468,
+   "geometry_n": 24,
+   "geometry_max_px": 0.3784597521183673,
+   "geometry_mean_px": 0.15676354855118904,
    "geometry_ok": true,
-   "disk_mb": 1.061648,
-   "frames_mb": 0.957557
+   "disk_mb": 1.058831,
+   "frames_mb": 0.954828
   }
  ],
  "overhead": {
   "no_camera": {
    "sim_s": 10.0,
-   "wall_s": 0.2876566630002344,
-   "realtime_factor": 34.76366546041679
+   "wall_s": 0.31003415299983317,
+   "realtime_factor": 32.25451100545488
   },
   "camera_5hz": {
    "sim_s": 10.0,
-   "wall_s": 0.46943534699994416,
-   "realtime_factor": 21.30218796668754
+   "wall_s": 0.544951668000067,
+   "realtime_factor": 18.350251200623486
   },
   "recorder": {
    "sim_s": 10.0,
-   "wall_s": 0.547741347000283,
-   "realtime_factor": 18.256792288486547
+   "wall_s": 0.6362405989993931,
+   "realtime_factor": 15.71732457143864
   }
  },
  "checks": {

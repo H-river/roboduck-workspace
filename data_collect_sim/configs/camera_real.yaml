@@ -42,7 +42,8 @@ upright:
 # model: the VLA input. Rows crop_r0 .. crop_r0 + crop_size of upright (all 720 columns), then area resize.
 model:
   size: 224
-  crop_r0: 560
+  crop_r0: 344   # top edge 5 deg above the horizon while standing (scripts/choose_crop.py)
+  crop_r0_source: {"rule": "top edge 5 deg above the horizon while standing (scripts/choose_crop.py)", "horizon_margin_deg": 5.0, "standing_pitch_down_deg": 16.87, "measured_on": "sim --robot hd1910, walk zero command, median over 3 seeds x 10.0 s after 3.0 s", "date": "2026-11-27", "to_be_replaced_by": "standing pitch measured on the real robot (scripts/real_ground_check.py)"}
   crop_size: 720
   resize_interpolation: area
   patch_grid: 16

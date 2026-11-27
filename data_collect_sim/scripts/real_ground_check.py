@@ -39,7 +39,7 @@ import numpy as np  # noqa: E402
 import yaml  # noqa: E402
 
 from duckrt.camera import HEAD_CAM, extrinsics_from_data, head_cam_local_pose, pixel_to_ground  # noqa: E402
-from duckrt.config import load_camera_cfg, load_sim_cfg, load_yaml, output_dir, resolve  # noqa: E402
+from duckrt.config import CONFIG_DIR, load_camera_cfg, load_sim_cfg, load_yaml, output_dir, resolve  # noqa: E402
 from duckrt.imu import make_imu  # noqa: E402
 from duckrt.preprocess import Preprocess  # noqa: E402
 from duckrt.testing import md_table  # noqa: E402
@@ -289,10 +289,19 @@ def main() -> None:
         rows.append([mk["name"], mk["ground_m"], [round(v, 1) for v in mk["pixel_raw"]],
                      "—" if p is None else p.round(3).tolist(), "—" if e is None else f"{e * 100:.1f}",
                      "—" if ec is None else f"{ec * 100:.1f}"])
+    # crop rule (scripts/choose_crop.py) applied to the camera pitch measured here (after the correction)
+    from duckrt.evaluation import cam_angles
+    cc = load_yaml(CONFIG_DIR / "crop.yaml")
+    pitch_meas = cam_angles(T)[0]
+    r0_rule = kin.pp.r0_for_pitch(pitch_meas, cc["horizon_margin_deg"])
+    rep["camera_pitch_down_deg"] = float(pitch_meas)
+    rep["crop_r0_rule"] = {"r0": r0_rule, "horizon_margin_deg": cc["horizon_margin_deg"], "configured_r0": kin.pp.r0}
     md = [f"# real_ground_check：{args.shot}", "",
           md_table(["标记", "实测位置 m", "raw 像素", "预测位置 m", "误差 cm", "修正后误差 cm"], rows), "",
           f"让误差最小的相机安装修正：俯仰 {corr[0]:+.2f}°（正 = 更向下）、横滚 {corr[1]:+.2f}°、高度 {corr[2] * 100:+.2f} cm"
           "（相对 configs/robots/hd1910.yaml 的 head_camera 安装值；不自动写回）。", "",
+          f"按这张图修正后的相机俯角 {pitch_meas:+.2f}°（鸭子自己站着时拍的，即站立俯角），用 `scripts/choose_crop.py` 的同一规则"
+          f"（上沿在水平线上方 {cc['horizon_margin_deg']:g}°）算出 r0 = **{r0_rule}**（现在配置的是 {kin.pp.r0}）。", "",
           *([f"未使用的标记：" + "；".join(f"{n}（{why}）" for n, why in skipped), ""] if skipped else [])]
     out.mkdir(parents=True, exist_ok=True)
     (out / "report.json").write_text(json.dumps(rep, indent=1))

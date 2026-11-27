@@ -9,4 +9,6 @@
 
 让误差最小的相机安装修正：俯仰 +0.03°（正 = 更向下）、横滚 -0.00°、高度 -0.02 cm（相对 configs/robots/hd1910.yaml 的 head_camera 安装值；不自动写回）。
 
+按这张图修正后的相机俯角 +17.35°（鸭子自己站着时拍的，即站立俯角），用 `scripts/choose_crop.py` 的同一规则（上沿在水平线上方 5°）算出 r0 = **338**（现在配置的是 344）。
+
 未使用的标记：mk2（outside the camera view (nominal mount)）；mk5（outside the camera view (nominal mount)）

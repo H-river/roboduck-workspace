@@ -105,6 +105,25 @@ class Preprocess:
         """K of an upright image rendered at `width` x (width * 1280 / 720)."""
         return scale_K(self.K_upright, width / self.up_w)
 
+    # -- crop rule (scripts/choose_crop.py) -----------------------------------------------------
+    @property
+    def max_r0(self) -> int:
+        return self.up_h - self.crop
+
+    def r0_for_pitch(self, standing_pitch_down_deg: float, horizon_margin_deg: float) -> int:
+        """Crop rule: with the camera pitched down by standing_pitch_down_deg, put the crop's top
+        edge horizon_margin_deg above the horizon, i.e. at elevation e = pitch + margin above the
+        optical axis: row cy_up - fy_up tan(e), rounded and clamped to [0, max_r0]."""
+        e = np.radians(standing_pitch_down_deg + horizon_margin_deg)
+        r0 = int(round(self.K_upright[1, 2] - self.K_upright[1, 1] * np.tan(e)))
+        return int(min(max(r0, 0), self.max_r0))
+
+    def K_model_for_r0(self, r0: int) -> np.ndarray:
+        """K_model if the crop started at row r0 instead of the configured one."""
+        K = self.K_upright.copy()
+        K[1, 2] -= r0
+        return scale_K(K, self.s)
+
     # -- point transforms (arrays (..., 2), float) -------------------------------------------
     def model_to_upright_px(self, uv) -> np.ndarray:
         uv = np.asarray(uv, dtype=np.float64)

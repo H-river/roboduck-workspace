@@ -1,0 +1,12 @@
+# Model-image crop rule (scripts/choose_crop.py; result written into configs/camera_real.yaml model.crop_r0).
+horizon_margin_deg: 5.0         # crop top edge this far above the horizon while standing (Mo, 2026-11-27)
+margins_deg: [3.0, 5.0, 8.0]    # also reported, for later tuning
+reference_r0: 340               # the task's estimate from the previous round's numbers (sanity check only)
+seeds: 3
+settle_s: 3.0
+measure_s: 10.0
+walk_speeds: [0.15, 0.2, 0.3, 0.4]
+mat_size_m: 0.40
+mat_distances_m: [0.5, 1.0, 2.0, 3.0]
+pole_distances_m: [1.0, 2.0, 3.0]
+pole_heights_m: [0.25, 0.30]

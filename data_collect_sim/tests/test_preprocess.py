@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 import cv2
 import numpy as np
 import pytest
@@ -22,9 +24,25 @@ def grid(n, lo, hi_u, hi_v):
 
 
 def test_model_K_reference(pp):
-    """Task 2.2: with the current intrinsics and r0 = 560, K_model ~ (216.3, 215.5, 85.4, 19.0)."""
+    """K_model from the configured crop: fx, fy, cx do not depend on r0 (~216.3, 215.5, 85.4 with
+    the current intrinsics); cy_model = (cy_up - r0 + 0.5) * 224 / 720 - 0.5."""
     K = pp.K_model
-    assert np.allclose([K[0, 0], K[1, 1], K[0, 2], K[1, 2]], [216.3, 215.5, 85.4, 19.0], atol=0.06)
+    s = pp.model_size / pp.crop
+    cy = (pp.K_upright[1, 2] - pp.r0 + 0.5) * s - 0.5
+    assert np.allclose([K[0, 0], K[1, 1], K[0, 2]], [216.3, 215.5, 85.4], atol=0.06)
+    assert K[1, 2] == pytest.approx(cy, abs=1e-9)
+    assert np.allclose(pp.K_model_for_r0(pp.r0), K)
+
+
+def test_crop_rule(pp):
+    """r0 = round(cy_up - fy_up tan(pitch + margin)), clamped to [0, 560]; the configured r0 is
+    the rule's value for the recorded standing pitch (configs/camera_real.yaml crop_r0_source)."""
+    src = pp.cfg["model"].get("crop_r0_source")
+    if src:
+        assert pp.r0_for_pitch(src["standing_pitch_down_deg"], src["horizon_margin_deg"]) == pp.r0
+    assert pp.r0_for_pitch(0.0, 0.0) == min(round(pp.K_upright[1, 2]), pp.max_r0)
+    assert pp.r0_for_pitch(10.0, 5.0) == round(pp.K_upright[1, 2] - pp.K_upright[1, 1] * np.tan(np.radians(15.0)))
+    assert pp.r0_for_pitch(-30.0, 0.0) == pp.max_r0 and pp.r0_for_pitch(60.0, 10.0) == 0
 
 
 def test_upright_K_and_rotation(pp):
@@ -98,7 +116,9 @@ def test_raw_to_model_image_matches_point_transform(pp):
     model = pp.raw_to_model(raw_img)
     assert model.shape == (pp.model_size, pp.model_size)
     # corners of the checkerboard in upright coordinates -> predicted model positions
-    cu, cv_ = np.meshgrid(np.arange(sq, pp.up_w - 1, sq), np.arange(pp.r0 + sq, pp.r0 + pp.crop - 1, sq))
+    # the pattern's corners are at absolute multiples of sq (upright coordinates), whatever the crop
+    v0 = math.ceil((pp.r0 + 1) / sq) * sq
+    cu, cv_ = np.meshgrid(np.arange(sq, pp.up_w - 1, sq), np.arange(v0, pp.r0 + pp.crop - 1, sq))
     pred = pp.upright_to_model_px(np.stack([cu.ravel(), cv_.ravel()], -1))
     inner = (pred[:, 0] > 6) & (pred[:, 0] < pp.model_size - 7) & (pred[:, 1] > 6) & (pred[:, 1] < pp.model_size - 7)
     mask = pp.valid_model_mask()
