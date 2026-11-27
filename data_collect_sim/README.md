@@ -71,3 +71,24 @@ duckrt/
   upstream.py     从 microduck/src import 部署端常量和 IMU 函数
   config.py, testing.py
 ```
+
+## 第三阶段：供货商鸭子（HD1910）+ 真机相机 + 录制器 + 场景随机化（2026-11-27）
+
+前置：`scripts/fetch_third_party.sh`（按固定提交 sparse 拉取供货商仓库、官方训练仓库、官方运行时、BAM 到 `../third_party/`，约 210 MB，不进 git，拉完校验 75 个文件的 sha256）。默认机器人仍是 XL330；所有测试脚本加 `--robot hd1910` 切换（`configs/robots/`）。详细记录在 `NOTES.md` 第三阶段。
+
+| 脚本 | 做什么 | 输出 |
+|---|---|---|
+| `make_policy_cards_hd1910.py` | 从供货商 deployment contract 生成 `hd1910_walk` / `hd1910_kick_left` card | `configs/policies/` |
+| `check_hd1910_model.py` | 编译后的 hd1910 模型（刚体、关节、140 个几何、0.82 kg）和 contract 逐项比较 | `outputs/hd1910/model_check.json` |
+| `walk_test / stop_test / symmetry_test / ramp_test / kick_test / handoff_test --robot hd1910` | 第一阶段的测试，跑供货商策略 | `outputs/hd1910/<test>/` |
+| `hd1910_skills.py` | 汇总上面各测试 + 相机位姿 / 头部命令 / 滤波对照 | `outputs/hd1910/SKILLS_REPORT.md` |
+| `check_parity_hd1910.py` | 和官方训练环境（mjlab + 供货商执行器）逐项比较观测 / 动力学 / 闭环 | `outputs/hd1910/parity/report.md` |
+| `make_camera_real.py` | 标定 JSON（`configs/calib/`）→ `configs/camera_real.yaml` | |
+| `camera_check.py --robot hd1910` | 全链路投影、可见性、自身入画、步态抖动（真机相机模型） | `outputs/hd1910/camera_check/` |
+| `real_ground_check.py shot.yaml` / `--self-test` | 一张真机原始帧 → 地面误差表 + 相机安装修正量（步骤见 `docs/real_camera_check.md`） | `outputs/real_ground_check/` |
+| `teleop.py --robot hd1910 --record [ROOT]` | 遥控录制：Enter 开始 / 结束并保存，Backspace 丢弃 | `outputs/datasets/teleop/` |
+| `record_demo.py` | 脚本控制在 flat_single_flag 上录 3 条 | `outputs/datasets/demo/` |
+| `check_dataset.py` | 录制器自测（列、时间、序号、端到端几何、磁盘 / 速度） | `outputs/datasets/check/check_report.md` |
+| `gen_scenes.py --n 200 --seed 0 --check` | 程序化场景：生成、编译、站立检查、拼图、确定性 | `outputs/gen_scenes/` |
+
+代码：`duckrt/actuation_hd1910.py`（HD1910 执行器）、`duckrt/imu.py`（IMU 约定）、`duckrt/preprocess.py`（raw / undist / upright / model 四个坐标系，仿真 / 标注 / 真机共用）、`duckrt/camcheck_real.py`、`duckrt/skills.py`（`configs/skills.yaml` 技能表）、`duckrt/recorder.py` / `duckrt/dataset.py`（录制 / 读取）、`duckrt/scene/randomize.py`（`configs/randomize.yaml`）。
