@@ -11,6 +11,7 @@ metrics_val.json.
 from __future__ import annotations
 
 import argparse
+import gc
 import json
 import math
 import time
@@ -114,6 +115,10 @@ def main():
                     "text": tt["source"], "args": vars(a), "step": step, "skill_mask": mask.tolist(), "n_train": len(train),
                     "trainable_params": n_tr, "metrics": metrics}}, out / tag)
 
+    # the loader workers fork from here: freeze the GC so their collections do not write to (= copy) the parent's
+    # sample dicts (see vla.data.VLADataset)
+    gc.collect()
+    gc.freeze()
     for b in dl:
         el = time.time() - t0
         if el > budget or step >= a.max_steps:

@@ -124,3 +124,25 @@ Other checks:
   Disk ~6 MB per episode (non-course). RSS ~1.0-1.5 GB per worker (+~300 MB per scene in a process: workers restart
   every 2 episodes). 14.8 GB RAM: 4 collection workers + a training run fit with the 2 GB guard.
 - Collection target: 100 + 100 held-out episodes first, then up to 3000 train episodes or 08:30.
+
+## Phase D: batch collection + model line (03:19-)
+
+Collection: `scripts/collect.py` from the frozen worktree `~/roboduck_collect` (commit a4c5ec9), 4 workers, templates
+single_flag / two_flags / flag_then_kick, held-out splits first (100 + 100), then train. ~1500-1750 episodes / h
+(less while a training run shares the CPU). Frozen-code stage rates on the first 1100 episodes: flag ~95 %, kick ~70 %,
+wait 100 %.
+
+Model line (vla_train):
+| run | data | training | held-out latest frames: patch hit / within 1 patch / pixel p50 / p95 / skill acc | closed loop |
+|---|---|---|---|---|
+| v0_scratch | gate / test runs (mixed code versions) | 12 min, 717 steps | 0.22 / 0.65 / 17.1 / 77 / 0.898 (3000 frames) | single_flag layout holdout 14/20 (ideal 19/20), skill agreement 86.9 % |
+| v1_n650 | vla_v1 train, 655 episodes (100 k frames) | 15 min, 878 steps | 0.25 / 0.75 / 13.1 / 54 / 0.918 (4000 frames) | layout holdout, model driving: single_flag 16/20, two_flags 11/20 (flag stages 26/35), flag_then_kick 7/20 (flag 13/20, kick 7/13); failures mostly false arrivals (11) and search timeouts (7); skill agreement 87.1 % (4388 decisions) |
+| v2_n1300 | vla_v1 train, ~1300 episodes (197 k frames) | 15 min, 910 steps | 0.26 / 0.76 / 12.8 / 45 / 0.920 (4000 frames) | - |
+
+Training is limited by the data loader (augmentation ~34 ms / sample on the CPU, 2 loader processes while the
+collection runs): ~1 step / s at batch 64.
+
+v1 closed-loop failure analysis (`outputs/vla_eval/v1_n650`, 4388 driving decisions): the largest confusion is "ideal says
+turn_right (target / path not in the picture), model says go_to with a point" (427, 10 %); 8 of the 11 false arrivals ended
+1.0-2.3 m from the flag, i.e. the executor locked such a hallucinated point and declared arrival; 3 ended on the mat's edge
+(0.20-0.21 m from the centre). Point error vs the ideal point: p50 17.5 px in the lower image (near points), 12.2 px above.

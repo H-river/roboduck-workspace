@@ -92,3 +92,22 @@ duckrt/
 | `gen_scenes.py --n 200 --seed 0 --check` | 程序化场景：生成、编译、站立检查、拼图、确定性 | `outputs/gen_scenes/` |
 
 代码：`duckrt/actuation_hd1910.py`（HD1910 执行器）、`duckrt/imu.py`（IMU 约定）、`duckrt/preprocess.py`（raw / undist / upright / model 四个坐标系，仿真 / 标注 / 真机共用）、`duckrt/camcheck_real.py`、`duckrt/skills.py`（`configs/skills.yaml` 技能表）、`duckrt/recorder.py` / `duckrt/dataset.py`（录制 / 读取）、`duckrt/scene/randomize.py`（`configs/randomize.yaml`）。
+
+## 第四阶段：Oracle 数据采集 + 格式契约 + VLA 训练（2026-11-28 通宵）
+
+结论和数字见 `OVERNIGHT_REPORT.md`，设计和决定见 `NOTES.md` 第四阶段。
+
+| 脚本 | 做什么 | 输出 |
+|---|---|---|
+| `record_oracle.py --templates ... --seeds N [--kick-detect lock_odometry]` | 小批量：理想 VLA → 契约编解码 → 推理延迟 → 执行器 → 仿真，按阶段算门槛（`configs/oracle.yaml gates`） | `<root>/report.md`、各 episode |
+| **`collect.py --root outputs/datasets/vla_v1 --holdout 100 --train-max 3000 [--templates ...]`** | **批量采集**（后台、可续跑）：先两个留出集，再训练集；多进程、每 2 条换进程、内存 / 磁盘护栏、失败率报警。**从冻结的 git worktree 运行**（运行中的代码不能改） | `<root>/<split>_s<seed>_<template>/`、`collect_log.jsonl`、`index.parquet` |
+| `audit_dataset.py --root <root>` | 数据审计：字段、契约一致性、重投影、独立分割重渲染、划分不重叠、统计、拼图 | `<root>/audit/` |
+| `export_dataset.py --root <root>` | 导出训练表（每个划分一张 `samples_<split>.parquet`）+ `contract.json` + `stats.json` + README | `<root>/export/` |
+| `preview_episode.py <episode 或 root> [--video]` | 俯视图（轨迹按阶段着色）、带标签的帧、信号曲线、视频 | `<episode>/preview/` |
+| `run_vla.py --onnx <vla.onnx> --split layout_holdout --templates ... --n 20 [--ideal]` | 闭环评估：训练好的模型（ONNX）代替理想 VLA，同一个执行器；和理想 VLA 并排 | `outputs/vla_eval/<name>/report.md` |
+| 测试 | `env -u PYTHONPATH uv run --group dev pytest -q`（84 个，约 20 s；含 `tests/test_vla_io.py` 契约测试） | |
+
+代码：`configs/vla_io.yaml` + `duckrt/vla_io.py`（**格式契约，唯一的编码 / 解码**）、`duckrt/ideal_vla.py`（理想 VLA，纯函数）、
+`duckrt/executor.py`（执行器，所有状态）、`duckrt/nav.py`（每阶段距离场路径）、`duckrt/visibility.py`（分割 → 可见集合）、
+`duckrt/oracle_episode.py`（一条 episode）、`duckrt/vla_policy.py`（ONNX 模型接口），参数都在 `configs/oracle.yaml`。
+模型训练在 workspace 根目录的 `vla_train/`（见其 README）。

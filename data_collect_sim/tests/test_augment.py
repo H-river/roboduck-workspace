@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import cv2
 import numpy as np
 import pytest
 
-from duckrt.augment import Augmenter, jpeg, motion, photometric
+from duckrt.augment import Augmenter, jpeg, motion, motion_reference, photometric
 from duckrt.config import CONFIG_DIR, load_yaml
 from duckrt.preprocess import Preprocess
 
@@ -77,3 +78,15 @@ def test_checkerboard_corners_follow_map(K, omega):
         err, shift, _ = checker_corner_errors(K, np.array(omega), exp_ms / 1000, rs["readout_ms"] / 1000, rs["readout_from"], h=H, w=W)
         assert len(err) > 20 and err.max() < CFG["selftest"]["tolerance_px"], (exp_ms, err.max())
         assert shift.max() > 1.0
+
+
+def test_fast_motion_matches_reference(K):
+    rng = np.random.default_rng(3)
+    for _ in range(8):
+        img = cv2.GaussianBlur(rng.uniform(0, 255, (120, 160, 3)).astype(np.uint8), (0, 0), 2)
+        om, e = rng.normal(0, 1.2, 3), float(rng.uniform(0.002, 0.0229))
+        a = motion(img, K, om, e, 0.0206, "upright_right")
+        b = motion_reference(img, K, om, e, 0.0206, "upright_right")
+        assert np.abs(a.image.astype(int) - b.image.astype(int)).max() <= 1 and a.params == b.params
+        uv = rng.uniform(0, 119, (4, 2))
+        assert np.allclose(a.map_points(uv), b.map_points(uv))

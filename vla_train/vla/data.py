@@ -85,27 +85,35 @@ def from_export(path, streams=("fixed", "latest"), kick: bool = True) -> list[di
 
 
 class VLADataset(torch.utils.data.Dataset):
+    """The fields __getitem__ needs are packed into numpy arrays: the loader processes never touch the per-sample dicts,
+    so (with gc.freeze() in the parent before the workers fork, see train.py) they share the sample list instead of
+    copying it page by page (~0.6 GB per worker for 300 k samples otherwise)."""
+
     def __init__(self, samples: list[dict], text_table: dict, augment: bool = False, att_key: str = "cam_att_meas_rad",
                  seed: int = 0, no_att: bool = False):
-        self.s, self.text = samples, text_table["emb"]
+        self.text = text_table["emb"]
         self.augment, self.att_key, self.seed, self.no_att = augment, att_key, seed, no_att
         self.pp = Preprocess()
         self.valid = self.pp.valid_model_mask()
         self.aug = None
         self.epoch = 0
+        n = self.n = len(samples)
+        self.paths = np.array([r["image"] for r in samples], dtype=np.bytes_)
+        self.skill = np.array([int(r["skill_id"]) for r in samples], np.int64)
+        self.sub = np.array([int(r["subinstr_id"]) for r in samples], np.int64)
+        self.pv = np.array([bool(r["point_valid"]) for r in samples], bool)
+        self.uv = np.array([r["target_uv"] if r["point_valid"] else (np.nan, np.nan) for r in samples], np.float64).reshape(n, 2)
+        self.K = np.array([r["K_model"] for r in samples], np.float64).reshape(n, 3, 3) if augment else None
+        self.omega = np.array([r["cam_ang_vel"] for r in samples], np.float64).reshape(n, 3) if augment else None
+        self.att = np.zeros((n, 2), np.float32) if no_att else np.array([r[att_key] for r in samples], np.float32).reshape(n, 2)
 
     def __len__(self):
-        return len(self.s)
-
-    def _labels(self, r, uv):
-        f = vla_io.label_fields(int(r["skill_id"]), uv, self.valid)
-        return f
+        return self.n
 
     def __getitem__(self, i):
-        r = self.s[i]
-        img = cv2.cvtColor(cv2.imread(r["image"], cv2.IMREAD_COLOR), cv2.COLOR_BGR2RGB)
+        img = cv2.cvtColor(cv2.imread(self.paths[i].decode(), cv2.IMREAD_COLOR), cv2.COLOR_BGR2RGB)
         model_img = self.pp.upright_to_model(img)
-        uv = r["target_uv"] if r["point_valid"] else None
+        uv = (float(self.uv[i, 0]), float(self.uv[i, 1])) if self.pv[i] else None
         if self.augment:
             # duckrt.augment on the MODEL image (same pinhole model, K_model; the crop keeps the full width, so the
             # rolling-shutter columns are unchanged): ~5x cheaper than on the upright render (219 ms / sample there)
@@ -114,15 +122,14 @@ class VLADataset(torch.utils.data.Dataset):
             if self.aug is None:
                 self.aug = Augmenter()
             rng = np.random.default_rng([self.seed, self.epoch, i])
-            res = self.aug(model_img, np.asarray(r["K_model"], float), np.asarray(r["cam_ang_vel"], float), rng)
+            res = self.aug(model_img, self.K[i], self.omega[i], rng)
             model_img = res.image
             if uv is not None:
                 m2 = res.map_points(np.asarray(uv, float).reshape(1, 2))[0]
                 uv = (float(m2[0]), float(m2[1]))
-        f = self._labels(r, uv)
-        att = np.zeros(2, np.float32) if self.no_att else np.asarray(r[self.att_key], np.float32)
-        return {"img": torch.from_numpy(np.ascontiguousarray(model_img)), "text": self.text[int(r["subinstr_id"])],
-                "att": torch.from_numpy(att), "skill_id": torch.tensor(f["skill_id"], dtype=torch.long),
+        f = vla_io.label_fields(int(self.skill[i]), uv, self.valid)
+        return {"img": torch.from_numpy(np.ascontiguousarray(model_img)), "text": self.text[int(self.sub[i])],
+                "att": torch.from_numpy(self.att[i].copy()), "skill_id": torch.tensor(f["skill_id"], dtype=torch.long),
                 "point_valid": torch.tensor(f["point_valid"]), "patch_index": torch.tensor(f["patch_index"], dtype=torch.long),
                 "patch_offset": torch.tensor(f["patch_offset"], dtype=torch.float32),
                 "target_uv": torch.tensor(f["target_uv"], dtype=torch.float32)}
