@@ -121,3 +121,34 @@ hd1910_skills:                  # scripts/hd1910_skills.py (step 1.5 report, no 
     walk_head_vx: 0.2
   filter:
     random_seeds: 10            # random-command seeds per filter mode (the full 20 x 60 s runs in walk_test)
+
+camera_check_real:              # scripts/camera_check.py with the real-camera model (duckrt/camcheck_real.py)
+  settle_s: 2.0
+  projection:
+    marker_radius_m: 0.006
+    xs: [0.15, 0.2, 0.3, 0.4, 0.5, 0.7, 1.0, 1.5, 2.0, 2.5, 3.0]
+    ys: [-0.3, -0.15, 0.0, 0.15, 0.3]
+    verify_scale: 4             # render the upright image at 4 x render_size, then upright_to_model()
+    min_model_px: 0.5           # marker area in the model image (area-weighted pixels) to count it
+    near_m: 1.0
+    tolerance_m: 0.01           # acceptance: < 1 cm within near_m
+    poses:
+      stand: {}
+      walking: {walk_cmd: [0.2, 0.0, 0.0], walk_s: 3.0}
+      head_down_30: {head_pitch_down_deg: 30}
+  visibility:
+    scale: 2                    # segmentation at 2 x render_size before upright_to_model()
+    flag_mat_m: 0.40
+    flag_distances_m: [0.5, 1.0, 2.0, 3.0]
+    ball_radius_m: 0.035
+    head_command_cases:         # fraction of the trained head_command range end per joint (as hd1910_skills)
+      head_max_down: [-1.0, 1.0, 0.0, 0.0]
+      head_only_down: [0.0, 1.0, 0.0, 0.0]
+      head_half_down: [-0.5, 0.5, 0.0, 0.0]
+      head_max_up: [1.0, -1.0, 0.0, 0.0]
+    takeover_deg: [20, 40, 60]
+    save_images: [stand, walk_vx0.2, head_head_only_down, takeover_40deg]
+  jitter:
+    speeds: [0.15, 0.2, 0.3]
+    duration_s: 20.0
+    warmup_s: 2.0

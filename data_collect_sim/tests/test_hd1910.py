@@ -135,3 +135,34 @@ def test_camera_pitch_signs():
         d.qpos[a] += 0.2
         assert np.sign(pitch() - p0) == sign
         d.qpos[a] -= 0.2
+
+
+def test_real_camera_model_and_perturbation():
+    """Sim head camera = upright pinhole with the calibrated K; K_model == preprocess K_model;
+    perturbations change pose / K and are reported in the FrameMsg."""
+    from duckrt.camera import HEAD_CAM, ground_to_pixel
+    from duckrt.config import load_camera_cfg
+    from duckrt.preprocess import Preprocess
+    from duckrt.runtime import SimRuntime
+
+    rt = SimRuntime(load_sim_cfg(robot="hd1910"), camera_cfg=load_camera_cfg(robot="hd1910"), render_head=True, seed=0)
+    c = rt.camera
+    pp = Preprocess()
+    assert c.real and (c.width, c.height) == (360, 640)
+    assert np.allclose(c.K_model, pp.K_model)
+    f = c.capture()
+    assert f.image.shape == (640, 360, 3) and f.meta["image_frame"] == "upright"
+    assert np.allclose(f.meta["K_model"], pp.K_model)
+    T0 = c.extrinsics().T_world_cam.copy()
+    c.set_perturbation({"pitch_deg": 5.0, "focal_scale": 1.03, "principal_px": [10, -6]})
+    T1 = c.extrinsics().T_world_cam
+    fwd0, fwd1 = T0[:3, 2], T1[:3, 2]
+    assert np.degrees(np.arcsin(-fwd1[2])) - np.degrees(np.arcsin(-fwd0[2])) == pytest.approx(5.0, abs=0.05)
+    assert c.K[0, 0] == pytest.approx(c.K_nominal[0, 0] * 1.03)
+    assert c.K[0, 2] == pytest.approx(c.K_nominal[0, 2] + 5.0)          # 10 px at full res = 5 px at 360
+    assert c.capture().meta["perturbation"]["focal_scale"] == 1.03
+    c.set_perturbation(None)
+    assert np.allclose(c.K, c.K_nominal) and np.allclose(c.extrinsics().T_world_cam, T0)
+    # projection of a far ground point lands inside the upright image
+    assert ground_to_pixel([1.5, 0.0, 0.0], c.K, T0, c.width, c.height) is not None
+    rt.backend.close()

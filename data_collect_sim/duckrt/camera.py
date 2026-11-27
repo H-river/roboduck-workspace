@@ -28,12 +28,25 @@ _MJ_TO_CV = np.diag([1.0, -1.0, -1.0])
 
 
 # -- model edits ----------------------------------------------------------------------------
-def head_cam_local_pose(site_pos, site_quat, pos_offset, pitch_down_deg) -> tuple[np.ndarray, np.ndarray]:
-    """Camera pose in the mount body from the site frame (site +x forward, +z up)."""
+def head_cam_local_pose(site_pos, site_quat, pos_offset, pitch_down_deg, roll_deg: float = 0.0,
+                        yaw_deg: float = 0.0) -> tuple[np.ndarray, np.ndarray]:
+    """Camera pose in the mount body from the site frame (site +x forward, +z up).
+
+    Mount angles relative to the site: yaw about site +z (positive = left), then pitch about the
+    yawed +y (positive = optical axis down), then roll about the optical axis (positive = the
+    camera's up vector tilts to its right, i.e. the camera turns clockwise seen from behind)."""
     th = math.radians(pitch_down_deg)
-    fwd = np.array([math.cos(th), 0.0, -math.sin(th)])
-    up = np.array([math.sin(th), 0.0, math.cos(th)])
-    right = np.array([0.0, -1.0, 0.0])
+    if roll_deg == 0.0 and yaw_deg == 0.0:   # original construction (bit-identical for the XL330 camera)
+        fwd = np.array([math.cos(th), 0.0, -math.sin(th)])
+        up = np.array([math.sin(th), 0.0, math.cos(th)])
+        right = np.array([0.0, -1.0, 0.0])
+    else:
+        ps, rl = math.radians(yaw_deg), math.radians(roll_deg)
+        Rz = np.array([[math.cos(ps), -math.sin(ps), 0.0], [math.sin(ps), math.cos(ps), 0.0], [0.0, 0.0, 1.0]])
+        Ry = np.array([[math.cos(th), 0.0, math.sin(th)], [0.0, 1.0, 0.0], [-math.sin(th), 0.0, math.cos(th)]])
+        Rx = np.array([[1.0, 0.0, 0.0], [0.0, math.cos(rl), math.sin(rl)], [0.0, -math.sin(rl), math.cos(rl)]])
+        R = Rz @ Ry @ Rx
+        fwd, up, right = R @ np.array([1.0, 0.0, 0.0]), R @ np.array([0.0, 0.0, 1.0]), R @ np.array([0.0, -1.0, 0.0])
     R_site_cam = np.column_stack([right, up, -fwd])  # MuJoCo camera axes in site coords
     q_sc = np.zeros(4)
     mujoco.mju_mat2Quat(q_sc, R_site_cam.flatten())
@@ -52,12 +65,25 @@ def add_cameras(spec: mujoco.MjSpec, camera_cfg: dict, layout: dict | None) -> N
     site_pos, site_quat = site.pos, site.quat
     if hc.get("site_pose_override"):   # robot config (e.g. HD1910: vendor runtime kinematics site)
         site_pos, site_quat = hc["site_pose_override"]["pos"], hc["site_pose_override"]["quat"]
-    pos, quat = head_cam_local_pose(site_pos, site_quat, hc["pos_offset_m"], hc["pitch_down_deg"])
+    pos, quat = head_cam_local_pose(site_pos, site_quat, hc["pos_offset_m"], hc["pitch_down_deg"],
+                                    hc.get("roll_deg", 0.0), hc.get("yaw_deg", 0.0))
     cam = body.add_camera()
     cam.name = HEAD_CAM
     cam.pos = pos
     cam.quat = quat
-    cam.fovy = float(hc["fovy_deg"])
+    if hc.get("intrinsics_from"):
+        # real-camera model (configs/camera_real.yaml): render the UPRIGHT pinhole image with the
+        # calibrated, off-centre K (scaled to render_size). MuJoCo needs a sensor size for
+        # focal / principal in pixels; only the ratios matter (NOTES phase 3 §0.8).
+        W, H = (int(v) for v in hc["render_size"])
+        K = real_camera_K(hc)
+        pitch = float(hc["sensor_pixel_pitch_m"])
+        cam.resolution = [W, H]
+        cam.sensor_size = [W * pitch, H * pitch]
+        cam.focal_pixel = [K[0, 0], K[1, 1]]
+        cam.principal_pixel = [(W - 1) / 2 - K[0, 2], (H - 1) / 2 - K[1, 2]]
+    else:
+        cam.fovy = float(hc["fovy_deg"])
 
     tc = camera_cfg["top_cam"]
     if layout is not None:
@@ -75,6 +101,18 @@ def add_cameras(spec: mujoco.MjSpec, camera_cfg: dict, layout: dict | None) -> N
     top.pos = [centre[0], centre[1], z]
     top.quat = [1.0, 0.0, 0.0, 0.0]  # looks down -z, image up = +y (world)
     top.fovy = float(tc["fovy_deg"])
+
+
+def real_camera_K(hc: dict) -> np.ndarray:
+    """Upright K at the render size, from configs/camera_real.yaml."""
+    from duckrt.config import load_yaml
+    from duckrt.preprocess import Preprocess
+
+    pp = Preprocess(load_yaml(hc["intrinsics_from"]))
+    W, H = (int(v) for v in hc["render_size"])
+    if abs(H - W * pp.up_h / pp.up_w) > 1e-6:
+        raise ValueError(f"render_size {W} x {H} is not a scale of the upright {pp.up_w} x {pp.up_h}")
+    return pp.K_upright_at(W)
 
 
 # -- intrinsics / extrinsics ----------------------------------------------------------------
@@ -141,12 +179,89 @@ def world_to_robot(p_world, T_world_robot: np.ndarray) -> np.ndarray:
 
 # -- runtime wrapper ------------------------------------------------------------------------
 class HeadCamera:
+    """Head camera at runtime. Two models:
+    * fovy (XL330 default, configs/camera.yaml): symmetric pinhole from fovy_deg, width x height.
+    * real (head_camera.intrinsics_from = configs/camera_real.yaml, HD1910): renders the UPRIGHT
+      image (720 x 1280 scaled to render_size) with the calibrated K, no distortion; K_model is the
+      VLA input's K after duckrt.preprocess crop + resize.
+
+    Perturbations (set_perturbation; scene randomisation, phase-3 step 5), relative to the mount:
+    pitch_deg / roll_deg / yaw_deg (same sense as the mount angles), height_m (along the site +z),
+    focal_scale (fx, fy x), principal_px ([du, dv] at the FULL upright resolution 720 x 1280).
+    Every FrameMsg carries the K actually used and the perturbation."""
+
+    PERTURB_KEYS = ("pitch_deg", "roll_deg", "yaw_deg", "height_m", "focal_scale", "principal_px")
+
     def __init__(self, camera_cfg: dict, backend: "SimBackend"):
         hc = camera_cfg["head_camera"]
+        self.cfg = hc
         self.backend = backend
-        self.width, self.height, self.fps = int(hc["width"]), int(hc["height"]), float(hc["fps"])
-        self.fovy = float(backend.model.cam_fovy[backend.model.camera(HEAD_CAM).id])
-        self.K = intrinsics(self.fovy, self.width, self.height)
+        self.cid = backend.model.camera(HEAD_CAM).id
+        self.real = bool(hc.get("intrinsics_from"))
+        self.fps = float(hc["fps"])
+        if self.real:
+            from duckrt.config import load_yaml
+            from duckrt.preprocess import Preprocess
+
+            self.pp = Preprocess(load_yaml(hc["intrinsics_from"]))
+            self.width, self.height = (int(v) for v in hc["render_size"])
+            self.K_nominal = real_camera_K(hc)
+            self.fovy = None
+            self._nominal_pose = (backend.model.cam_pos[self.cid].copy(), backend.model.cam_quat[self.cid].copy())
+            self._nominal_intrinsic = backend.model.cam_intrinsic[self.cid].copy()
+            self.perturbation = self.zero_perturbation()
+            self.K = self.K_nominal.copy()
+        else:
+            self.width, self.height = int(hc["width"]), int(hc["height"])
+            self.fovy = float(backend.model.cam_fovy[self.cid])
+            self.K = intrinsics(self.fovy, self.width, self.height)
+            self.perturbation = None
+
+    # -- real-camera model -------------------------------------------------------------------
+    @staticmethod
+    def zero_perturbation() -> dict:
+        return {"pitch_deg": 0.0, "roll_deg": 0.0, "yaw_deg": 0.0, "height_m": 0.0, "focal_scale": 1.0,
+                "principal_px": [0.0, 0.0]}
+
+    @property
+    def K_model(self) -> np.ndarray | None:
+        """K of the model (VLA) image for the current K (None for the fovy camera)."""
+        if not self.real:
+            return None
+        return self.pp.model_K_from_upright(self.K, self.width)
+
+    def set_perturbation(self, p: dict | None = None) -> None:
+        """Apply mount / intrinsic perturbations (None or {} = nominal). Changes the compiled
+        model's camera pose / intrinsics in place (rendering reads them every frame)."""
+        if not self.real:
+            raise RuntimeError("camera perturbations need the real-camera model (intrinsics_from)")
+        q = self.zero_perturbation()
+        for k, v in (p or {}).items():
+            if k not in self.PERTURB_KEYS:
+                raise KeyError(f"unknown camera perturbation {k!r}")
+            q[k] = v
+        hc, m = self.cfg, self.backend.model
+        spec_site = self.backend.world.spec.site(hc["mount_site"])
+        site_pos, site_quat = spec_site.pos, spec_site.quat
+        if hc.get("site_pose_override"):
+            site_pos, site_quat = hc["site_pose_override"]["pos"], hc["site_pose_override"]["quat"]
+        off = np.asarray(hc["pos_offset_m"], float) + np.array([0.0, 0.0, float(q["height_m"])])
+        pos, quat = head_cam_local_pose(site_pos, site_quat, off, hc["pitch_down_deg"] + q["pitch_deg"],
+                                        hc.get("roll_deg", 0.0) + q["roll_deg"], hc.get("yaw_deg", 0.0) + q["yaw_deg"])
+        m.cam_pos[self.cid] = pos
+        m.cam_quat[self.cid] = quat
+        K = self.K_nominal.copy()
+        K[0, 0] *= q["focal_scale"]
+        K[1, 1] *= q["focal_scale"]
+        sc = self.width / self.pp.up_w
+        K[0, 2] += q["principal_px"][0] * sc
+        K[1, 2] += q["principal_px"][1] * sc
+        W, H = self.width, self.height
+        sw, sh = m.cam_sensorsize[self.cid]
+        m.cam_intrinsic[self.cid] = [K[0, 0] * sw / W, K[1, 1] * sh / H, ((W - 1) / 2 - K[0, 2]) * sw / W,
+                                     ((H - 1) / 2 - K[1, 2]) * sh / H]
+        self.K = K
+        self.perturbation = q
 
     def extrinsics(self) -> CameraExtrinsics:
         """Camera pose at the current sim time (world and robot frame)."""
@@ -158,5 +273,8 @@ class HeadCamera:
         b = self.backend
         img = b.render(HEAD_CAM, self.width, self.height)
         ext = extrinsics_from_data(b.model, b.rdata, HEAD_CAM, b.base_pos(), b.base_yaw())
+        meta = {"K": self.K.copy(), "fovy_deg": self.fovy}
+        if self.real:
+            meta.update({"image_frame": "upright", "K_model": self.K_model, "perturbation": dict(self.perturbation)})
         return FrameMsg(t_exposure=b.time, image=img, head_q=b.head_q(), imu_quat=b.imu_quat(),
-                        cam_extrinsics=ext, meta={"K": self.K, "fovy_deg": self.fovy})
+                        cam_extrinsics=ext, meta=meta)

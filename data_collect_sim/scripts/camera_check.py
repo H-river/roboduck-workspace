@@ -321,6 +321,18 @@ def main() -> None:
         ROLES = {"walk_flat": args.card, "stand": args.card}
         OUT = output_dir("camera_check", Path(args.card).stem)
     sim_cfg, cam_cfg = load_sim_cfg(), load_camera_cfg()
+    if cam_cfg["head_camera"].get("intrinsics_from"):   # real-camera model (--robot hd1910): step 2.5 checks
+        from duckrt import camcheck_real
+
+        out = robot_output_dir("camera_check")
+        tcr = load_yaml(CONFIG_DIR / "tests.yaml")["camera_check_real"]
+        kick = load_card(sim_cfg["runtime"]["policies"]["kick"])
+        rep = camcheck_real.run(sim_cfg, cam_cfg, tcr, kick.task["spawn"]["offset_xy"], out)
+        (out / "report.json").write_text(json.dumps(rep, indent=1, default=float))
+        md = camcheck_real.write_report(rep, cam_cfg)
+        (out / "report.md").write_text(md)
+        print(md)
+        sys.exit(0 if rep["projection"]["pass"] else 1)
     tc = load_yaml(CONFIG_DIR / "tests.yaml")["camera_check"]
     rep = {}
     from duckrt import evaluation

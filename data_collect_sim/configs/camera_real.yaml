@@ -1,0 +1,65 @@
+# Real head camera of the vendor robot. The ONLY place camera numbers live: duckrt/preprocess.py,
+# the sim head camera, the recorder and the real-robot tools all read this file.
+#
+# !!! SOURCE STATUS (2026-11-27): configs/calib/microduck_intrinsics.json and
+# microduck_extrinsics_provisional.json were not in the repository when this file was written, so
+# the numbers below are TRANSCRIBED FROM THE TASK TEXT (the phase-3 prompt, section B). Once the two
+# JSON files are in configs/calib/, regenerate this file with
+#     uv run python scripts/make_camera_real.py
+# (it reads the JSONs, keeps the processing settings below, and records their sha256 here).
+source:
+  status: transcribed_from_task_text
+  intrinsics_json: configs/calib/microduck_intrinsics.json
+  intrinsics_sha256: null
+  extrinsics_json: configs/calib/microduck_extrinsics_provisional.json
+  extrinsics_sha256: null
+  calibration_date: null          # in the JSON (not available yet)
+
+# Capture mode the intrinsics are valid for (vendor mediad pins it,
+# third_party/Microduck-kissqy/microduck-hd1910/firmware/mediad/src/pipeline.rs:1621-1633, :252, :1481)
+mode:
+  sensor: IMX219
+  sensor_mode: [1920, 1080]
+  output_size: [1280, 720]        # raw frame, landscape, lying on its side
+  pixel_format: UYVY
+  fps: 30
+
+# raw: distorted, as streamed. OpenCV Brown-Conrady, pixel centres at integer coordinates.
+raw:
+  size: [1280, 720]               # [width, height]
+  K: {fx: 692.580, fy: 695.322, cx: 622.267, cy: 443.533}
+  distortion:
+    model: opencv_brown_conrady   # [k1, k2, p1, p2, k3]
+    coeffs: [-0.17991, 0.04932, 0.00047, 0.00022, -0.01171]
+  reprojection_rms_px: 0.28
+  # Known doubts (may be recalibrated): principal point 84 px off centre in raw v; the radial
+  # polynomial is not invertible beyond a distorted normalised radius of ~1.07 (the two raw
+  # corners at v ~ 0 are outside it). duckrt/preprocess.py computes the exact limit.
+
+# undist (1280x720, same K, no distortion) -> upright (720x1280) = undist rotated 90 deg CLOCKWISE:
+#   upright (u', v') <- undist (u, v):  u' = H - 1 - v,  v' = u   (H = 720)
+# Evidence (NOTES phase 3 §0.9): provisional extrinsics (raw +x -> body -Z, raw +y -> body +Y) and
+# the vendor web client's default rotate = 90 (CSS rotate(90deg), mediad/src/main.rs:109-114).
+upright:
+  rotation: cw90
+
+# model: the VLA input. Rows r0 .. r0 + crop_size of upright (all 720 columns), then area resize.
+model:
+  size: 224
+  crop_r0: 560                    # top edge ~5 deg above the optical axis, bottom edge = image bottom
+  crop_size: 720
+  resize_interpolation: area
+  patch_grid: 16
+  patch_size: 14
+  # Valid-region mask: a model pixel is valid when its raw preimage is inside the raw frame and its
+  # undistorted radius is below the point where the distortion stops being monotonic.
+  valid_margin_px: 0.0
+
+# Provisional extrinsics, recorded for reference only: NOT USED FOR THE SIMULATION (relative to a
+# temporary base, head joint angles not recorded, single image). From the task text:
+#   camera +x (raw right) -> base -Z (down), +y (raw down) -> base +Y (robot left), +z (optical axis)
+#   -> base +X (forward); camera 0.246 m above the base bottom, optical axis about horizontal.
+extrinsics_provisional:
+  used_for_simulation: false
+  T_base_from_camera: null        # copied from the JSON by make_camera_real.py
+  summary: {axes: {cam_x: base_-Z, cam_y: base_+Y, cam_z: base_+X}, height_above_base_bottom_m: 0.246}

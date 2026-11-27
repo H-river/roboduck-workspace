@@ -115,6 +115,17 @@ camera:
   head_camera:
     mount_body: jaw_soft
     mount_site: head_camera
+    # Real-camera model: K / distortion / crop from configs/camera_real.yaml (duckrt/preprocess.py).
+    # The sim renders the UPRIGHT pinhole image (no distortion; the real side undistorts).
+    intrinsics_from: configs/camera_real.yaml
+    render_size: [360, 640]        # = 720 x 1280 upright at 0.5 (K scaled)
+    sensor_pixel_pitch_m: 1.0e-6   # MuJoCo needs a sensor size for pixel intrinsics; only ratios matter
+    fps: 15                        # runtime frame clock (the recorder subsamples, configs/recorder.yaml)
+    # Mount relative to the site (optical axis site +x, image up site +z); all 待真机实测:
+    pos_offset_m: [0.0, 0.0, 0.0]  # 待真机实测
+    pitch_down_deg: 0.0            # 待真机实测
+    roll_deg: 0.0                  # 待真机实测
+    yaw_deg: 0.0                   # 待真机实测
     # Vendor runtime kinematics (V/firmware/kinematics/assets/alpha/robot_walk.xml:66, body
     # bottom_head_shell = the training model's jaw_soft frame). The training XML's site is
     # (0.0155, -9.14e-5, -0.0733) (NOTES §0.1-A18).

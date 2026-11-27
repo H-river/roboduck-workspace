@@ -596,3 +596,29 @@
   - `target_filter: deploy` 作默认（和供货商真机一致）；训练映射作对照（10 seed：两者都不摔，偏航相同，training 停得快一些：中位 0.50 vs 0.74 s）。**这条需要你确认数据采集用哪个。**
   - 相机 site 用供货商运行时 kinematics 版（比训练 XML 前 3.75 mm）。
 - walk_test 回写了 `hd1910_walk.yaml` 的 `validated_on` 和 `handoff.settle_s: 1.1`（实测最长站稳时间，供参考；hd1910 的 switcher 不用它）。
+
+---
+
+## 第 2 步：相机对齐与共享预处理（2026-11-27）
+
+### 2.1 做了什么
+- **标定文件不在仓库里**：`configs/calib/` 下的两份 JSON 到写这一节时都没有（全盘也搜不到）。`configs/camera_real.yaml` 先按题目 B 节的数值**手工转录**（文件头和 `source.status: transcribed_from_task_text` 都写明了）；`scripts/make_camera_real.py` 在 JSON 放进 `configs/calib/` 后重新生成它（读内参、照录外参并标"未用于仿真"、记 sha256，保留预处理设置）。JSON 的键名未知，脚本接受几种常见写法，找不到就报错，不猜。代码里没有写死任何相机数值，全部从这个 yaml 读。
+- **`duckrt/preprocess.py`**（`Preprocess` 类 + 模块级 `raw_to_model(img)` / `upright_to_model(img)`）：四个坐标系 raw / undist / upright / model；各坐标系的 K（`K_raw`、`K_undist`、`K_upright`、`K_upright_at(width)`、`K_model`，以及 `model_K_from_upright()` 给扰动后的仿真相机用）；点变换 `<a>_to_<b>_px` 双向（model↔upright↔undist↔raw，undist↔raw 用 OpenCV 模型，去畸变是 OpenCV 的不动点迭代 + 牛顿精化——opencv 5.1 去掉了 `undistortPointsIter`）；patch 工具；有效区域掩码。
+  - `raw_to_model(img)`：一张预计算映射表一次 remap 完成去畸变 + 旋转 + 截取（到 720×720），然后 `INTER_AREA` 缩到 224。**和题目的"一次 remap 完成"差一步**：cv2.remap 没有面积插值，缩放没法并进映射表；最后一步和 `upright_to_model()` 是同一个调用，所以仿真和真机的 model 图像走同一段缩放代码。
+- **单元测试**（`tests/test_preprocess.py`，8 个全过）：K_model 和参考值一致；model↔upright、upright↔undist、undist↔raw、model↔raw 往返误差都 < 0.01 px；加畸变和 `cv2.projectPoints` 差 < 1e-6 px；patch 正反变换；合成棋盘（在 upright 坐标里解析定义、按标定畸变生成 raw 帧）经 `raw_to_model()` 后用 cornerSubPix 找角点，和逐点变换的预测位置中位差 < 0.1 px、最大 < 0.35 px；360×640 渲染和全分辨率得到同样的 model 图像。
+- **仿真相机**（`duckrt/camera.py`，`configs/robots/hd1910.yaml camera.head_camera`）：`intrinsics_from: configs/camera_real.yaml` 时直接渲染 **upright** 针孔图像（无畸变），默认 360×640，K = `K_upright` 按 0.5 缩放；用 MjSpec 的 `resolution / sensor_size / focal_pixel / principal_pixel`（§0.8），主点不在中心照样渲染。安装位姿名义值 = 供货商 kinematics 的 head_camera site，加 `pos_offset_m`、`pitch_down_deg`、`roll_deg`、`yaw_deg`（都标"待真机实测"）。`HeadCamera.set_perturbation()`：俯仰 / 横滚 / 偏航 / 高度（沿 site +z）/ 焦距比例 / 主点偏移（全分辨率像素），运行时直接改编译后模型的 `cam_pos / cam_quat / cam_intrinsic`，不用重新编译。`FrameMsg.meta` 带 `K`（渲染分辨率）、`K_model`、`perturbation`、`image_frame: upright`。XL330 仍走原来的 fovy 相机，代码路径不变。
+- **camera_check**（`scripts/camera_check.py --robot hd1910` → `duckrt/camcheck_real.py`，参数 `tests.yaml camera_check_real`，报告 `outputs/hd1910/camera_check/report.md`）四项都跑了。
+- **真机工具**：`scripts/real_ground_check.py`（一张 raw 帧 + 标记 + 关节读数 + IMU → 正运动学 + `preprocess` → 误差表 + 让误差最小的俯仰 / 横滚 / 高度修正，高斯-牛顿；`--self-test` 用仿真合成一张 raw 帧验证工具本身：误差 ≤ 0.4 cm，修正量 +0.03° / 0.00° / −0.02 cm）。`data_collect_sim/docs/real_camera_check.md` 是给做实验的人的一页纸（workspace 根目录的 `docs/` 是上游教程且被 gitignore，所以放在 data_collect_sim 下）。
+- 依赖：`opencv-python-headless==5.1.0.95`、`pyarrow==26.0.1`（uv 锁定）。
+
+### 2.2 发现了什么
+- **K 和视场**：`K_model` = (216.32, 215.47, 85.36, 19.03)，和题目参考值一致。畸变在未畸变半径 1.546 / 畸变半径 **1.0696** 处停止单调（题目说约 1.07 ✔）。**model 有效区域覆盖率 100 %**：桶形畸变下 undist 帧（同一个 K）整体落在 raw 画面内，不可逆的 raw 两角在 undist 帧之外。视场（upright，度）：raw 帧边缘 左 22.2 / 右 34.6 / 上 46.9 / 下 49.1（和题目一致）；undist 帧 左 21.6 / 右 32.5 / 上 41.9 / 下 43.5（同 K 去畸变会丢掉 raw 边上约 5° 的内容）；model 图像 左 21.6 / 右 32.6 / 上 5.2（光轴上方）/ 下 43.5。
+- **全链路投影 PASS**：站立、行走、低头 30° 三种姿态，1 m 内最大地面误差 0.15 / 0.03 / 0.04 cm；1–1.5 m 0.35 cm。
+- **站立时 model 图像只看得到约 1.06 m 以内的地面**：策略站着时相机俯角 17°，默认 r0 = 560 让上沿只在光轴上方 5°，于是上沿视线在水平线下 12°，离地 0.225 m → 最远 1.06 m。结果：**站立时 2 m / 3 m 的旗垫完全不在画面里**，1 m 的只有 2/4 角；走起来（俯角 6.5°）1 / 2 / 3 m 都完整。0.5 m 的旗垫任何姿态都不完整：左侧视场只有 21.6°，0.5 m 处左边只能看到 0.2 m 宽。→ r0 要按真机站立俯角重新定（或者站立时用头部命令抬头，walk 能跟踪头部命令），这条留给你决定。
+- **kick 窗口的球**（根节点前 0.09 m、左 0.042 m）：正常站立 / 行走 / 低头 20° 都看不到；接管低头 40° 刚进画面边缘（76 px，在左下角），60° 时完整（5402 px）；`head_cmd = [−0.55, +0.55, 0, 0]`（俯角 51.5°）能看到球且画面里没有自己的脚。
+- **自身入画**：正常姿态 0 %；head_pitch 用到 +1.10 rad（俯角 67°）时脚占 7.9 %（画面下沿）；头部命令两端都用满（俯角 78°）时 57 % 是自己的腿和脚。
+- **步态抖动**（vx 0.15 / 0.2 / 0.3）：俯仰 std 1.7–2.1°（峰峰 8–9°），**横滚 std 4.6–5.3°（峰峰 14–16°）**，主频 1.7–1.75 Hz（步频），高度 std 3 mm。横滚比 XL330 那套大一倍左右，训练增强的旋转范围要按这个定。
+- 全链路误差主要来自渲染的像素量化，不是投影公式：在 360×640 原分辨率下，小圆片的分割质心和投影中心差 0.15–0.4 px，4 倍分辨率渲染后误差降到上表的量级。
+
+### 2.3 调了哪些参数、为什么
+- 没调。r0 保持默认 560（上面的发现建议重定，等真机实测）；渲染分辨率 360×640（配置项）；`sensor_pixel_pitch_m` 只影响 MuJoCo 的长度单位换算，不影响图像。
