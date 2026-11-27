@@ -711,3 +711,28 @@
 **需要你决定的事**
 - 数据采集默认用 `target_filter: deploy`（和真机一致）还是 `training`（和训练一致）。现在是 deploy。
 - r0（站立时看远处 vs 看脚前），以及踢球前是否用头部命令低头。
+
+---
+---
+
+# 第三阶段补充：截取位置 + 抖动覆盖 + 模糊与时间对齐 + 挑帧（2026-11-27）
+
+依据 Mo 2026-11-27 的四个决定：相机完全交给策略（主线不发头部命令），保留步态抖动，单独处理模糊 / 卷帘 / 时间对齐，加挑帧（默认关，两路都录）。`V/` = `third_party/Microduck-kissqy/microduck-hd1910/`。
+
+## 第 0 步：准备
+
+### 0.1 标定文件与相机配置
+- 两份 JSON 由用户粘贴，原样存为 `configs/calib/microduck_intrinsics.json`（sha256 `86e6ef34…3da4c`）和 `microduck_extrinsics_provisional.json`（`1e97b707…62de4`）。
+- `scripts/make_camera_real.py` 改了两处：认 `image_width / image_height`、`reprojection_rms_px`；JSON 没有日期时从逐图文件名取（2026-11-26）；外参 JSON **整体照录**进 `extrinsics_provisional.json`（标 `used_for_simulation: false`）；输出带注释的 YAML（模板在脚本里），重新生成时保留 `model` 段（截取设置和它的来源 `crop_r0_source`）。
+- **和上一轮手工转录版的差异**（转录值是 JSON 的四舍五入）：fx +0.00044、fy −0.00005、cx +0.00006、cy −0.00020 px；畸变系数差 < 4e-6；RMS 0.28 → 0.2832。model 图像 K 只在第 4 位小数变（fy 215.4693 → 215.4695）；在 model 网格上 model → raw 的像素映射最大差 0.005 px；畸变可逆极限 1.0696 → 1.0695。对上一轮所有结论没有影响。
+- 外参 JSON 的量级核对（不用于仿真）：相机在临时底座原点上方 0.2463 m、前 2.2 cm、右 1.3 cm，光轴向上 0.28°。仿真 HOME 头姿、脚底贴地时相机离地 0.244 m、光轴水平（§0.7），量级一致。
+
+### 0.2 供货商 mediad：曝光、逐行读出、时间戳
+- **曝光**（`V/firmware/mediad/src/exposure.rs:1-140`，`main.rs:97-130`）：mediad 自己跑**软件自动曝光**，因为 Rockchip 的 3A 引擎只在开流时收敛一次就不动了。每 0.5 s 计一次亮度（tee 原始分支的 UYVY 亮度均值，gamma 之后），目标 90、死区 ±12 %，乘性阻尼步长（ratio^0.6），每 10 s 重写一次防止被别的进程改掉。亮度按噪声从低到高分配：**快门先到软上限 600 行（≈ 11.4 ms，注释写"短到行走时画面不糊"）→ 模拟增益到 11× → 快门到硬上限 1200 行（≈ 22.9 ms）→ ISP 数字增益到 16×**。快门超过帧长（1766 行）驱动会拉长帧时间而不是截断（3500 行时降到 15 fps）。启动值 `--exposure 600 --analogue-gain 1024`（4×）；`--no-auto-exposure` 关掉自动曝光，停在启动值。
+- **逐行读出**：IMX219 在 1920×1080 模式下一行 ≈ **19.05 µs**（`exposure.rs:71`），1080 行有效区读出 ≈ **20.6 ms**；帧长 1766 行 ≈ 33.6 ms（29.96 fps）。ISP 再缩到 1280×720，所以原始帧一行约对应 28.6 µs。读出方向（从传感器哪一边开始）代码里没有写。
+- **帧时间戳**（`pipeline.rs:233-245, 1165-1172`；`frame.rs:210-221`）：原始分支（`/frame`、检测器、`get_frame` 用的那一路）的每帧带 `captured_at = SystemTime::now()`，在 appsink 回调里打，即**缓冲区到达原始分支的时刻**（ISP 之后），不是曝光时刻；时钟是系统墙钟（CLOCK_REALTIME），帧头里给 `captured_at_unix_us`。注释说它是"给要把帧和单独采样的机器人状态对齐的使用方"用的。曝光到回调之间的流水线延迟代码里没有量。WebRTC 那一路只有 GStreamer / RTP 时间戳，和 unix 时间没有固定关系。robotd 的一些统计也用 `SystemTime`（`robotd/src/communication_stats.rs:31`），IMU 记录用哪个时钟要在真机上确认。→ 3.3 的工具用 mediad 原始分支的帧 + `captured_at_unix_us`，IMU 记录用同一台机器的系统时钟，估计出来的时间差 = 流水线延迟 + 两个时间戳的时钟差。
+- 这三个文件上一轮的 sparse checkout 里已经有（整个 `firmware/mediad/`），`fetch_third_party.sh` 不用改。
+
+### 0.3 现有接口（后面几步在它上面扩展）
+- 相机扰动：`HeadCamera.set_perturbation({pitch_deg, roll_deg, yaw_deg, height_m, focal_scale, principal_px})`，是相对安装位姿的固定偏差（偏航 → 俯仰 → 绕光轴横滚，高度沿 site +z，主点偏移以全分辨率 upright 像素计），每条 episode 设一次，直接改编译后模型的 `cam_pos / cam_quat / cam_intrinsic`。
+- 录制器的相机位姿：`T_world_cam` / `T_robot_cam` = **实际渲染那台相机**（含安装扰动）的 4×4 位姿，OpenCV 系（x 右、y 下、z 前，upright 图像），有帧的行取该帧曝光时刻的位姿，没帧的行取行时刻的位姿；`T_robot_cam` 相对机器人系（躯干投影到地面、x = 航向）。meta 里的 `camera.perturbation` 是这条 episode 的安装扰动。
