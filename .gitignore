@@ -18,3 +18,7 @@ wandb/
 
 # Training runs (checkpoints, tensorboard, logs): big. Checkpoints in use are listed in HANDOFF.md.
 /rl_train/runs/
+
+# Third-party sources at pinned commits (vendor weights: personal non-commercial licence;
+# official meshes: CC BY-NC-SA). Fetched by data_collect_sim/scripts/fetch_third_party.sh, never committed.
+/third_party/

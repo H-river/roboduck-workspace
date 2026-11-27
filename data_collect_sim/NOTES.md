@@ -363,3 +363,183 @@
 
 ### 5.3 没法在这里做的
 - 真窗口（X11）里的手动操作需要你来试；窗口代码路径和无头 smoke 是同一套，只是 SDL 驱动不同。
+
+---
+---
+
+# 第三阶段：供货商鸭子（HD1910）+ 真机相机 + 录制器 + 场景随机化（2026-11-27 起，分支 `feat/hd1910-vla-data`）
+
+路径约定：`V/` = `third_party/Microduck-kissqy/microduck-hd1910/`（供货商 @97170fa），`RL/` = `third_party/microduck_rl/src/mjlab_microduck/`（官方训练仓库 @8d0db74），`O/` = `third_party/microduck/`（官方运行时 daemon-v0.15.1 @1fa84386），`BAM/` = `third_party/bam/bam/`（Rhoban/bam @62bd8ce，官方训练仓库 uv.lock 锁定的版本）。四个仓库都由 `data_collect_sim/scripts/fetch_third_party.sh` 按固定提交 sparse 拉取，不进 git。
+
+## 第 0 步：调研（2026-11-27，只读）
+
+### 0.0 第三方来源
+| 名字 | URL | 提交 | 取了什么 |
+|---|---|---|---|
+| Microduck-kissqy | github.com/kissqy/Microduck-kissqy | `97170fab7b9fb6570bedac6de0569c04c3eb43bf`（= 题目里的 97170fa，main 当前 HEAD） | `microduck-hd1910/` 下的 policies、kinematics、console、packaging/models、mediad、duck-control、robotd、docs、training-console/{training,docs}（约 170 MB） |
+| microduck_rl | github.com/pollen-robotics/microduck_rl | `8d0db74916a4f833d1d9b95d6a1d7f4d13b9d5ec` | `src/`（含 54 个 STL）、pyproject、uv.lock、docs |
+| microduck（运行时） | github.com/pollen-robotics/microduck | `1fa84386f07884e27866411bc1ba166977bced95`（tag `daemon-v0.15.1`） | duck-control、robotd、kinematics、mediad、docs |
+| bam | github.com/Rhoban/bam | `62bd8ce12154340be97e06f7f41a0ca8f116d967`（branch mjlab_frictionloss，见 `third_party/microduck_rl/uv.lock:104-106`） | `bam/` |
+
+关键文件 sha256 共 75 个，在 `data_collect_sim/scripts/third_party.sha256`，fetch 脚本拉完自动校验。最关键的几个：
+- `V/firmware/policies/walk/policy.onnx` `1cbf8730eadd75a5…1795f`（= `deployment-runtime.json` 的 `model_sha256`）
+- `V/firmware/policies/kick_left/policy.onnx` `ee0376c927044cde…9a6d`（= `V/firmware/packaging/models/ee0376c9…/` 目录名）
+- `V/training-console/training/hd1910_m6.json` `ef2d51adfb1cc083…fceb`（= walk contract `model.actuators[0].parameter_file.sha256`）
+- `RL/robot/microduck/robot_allcollisions_backlash.xml` `ccee92e4…a9e6`；`RL/robot/microduck/robot_groundcontact_backlash.xml` `8ddae05f…7d59`
+
+### 0.1 "已知情况"逐条核实
+
+**A. 供货商鸭子**
+
+| # | 说法 | 结论 | 证据 / 说明 |
+|---|---|---|---|
+| A1 | 基于官方 0.15.1；Radxa ZERO 3W + 15 个 HD1910，策略控 14 个，顺序同 policy card | ✔ | `third_party/Microduck-kissqy/README.md:19,23`；contract `runtime_joint_order`、ONNX metadata `joint_names` 与我们的 `OBSERVATION_DOF_ORDER` 逐个相同；第 15 个是嘴（`O/duck-control/src/obs.rs:6-20` "mouth excluded"）。 |
+| A2 | policies 下有 walk / kick_left / sitstand / ground_pick / roulade / stand，各有 onnx + contract + training-config | ✔（小出入） | `sitstand/` 没有 `training-config.json`（有 `training-request.json`）。`stand` 的任务是 `Mjlab-StandUp-Rough-Backlash-MicroDuck`（**倒地起身**的教师），`teacher_only: true` ✔。 |
+| A3 | kick_right 权重不在源码树，只有来源记录 | ✔ | `V/firmware/packaging/models/67ad09d82f4865d222a7ae06f250cf9f/` 只有 manifest / contract / 配置，没有 onnx。补充：它的任务是 `Mjlab-BallKick-Flat-MicroDuck`，**不带齿隙**（contract `gear_backlash.enabled false`，执行器 `Hd1910ActuatorCfg`），独立训练、不是 kick_left 的镜像（manifest:14），窗口同样 0.5 s。 |
+| A4 | walk：任务名、61→14、50 Hz、归一化在 ONNX 里 | ✔ | contract `task`、`input_dim`、`output_dim`、`control_hz`、`obs_normalizer: baked_in_onnx`；ONNX 实测输入 `obs[1,61]`、输出 `actions[1,14]`。 |
+| A5 | 观测顺序 base_ang_vel(3), projected_gravity(3), joint_pos(14), joint_vel(14), actions(14), command(3), head_command(4), body_command(6) | ✔ | contract `observations.terms`、ONNX metadata `observation_names`；运行时布局 `O/duck-control/src/obs.rs:12-31`。 |
+| A6 | 速度命令 vx ±0.4、vy ±0.3、wz ±1.0 | ✔ | contract `commands.twist.ranges`。采样规则见 0.2。 |
+| A7 | head_pose 范围 ±0.05/±0.05/±0.07/±0.015 | **✘ 这是配置初值，不是实际训练用的范围** | velstand 是热启动，所有课程在第 0 步就塌到最后一档（`RL/tasks/microduck_velstand_env_cfg.py:10-17`），contract `training_physics.curricula.head_pose_range` 只有一档 `step 0: [[-1.1,1.1],[-1.1,1.1],[-1.4,1.4],[-0.31,0.31]]`；`walk/deployment-runtime.json` 的 `commands.head_pose` 也是这组。body_pose 范围 ✔（课程只有一档，和初值相同）。 |
+| A8 | home 姿态 | ✔ | contract `runtime_home_rad` = `RL/robot/microduck_constants.py:120-140` HOME_FRAME。ONNX metadata 是 3 位小数的版本。 |
+| A9 | 动作映射 `home + 1.0 × 原始输出`，无额外滤波 | **训练端 ✔；真机部署 ✘** | 训练：contract `action_mapping`、`action_filter.enabled false`、`action_filter_note`"训练未加额外头腿EMA"。但 walk 目录里有 `deployment-execution.json`（`mode uniform, action_scale 1.0, head_lowpass 0.5, legs_lowpass 0.7`），供货商运行时加载它（`V/duck-control/src/deployment.rs:169-179`），对 walk 网络的关节目标做一阶低通 `y = α·target + (1−α)·y_prev`，头 α=0.5、腿 α=0.7，上一次输出作状态（`V/robotd/src/control.rs:620-771`）；`V/docs/design/r17-settings-design.md:43` 写明"当前沿用 v153 的基础 1.0、头部 0.5、腿部 0.7。原始导出中的 1／1／1 仍是训练来源"。**真机上跑的 walk 带滤波，训练时不带。** kick 走 `target_filter_passthrough`（不滤波）。处理见 0.10。 |
+| A10 | walk 同时负责零速保持和倒地恢复 | ✔ | 任务 VelStand（walk + 保护性摔倒 + 起身，`RL/tasks/microduck_velstand_env_cfg.py:1-8`）；standing 环境 25 %（课程 `standing_envs`）。 |
+| A11 | kick_left 同为 61 维、观测无球、官方一次动作窗口 | ✔ | 窗口细节见 0.5。 |
+| A12 | timestep 0.005、decimation 4、implicitfast；walk iterations 30 / ls 50，kick 10 / 20 | ✔（补充） | contract `training_physics.simulation.mujoco`。另：两者 `ccd_iterations` 都是 **50**（XL330 那套是 100），`nconmax` walk 200 / kick 50，`njmax 1500`，mujoco 3.10.0 + mujoco-warp（`third_party/microduck_rl/uv.lock:907-908`）。 |
+| A13 | 训练模型是 `V/firmware/console/verification/reference_training_8d0db749.xml` | **✘（对 walk 不对）** | 这个文件和 `RL/robot/microduck/robot_groundcontact_backlash.xml` 逐字节相同（去掉行尾空白），是 **kick_left** 的模型（81 个 geom、只有两只脚命名）。walk 的任务 `Mjlab-VelStand-Rough-Backlash-MicroDuck` 用 `robot_allcollisions_backlash.xml`（`RL/tasks/__init__.py:252-260`），再经 `name_servo_collision_geoms` 把舵机壳碰撞几何命名为 `<body>_<k>_servo_collision`（`RL/robot/microduck_constants.py:62-85`）：编译后 140 个 geom、17 个命名碰撞几何，和 walk contract `model.collision_geoms` 的 17 个名字逐个相同。两个模型的刚体、关节完全一样，差别只在碰撞几何（allcollisions 70 个可碰撞 geom，groundcontact 11 个）和一条 `neck_pitch`/`jaw_soft` 接触排除。 |
+| A14 | 含 14 个被动齿隙关节（±1°），总质量 0.82 kg | ✔，**但 0.82 kg 不是 XML 里的值** | 齿隙关节 ✔（contract `gear_backlash`，±0.017453 rad）。官方 XML 编译后总质量 **0.7372 kg**；0.82 kg 来自供货商训练中控的"增重配方" `hd1910_820g_v1`（`V/training-console/training/recipe.py:12-28`）：10 个装舵机的刚体每个舵机壳 +5 g（HD1910 23 g vs XL330 18 g，trunk_base ×2、yaw2roll、upper_leg ×2×2、leg、neck ×2、yaw_roll_motion、jaw_soft ×2、bearing_roll、leg_2），再 jaw_soft +3 g、trunk_base +4.75682 g；主惯量按质量比放大，质心不变。最终值在 contract `model.bodies`（每个刚体的 mass / ipos / iquat / 主惯量）。 |
+| A15 | mesh 来自官方训练仓库 @8d0db74 | ✔ | `RL/robot/microduck/assets/*.stl`，54 个。 |
+| A16 | 执行器 `hd1910_actuator.py` + `hd1910_m6.json`；kp_fw 5.0、vin (7.4, 8.0)、掉压增益 (0, 0.2)、vin_min 7.0、延迟 3–6 步 | ✔ 参数；**两处更正** | ① `hd1910_m6.json` 的 `"actuator": "sts3215"`：BAM 用的是**飞特 STS3215 的控制律**（`BAM/feetech/actuator.py:22-94`：error_gain 0.166、max_pwm 0.97、乘 JSON 里的 `error_gain_ratio` 1.3217、目标经 `max_velocity`（JSON 里 100 rad/s → 每物理步最多 0.5 rad）限速平滑），不是 XL330 的。② 复位时 `q_target_smooth` 设成的是 `cmd.pos`，即**当前编码器读数**（电机 + 齿隙），不是当前命令（`hd1910_actuator.py:28-32`）。另：训练用的 BAM 是 @62bd8ce，摩擦实现和我们 XL330 移植的 @0007411 不同（见 0.6）。 |
+| A17 | 编码器位置 = 电机 + 被动齿隙，速度是电机侧 | ✔（补充） | BAM 控制律和摩擦用电机侧速度（`RL/actuator/friction_dr_bam.py:58-112`）；**策略观测的关节速度也是电机 + 齿隙**（contract `gear_backlash.policy_joint_velocity`；`RL/tasks/mdp.py:6407` joint_vel_rel_backlash）。 |
+| A18 | `robot_walk.xml` 的 head_camera site `(0.01175, 0, -0.0735)`、quat `(0.707107, 0, 0.707107, 0)` | ✔ | `V/firmware/kinematics/assets/alpha/robot_walk.xml:66`，在 `bottom_head_shell` 上；这个刚体和训练模型里的 `jaw_soft` 是同一个坐标系（同 pos `-0.0179 0 0.0145`、同 quat）。训练 XML 里的 site 仍是 `(0.0155, -9.14e-5, -0.0733)`（`reference_training_8d0db749.xml:276`），和 XL330 版相同。两者差 3.75 mm（主要沿光轴）。 |
+| A19 | IMU 观测项是 `*_imu_misaligned` | ✔ | 公式见 0.4。 |
+| A20 | 授权：自训模型个人非商业 | ✔ | `V/firmware/policies/LICENSE:12-18`；`third_party/Microduck-kissqy/README.md:259`。官方 mesh 是 CC BY-NC-SA（见 workspace README）。都只放 `third_party/`。 |
+
+**B. 真机相机**
+
+| # | 说法 | 结论 | 证据 |
+|---|---|---|---|
+| B1 | IMX219 固定 1920×1080 模式，输出 1280×720 | ✔ | `V/firmware/mediad/src/pipeline.rs:1621-1633`（`fmt:SRGGB10_1X10/1920x1080`）、`:252`（720p30）、`:1481`（UYVY）。`V/firmware/mediad/src/camera.rs:72` 给这个模式写的视场是 62°。 |
+| B2 | 相机转了 90°，管线不旋转，使用方自己转 | ✔ | `pipeline.rs:28-33,117-119`；`main.rs:109-114`（`--rotate` 默认 90："How far the camera is mounted from upright, clockwise"）。 |
+| B3 | 内参数值、存疑两处 | **无法核实** | `configs/calib/` 下的两份 JSON 不在本机（全盘搜索也没有）。题目里给的数值先抄下，第 2 步要用 JSON 生成 `camera_real.yaml`。 |
+| B4 | 视场：水平约 57°（左 22° / 右 35°）、垂直约 96° | 待第 2 步用配置算 | |
+| B5 | 外参临时，不用于仿真 | ✔ | 不使用。 |
+
+**C. 现有仓库**：逐条核对无出入（`configs/sim.yaml`、`duckrt/actuation.py` 只支持 XL330；`ObsBuilder` 的 7 个项；`CommandMsg` 4 个字段；`camera.py` 的 `intrinsics()` / `ground_to_pixel` / `pixel_to_ground`；`SimRuntime.on_tick`；`teleop.py:40` 空的 `on_tick`；`load_layout` / `apply_layout` / `LayoutError` / `texture` 字段；光照写死在 `builder.add_sky_and_light`；`module_state`、`render(segmentation=True)`；`course_video.py` 的 `Course.goto` / `kick_at_goal`）。`accept.py --walk walk_flat --stand walk_flat_2600 --kick kick --quick` 开工前重跑：除"名称 / 时间"一行外和 `outputs/acceptance/baseline_quick/report.md` 逐行相同。
+
+### 0.2 walk 与 kick_left 的训练定义（出处都是各自的 `deployment-contract.json`，下称 contract；必要处对照 RL 源码）
+
+#### 观测（两者相同，`observations.terms`，`enable_corruption true`，无历史）
+| 维度 | 项 | 定义 | 训练噪声 | 训练延迟（策略步） |
+|---|---|---|---|---|
+| 0–2 | base_ang_vel | `quat_apply(q_mis, ω_trunk_body)`，q_mis 是每个环境固定的随机安装误差（随机轴、角度 U(0, 6°)） | U(±0.03) | 0–1，每 64 步重采样 |
+| 3–5 | projected_gravity | `quat_apply(q_mis, g_b)`，g_b = 机身系下的重力方向，**直立时 (0, 0, −1)** | U(±0.01) | 0–1，每 64 步 |
+| 6–19 | joint_pos | (电机 + 齿隙) − home，`biased: true`（编码器偏置 DR，±0.015） | U(±0.001) | 0 |
+| 20–33 | joint_vel | 电机 + 齿隙的速度 | U(±0.25) | **固定 1 步**（`delay_min_lag 1, delay_max_lag 1`） |
+| 34–47 | actions | 上一步原始输出 | 无 | 0 |
+| 48–50 | command | twist (vx, vy, wz) | 无 | 0 |
+| 51–54 | head_command | walk：head_pose 命令；kick：`zero_command_padding`（恒 0） | 无 | 0 |
+| 55–60 | body_command | walk：body_pose 命令；kick：恒 0 | 无 | 0 |
+
+源码：`RL/tasks/mdp.py:3760-3803`（IMU 两项）、`:6387-6436`（齿隙编码器）、`:5318-5329`（零填充）。
+
+#### 动作
+`JointPositionAction`，scale 1.0，`use_default_offset`，不裁剪（contract `actions.joint_pos`）；`q_target = home + a`。部署滤波见 0.1-A9。
+
+#### 命令采样
+- walk twist（contract `commands.twist`；`RL/tasks/mdp.py:4708-4776`；mjlab 1.3.0 `velocity_command.py:91-99`）：每 3–8 s 重采样；均匀 vx ±0.4、vy ±0.3、wz ±1.0；20 % forward-only（vx = max(|vx|, 0.3)，vy = wz = 0）；25 % standing（全零，课程最终档）；15 % 原地转（vx = vy = 0，|wz| ∈ [0.4, 1.0]，覆盖 standing）。heading 环境 0 %。
+- walk head_pose：每 2–5 s，各维独立 U(±1.10, ±1.10, ±1.40, ±0.31)；body_pose：每 2–5 s，U(±0.005 m ×3, ±0.05 rad ×3)。两者都不清零（`zero_command_prob 0`）。
+- kick twist：vx、vy U(±0.01)、wz U(±0.05)，每 5–10 s（一个 5 s 回合基本只采一次）；继承的 `rel_forward_envs 0.2` 让约 20 % 回合的命令是 (0.3, 0, 0)（mjlab 1.3.0 的行为；供货商训练机上的 mjlab 版本没有记录）。部署时 twist 恒为 0。
+
+#### 域随机化（本阶段全部取名义值，列给后面用）
+| 项 | walk | kick_left |
+|---|---|---|
+| 复位 | xy ±0.5、yaw ±π、z 0.12–0.13，关节 = HOME；倒地起始概率按课程（最终 crouch 0.2 等） | 站立：z 0.11–0.12、倾角 ±5°、关节 HOME ±0.05 rad；球见 0.5 |
+| 推 | push ±0.3 m/s 每 3–6 s；topple_push 按课程到 ±1.2 m/s 每 4–8 s | push 按课程到 ±0.3 m/s 每 3–6 s |
+| 脚底摩擦 | abs U(0.7, 1.3) | 同 |
+| 编码器偏置 | ±0.015 rad | 同 |
+| 质心 | 躯干 ±0.015 m、头 ±0.01 m（reset）；`base_com` startup ±25/25/30 mm（`body_names` 为空，可能不起作用） | 躯干 / 头按课程到 ±0.015 / ±0.01 |
+| 质量 / 惯量 | pseudo_inertia α [−0.0256, 0.0244]（质量 ×0.95–1.05） | 同（躯干） |
+| BAM 摩擦倍率 | U(0.9, 1.1) | 同 |
+| armature 倍率 | U(0.9, 1.1) | 同 |
+| 电池 / 掉压 / 延迟 | vin U(7.4, 8.0)、掉压增益 U(0, 0.2) V/N·m、vin_min 7.0、命令延迟每物理步 U{3..6} | 同 |
+| IMU 安装误差 | ≤ 6°（每环境固定） | 同 |
+
+#### 碰撞
+- walk：`robot_allcollisions_backlash.xml` + 舵机壳命名 + `FULL_COLLISION`（contract `model.collision_overrides`：所有 `.*_collision` 的 contype = conaffinity = 1，condim 1；两只脚 condim 3、priority 1、摩擦 1.0；未命名的碰撞几何保持 XML 默认）。
+- kick_left：`robot_groundcontact_backlash.xml` + 同一 `FULL_COLLISION`（只有两只脚命名）。
+
+#### 地形
+- walk：rough 生成器（contract `training_physics.terrain`）：flat 25 %、金字塔台阶（台阶高 0–1.5 cm）25 %、随机格子（0–1 cm）30 %、金字塔坡（`slope_range` 0.03–0.1，约 1.7°–5.7°）20 %；无课程（`curriculum false`）。
+- kick_left：平地。
+
+### 0.3 `head_pose`（4 维）与 `body_pose`（6 维）—— 已查清，不需要停
+- **head_pose**：4 个头部关节相对 HOME 的**角度偏移**，单位 rad，关节空间，顺序 `[neck_pitch, head_pitch, head_yaw, head_roll]`。奖励比较的是"输出端"角度（电机 + 齿隙）减去 default（`RL/tasks/mdp.py:5331-5398` head_pose_tracking 的 docstring 与实现；`RL/tasks/microduck_velocity_env_cfg.py:656-676`）。walk 里是主要目标之一（`head_pose_tracking` 权重 2.0、std 0.5；`head_pose_bias` 1 s EMA 的 L1，权重 3.0，contract `rewards`）。**零命令 = HOME 头姿**：neck_pitch 0.3491、head_pitch 0.3491、head_yaw 0、head_roll 0。运行时直接把这 4 个数放进观测，不在输出上叠加（`O/duck-control/src/obs.rs:36-47`）。
+- **body_pose**：`[x, y, z, roll, pitch, yaw]` 相对名义站姿的偏移（m、rad；xy 相对出生点，z 相对名义高度 0.095 m，角度相对直立，ZYX 欧拉），`RL/tasks/mdp.py:5523-5537`。walk 里**不跟踪**（`body_pose_tracking` 权重 0，contract `rewards`），只为观测形状对齐而采样（±0.005 m、±0.05 rad）。运行时 x、y、yaw 恒 0，z / roll / pitch 可设但"slice 2 不可命令"（`O/duck-control/src/obs.rs:21-47,64-90`）。**中性值 = 全 0。**
+- 结论：`CommandMsg` 新增 `head_cmd`（4，默认 0）和 `body_cmd`（6，默认 0）。kick 期间两者强制 0（训练是零填充）。
+
+### 0.4 IMU 两项：训练定义、部署公式、`imu_mount_quat`
+- **训练**：机身（trunk_base）系的量，没有安装四元数。gravity = `projected_gravity_b`（直立 (0,0,−1)），gyro = `root_link_ang_vel_b`，两者再乘同一个每环境固定的随机误差 q_mis（≤ 6°）（`RL/tasks/mdp.py:3760-3803`）。和 XL330 那套（`quat_apply(mount, ·)`、直立 gravity = (1,0,0)）**不同**。
+- **部署（官方 0.15.1，供货商的 `imu.rs` 只多一个常量名）**：`O/duck-control/src/imu.rs:107-156`。`gyro_trunk = rotate(mount, gyro_sensor)`；`q_trunk = q_sensor ⊗ conj(mount)`；`gravity = normalise(rotate_inverse(q_trunk, (0,0,−1)))`；然后对 gyro、gravity 各做逐分量的 3 点中值（去尖峰）。mount 的定义是"sensor→trunk"（`imu.rs:83-90`）。供货商用 `SflpDecoder::new(calibration.imu_mount_quat)`（`V/firmware/duck-control/src/feetech.rs:1199`）。
+- **`imu_mount_quat` [0.037577263, 0.701353391, −0.035866967, 0.710918372]**：是**真机标定值**，不是训练参数。出处 contract `hardware_calibration.data`（`imu_mount_verified: true`，`source: radxa@192.168.6.151:/etc/robot/feetech-ft5/hd1910-calibration.toml`，"只保存到训练台；不写入实机"）；训练观测根本不用安装四元数，只用 ≤ 6° 的随机误差模拟标定误差。
+- **ObsBuilder 用哪个公式**：部署公式（传感器四元数 + gyro → 机身系），仿真后端按同一个 mount 合成传感器读数（`q_sensor = q_trunk ⊗ mount`、`gyro_sensor = R(mount)ᵀ ω_trunk`），名义误差 0 时和训练的定义逐项相等。mount 取标定值，这样录下来的 `imu_quat` 和真机的传感器读数是同一个坐标系。3 点中值滤波是部署端独有的（训练没有），默认不加，记为差异。
+
+### 0.5 kick 的一次动作窗口
+- **时长 0.5 s = 25 个策略步**：`V/firmware/policies/kick_left/deployment-profile.toml:11-19`（`duration = 0.5, command = [0,0,0], unwind_s = 0.0, chain = false`）；`manifest.json` `duration_s 0.5`；`V/training-console/training/deployment.py:32`；供货商运行时只接受 0.5 s（`V/firmware/duck-control/src/deployment.rs:324-333`）。到期判断在每步开头、计时在推理之后减 dt（`O/robotd/src/control.rs:441-473,637-640`），0.5 / 0.02 正好 25 步。训练回合 5 s 不是触发窗口（README.en.md:24）。
+- **触发前**：运行时**不要求**站稳、零速或等待（只要求策略已启用、已 HOME、没有别的一次动作在跑，`O/robotd/src/control.rs:357-382`）。训练从加噪的 HOME 站姿开始（关节 ±0.05 rad，z 0.11–0.12，倾角 ±5°），球已经在脚前。
+- **窗口内**：13 个命令槽全 0（`O/robotd/src/control.rs:483-503` "Head and body are zeroed whatever the phase"），供货商另外调用 `with_body_padding()`。**动作历史不清零**：第一帧 kick 观测里的 `actions` 是 walk 最后一次的原始输出（`control.rs:211-214`；`V/firmware/robotd/src/unfiltered_skill_tests.rs:139-146`）。kick 不做目标滤波（passthrough）。窗口内摔倒反射关闭。
+- **窗口结束**：同一步直接回到正常选择（|twist| ≤ 0.05 且有 stand 网络则 stand，否则 walk；供货商只有一个联合 walk），用当前用户命令；不复位、不插值，kick 的最后动作进入 walk 的观测，walk 的低通从 kick 的最后目标开始。
+- **球**：训练时在根节点 yaw 系 (0.09, **+0.042**) ± 0.015 m（每轴均匀），z = 半径 0.035，质量 0.015 kg，摩擦 (0.5, 0.005, 0.0001)（`RL/tasks/mdp.py:5913-5961`；`RL/tasks/microduck_ball_kick_env_cfg.py:454`；`RL/robot/microduck/ball.xml`）。目标球速 1.0 m/s，方向 = 复位时的机身朝向。
+
+### 0.6 执行器：官方 / 供货商实现 vs 我们的 `duckrt/actuation.py`
+| 项 | `duckrt/actuation.py`（XL330，移植自 bam@0007411 `bam/mjlab.py`） | HD1910 训练（bam@62bd8ce + `RL/actuator/friction_dr_bam.py` + `V/training-console/training/hd1910_actuator.py`） |
+|---|---|---|
+| 控制律 | XL330：duty = clip(Δq·kp·2.8774e-3, ±1)；电流限 1.75 A 截断力矩 | STS3215：先把目标限速平滑 `q_s = clamp(q*, q_s ± v_max·dt)`（v_max 100 rad/s），duty = clip((q_s − q_enc)·kp·0.166·1.3217, ±0.97)；**没有电流限**（`BAM/feetech/actuator.py:71-94`） |
+| 位置反馈 | 电机关节 | **编码器 = 电机 + 被动齿隙**（BacklashEncoderBamActuator.get_command） |
+| 电机力矩 | kt·V/R − kt²·q̇/R（q̇ 电机侧） | 同（`BAM/actuator.py:271-292`），q̇ 电机侧 |
+| 摩擦实现 | 在力矩里减去 BAM Algorithm-1 截断的摩擦（`τ_stop = I/dt·q̇ + τ_m − τ_ext`） | **写进 MuJoCo 的 `dof_frictionloss`（库仑 + Stribeck + 载荷项）和 `dof_damping`（粘滞），由约束求解器截断**；摩擦约束加硬：`solref_friction (−5e4, −2e2)`、`solimp_friction (0.99, 0.9999, 0.001, 0.5, 2.0)`（`BAM/mjlab.py:145-152,418-447,580-595`） |
+| 摩擦预算的载荷输入 | 电机侧用本步算出的 τ_m；外部 τ_ext = −qfrc_bias | 电机侧用**上一次求解的 `qfrc_actuator`**；外部 = −qfrc_bias + qfrc_constraint − (本关节摩擦约束力)（`BAM/mjlab.py:556-569`） |
+| 摩擦 DR | 无 | 预算 × friction_scale（名义 1.0，训练 U(0.9, 1.1)） |
+| 复位 | 清延迟线、清上一步力矩，再用 hold / zeros 目标跑一次 | 清上一步力矩；下一次 compute 时 `q_s := 当前编码器读数`（goal reset） |
+| 延迟线 | mjlab DelayBuffer，每物理步 U{3..6} | 同（3–6） |
+| 掉压 | vin − gain·Σ|τ_m(上一步)|，下限 vin_min | 同；vin U(7.4, 8.0)、vin_min 7.0 |
+| forcerange | ±8.0·kt/R | ±max(vin_range)·kt/R = ±8.0·0.62376/4.91019 = ±1.016 N·m |
+| 电机参数 | `bam/params/xl330/m6.json` | `hd1910_m6.json`：kt 0.6238、R 4.910、armature 1.782e-3、m6 摩擦参数；`q_offset`、`command_delay` 两个字段只被 BAM 的拟合 / 测试台代码用，mjlab 路径不读 |
+| 被动齿隙关节 | — | 14 个，±1°，damping 0.01、armature 0.001、frictionloss 0（contract `entity_compiled.joints`） |
+
+→ 不能复用 XL330 的移植，新写 `duckrt/actuation_hd1910.py`，按 bam@62bd8ce 的 mjlab 路径 + STS3215 控制律 + 齿隙编码器 + goal reset 逐行移植。
+
+### 0.7 模型对比（HOME 姿态、脚底贴地，纯运动学；策略站立 / 行走时的实测在 1.5）
+| 项 | XL330（AI-FanGe，`mjlab_microduck` allcollisions + walk 限位） | HD1910（`RL` allcollisions_backlash + contract 质量） |
+|---|---|---|
+| 总质量 | 0.768 kg（含躯干后方 60.8 g 的 `pizero_open_payload`） | 0.820 kg（无 payload 刚体） |
+| 躯干 / 头（jaw_soft） | 199.2 g / 158.8 g | 214.0 g / 201.8 g |
+| 大腿 / 小腿（每侧） | 48.2 / 21.6 g | 58.2 / 26.6 g |
+| 整机质心（HOME，机身系） | x −4.7 mm，z 0.133 m | x +0.4 mm，z 0.138 m |
+| 连杆长度（body pos） | — | 与 XL330 逐项相同（同一 Onshape 骨架） |
+| 关节数 | 14 | 14 + 14 个被动齿隙 |
+| hip_yaw 限位 | 左 [−0.175, 0.524]、右 [−0.524, 0.175]（walk 版） | 左 [−0.436, 0.524]、右 [−0.524, 0.436] |
+| neck_pitch / head_pitch | [0.10, 0.60] / [0.10, 0.60] | [−1.571, 1.047] / [−1.571, 1.571] |
+| head_yaw / head_roll | ±0.349 / ±0.25 | ±2.967 / ±0.436 |
+| 其余腿关节 | 同 | 同 |
+| HOME 躯干高度 | 0.117 m | 0.117 m |
+| 相机离地 / 前伸 / 俯角（HOME，训练 XML 的 site） | 0.245 m / 0.064 m / 0° | 0.245 m / 0.064 m / 0°（用 kinematics 版 site 时前伸少约 3.7 mm） |
+| IMU site | `(0.7071, 0, 0.7071, 0)`（BNO080） | 单位四元数（训练不用；真机用标定的 mount） |
+
+### 0.8 MuJoCo 相机字段
+仓库锁的是 mujoco **3.16.0**（`data_collect_sim/pyproject.toml`）。`MjsCamera` 有 `focal_pixel`、`principal_pixel`、`resolution`、`sensor_size`（以及 `focal_length`、`principal_length`、`intrinsic`），**必须同时给非零的 `sensor_size`**，否则编译报错 "focal/principal require sensorsize"。用分割渲染实测了约定：在 resolution = 渲染尺寸 W×H 时，`principal_pixel = ((W−1)/2 − cx, (H−1)/2 − cy)`（cx、cy 是 OpenCV 约定的主点），三组偏移的标记质心误差都在像素量化以内。→ 直接用不对称内参渲染，不需要"大视锥再裁剪"。
+
+### 0.9 相机旋转方向：两个证据一致，不需要停
+- 证据 1（外参）：相机 +x（原图向右）→ 机身 −Z，+y（原图向下）→ 机身 +Y。顺时针转 90° 后原图的右边变成下边：新图向下 = 机身 −Z ✔，新图向右 = 原图 −y = 机身 −Y（鸭子右侧）✔。和题目给的 `u' = H−1−v, v' = u` 一致。
+- 证据 2（供货商软件）：网页端默认按 `rotate = 90`（"degrees clockwise the camera is mounted from upright"）给 `<video>` 加 CSS `rotate(90deg)`（屏幕上顺时针）（`V/firmware/mediad/webclient/index.html:144-163,1608-1615`；`V/firmware/mediad/src/main.rs:109-114,229`）；`pipeline.rs:127` "A quarter turn clockwise: what this robot's mount needs"（`videoflip 90r`）；`/frame` 的 PNG 转正测试按顺时针映射（`V/firmware/mediad/src/web.rs:144,210-211`）；文档给的 ffmpeg 示例是 `transpose=1`（顺时针，`V/firmware/docs/project/npu-bringup.md:149-153`）。例外都不矛盾：供货商中控的手动旋转下拉框默认 0°（`V/firmware/console/static/index.html:58`）；`turn270` 只给"反着装的头"用；`media-bringup.md:472` 的 180° 是老原型。
+- 另：`V/firmware/mediad/src/camera.rs:94-97` 说内参对应的是未旋转的帧，转正后 fx/fy、cx/cy 要互换——和我们的 `raw → upright` 做法一致。
+
+### 0.10 对实现的决定（小结）
+1. 机器人模型：`RL/robot/microduck/robot_allcollisions_backlash.xml`（walk 的模型）+ 舵机壳命名 + FULL_COLLISION + contract 的刚体质量 / 惯量。kick_left 是在 groundcontact 模型上训的，碰撞几何更少；仿真里一个场景只能有一个模型，取 walk 的（真机所有部件都会碰），kick 的差异记在报告里。头部相机 site 用 kinematics 版 `(0.01175, 0, -0.0735)`。
+2. 执行器：新写 `duckrt/actuation_hd1910.py`（0.6）；随机量取训练区间中点：vin 7.7 V、掉压增益 0.1、friction_scale 1.0、armature 不缩放；延迟保留训练分布（每物理步 U{3..6}）。
+3. IMU：官方 SFLP 解码约定 + 标定 mount（0.4）；不加 3 点中值。
+4. 观测延迟：joint_vel 固定 1 个策略步（训练里不是 DR，是固定的），IMU 名义 0。
+5. 求解器：按策略切换（walk 30 / 50，kick 10 / 20），`ccd_iterations` 50。
+6. 动作映射：加一个开关 `target_filter: deploy | training`。**默认 deploy**（walk 头 α 0.5、腿 α 0.7，和真机一致，因为 VLA 数据的相机运动要和真机相同）；training（无滤波）作对照。1.5 两种都测，差别写进报告——这一条需要你确认取哪个作为数据采集的默认。
+7. 倾倒保护：XL330 那套的"倾角 > 60° 跳过策略"会挡住 walk 的起身行为，hd1910 关掉；官方运行时的跌倒限力（limp）训练里没有建模（`RL/tasks/microduck_velstand_env_cfg.py` "NOT modelled on purpose: the daemon limp"），仿真也不做。
+8. kick：窗口 0.5 s、命令全 0、动作历史不清零、结束后直接回到 walk；STAND 就是 walk 零命令，用同一个策略实例（不在 walk / stand 之间清历史）。
+9. 本步没有需要停下来问的情况：head / body 含义、相机旋转、kick 窗口、IMU 公式都有明确结论。唯一缺的是 `configs/calib/` 的两份 JSON（第 2 步需要）。
