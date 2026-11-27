@@ -10,11 +10,12 @@ from duckrt.policy_card import PolicyCard
 
 
 class OnnxPolicy:
-    def __init__(self, card: PolicyCard):
+    def __init__(self, card: PolicyCard, imu=None):
+        """imu: duckrt.imu model of the robot (sensor -> obs); None = XL330 convention."""
         if card.action["type"] != "joint_pos_offset":
             raise NotImplementedError(f"action type {card.action['type']!r}")
         self.card = card
-        self.obs_builder = ObsBuilder(card)
+        self.obs_builder = ObsBuilder(card, imu=imu)
         so = ort.SessionOptions()
         so.intra_op_num_threads = 1
         so.inter_op_num_threads = 1

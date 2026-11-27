@@ -1,0 +1,2220 @@
+{
+  "grid": [
+    {
+      "offset": [
+        -0.03,
+        -0.03
+      ],
+      "seed": 0,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.1560068800682126,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.5431801126202647,
+      "dir_err_deg": -18.817167285402817,
+      "motion_end_s": 1.8399999999999719,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.02416984056499999
+    },
+    {
+      "offset": [
+        -0.03,
+        -0.03
+      ],
+      "seed": 1,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.2029938914477805,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.6782774114475663,
+      "dir_err_deg": -16.195843459030154,
+      "motion_end_s": 1.1999999999999855,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.01910988773130251
+    },
+    {
+      "offset": [
+        -0.03,
+        -0.03
+      ],
+      "seed": 2,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.1596618652066284,
+      "t_peak_s": 0.10000000000000009,
+      "ball_travel_m": 2.4902861177611446,
+      "dir_err_deg": -16.25295318696552,
+      "motion_end_s": 1.8199999999999723,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.05356302866313295
+    },
+    {
+      "offset": [
+        -0.03,
+        -0.03
+      ],
+      "seed": 3,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.1940987316811777,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.6798831316219007,
+      "dir_err_deg": -17.399181474209218,
+      "motion_end_s": 1.6399999999999761,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.06637730953453636
+    },
+    {
+      "offset": [
+        -0.03,
+        -0.015
+      ],
+      "seed": 0,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.3441923593044334,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.520713874863895,
+      "dir_err_deg": -4.591397773792574,
+      "motion_end_s": 1.219999999999985,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.02182249828588756
+    },
+    {
+      "offset": [
+        -0.03,
+        -0.015
+      ],
+      "seed": 1,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.3781630034836605,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.542761760260712,
+      "dir_err_deg": -5.998582931719249,
+      "motion_end_s": 1.1399999999999868,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.01706764006392647
+    },
+    {
+      "offset": [
+        -0.03,
+        -0.015
+      ],
+      "seed": 2,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.3680113263257485,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.5225412853742046,
+      "dir_err_deg": -4.668565876706118,
+      "motion_end_s": 1.6199999999999766,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.05093457385974848
+    },
+    {
+      "offset": [
+        -0.03,
+        -0.015
+      ],
+      "seed": 3,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.3487779113980718,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.535873416768817,
+      "dir_err_deg": -5.325568722529417,
+      "motion_end_s": 1.8199999999999723,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.0640925631993226
+    },
+    {
+      "offset": [
+        -0.03,
+        0.0
+      ],
+      "seed": 0,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.3746629776260142,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.5207784899128645,
+      "dir_err_deg": -4.113505810625782,
+      "motion_end_s": 1.079999999999988,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.02311608438289825
+    },
+    {
+      "offset": [
+        -0.03,
+        0.0
+      ],
+      "seed": 1,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.4068648237165422,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.5354678381601823,
+      "dir_err_deg": -5.1944194985512855,
+      "motion_end_s": 1.219999999999985,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.020641507487037747
+    },
+    {
+      "offset": [
+        -0.03,
+        0.0
+      ],
+      "seed": 2,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.3903297995411814,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.517207183306897,
+      "dir_err_deg": -3.7737479905107443,
+      "motion_end_s": 1.7999999999999727,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.05210875613052485
+    },
+    {
+      "offset": [
+        -0.03,
+        0.0
+      ],
+      "seed": 3,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.4107415564606618,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.5307588339752938,
+      "dir_err_deg": -5.076692974418526,
+      "motion_end_s": 1.9599999999999693,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.06401651657242519
+    },
+    {
+      "offset": [
+        -0.03,
+        0.015
+      ],
+      "seed": 0,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.3617519467875863,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.476761243775358,
+      "dir_err_deg": 2.922776558432423,
+      "motion_end_s": 1.3999999999999813,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.020566522862515924
+    },
+    {
+      "offset": [
+        -0.03,
+        0.015
+      ],
+      "seed": 1,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.3945546284741819,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.47706158574941,
+      "dir_err_deg": 3.3178534892185403,
+      "motion_end_s": 1.4399999999999804,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.01894396647117258
+    },
+    {
+      "offset": [
+        -0.03,
+        0.015
+      ],
+      "seed": 2,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.376631042793781,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.4695314014455674,
+      "dir_err_deg": 3.8354620744332566,
+      "motion_end_s": 2.019999999999968,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.04818001739624739
+    },
+    {
+      "offset": [
+        -0.03,
+        0.015
+      ],
+      "seed": 3,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.371756342601453,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.4689179281256104,
+      "dir_err_deg": 2.3658923490008483,
+      "motion_end_s": 1.5199999999999787,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.0635955145817989
+    },
+    {
+      "offset": [
+        -0.03,
+        0.03
+      ],
+      "seed": 0,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.056734410368219,
+      "t_peak_s": 0.10000000000000009,
+      "ball_travel_m": 2.2429704750875405,
+      "dir_err_deg": 22.83903259351326,
+      "motion_end_s": 1.4199999999999808,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.015962034936416236
+    },
+    {
+      "offset": [
+        -0.03,
+        0.03
+      ],
+      "seed": 1,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.0521607015031627,
+      "t_peak_s": 0.10000000000000009,
+      "ball_travel_m": 2.235046014411793,
+      "dir_err_deg": 22.37065007668544,
+      "motion_end_s": 1.5799999999999774,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.01768275690976151
+    },
+    {
+      "offset": [
+        -0.03,
+        0.03
+      ],
+      "seed": 2,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.0955875101932833,
+      "t_peak_s": 0.10000000000000009,
+      "ball_travel_m": 2.268883814071945,
+      "dir_err_deg": 24.88007390566408,
+      "motion_end_s": 1.7999999999999727,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.049684648994043124
+    },
+    {
+      "offset": [
+        -0.03,
+        0.03
+      ],
+      "seed": 3,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.0769919387197926,
+      "t_peak_s": 0.10000000000000009,
+      "ball_travel_m": 2.2885993457116993,
+      "dir_err_deg": 22.006097577793685,
+      "motion_end_s": 1.7599999999999736,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.06314497518647089
+    },
+    {
+      "offset": [
+        -0.015,
+        -0.03
+      ],
+      "seed": 0,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.265506055548411,
+      "t_peak_s": 0.14000000000000012,
+      "ball_travel_m": 2.6646814585742766,
+      "dir_err_deg": -16.548664774476038,
+      "motion_end_s": 1.0599999999999885,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.024043398494459745
+    },
+    {
+      "offset": [
+        -0.015,
+        -0.03
+      ],
+      "seed": 1,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.2844720408110615,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.6664865013093775,
+      "dir_err_deg": -16.535303514843644,
+      "motion_end_s": 1.5199999999999787,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.020343770683819318
+    },
+    {
+      "offset": [
+        -0.015,
+        -0.03
+      ],
+      "seed": 2,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.297564388438984,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.6393771719167596,
+      "dir_err_deg": -15.139082039675504,
+      "motion_end_s": 1.9199999999999702,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.0541172872307244
+    },
+    {
+      "offset": [
+        -0.015,
+        -0.03
+      ],
+      "seed": 3,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.2743068139069251,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.699955668816134,
+      "dir_err_deg": -18.044563092661562,
+      "motion_end_s": 1.979999999999969,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.06842662528288118
+    },
+    {
+      "offset": [
+        -0.015,
+        -0.015
+      ],
+      "seed": 0,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.415216637571275,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.5371968789544668,
+      "dir_err_deg": -10.087322776340581,
+      "motion_end_s": 1.8399999999999719,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.02411001065253554
+    },
+    {
+      "offset": [
+        -0.015,
+        -0.015
+      ],
+      "seed": 1,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.422425336796634,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.568382800834031,
+      "dir_err_deg": -11.452351802195762,
+      "motion_end_s": 1.0599999999999885,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.02145182933661116
+    },
+    {
+      "offset": [
+        -0.015,
+        -0.015
+      ],
+      "seed": 2,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.4266404225288514,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.523459169452032,
+      "dir_err_deg": -9.181583377645467,
+      "motion_end_s": 1.8199999999999723,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.054862860620598586
+    },
+    {
+      "offset": [
+        -0.015,
+        -0.015
+      ],
+      "seed": 3,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.3720448254006377,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.555396787729351,
+      "dir_err_deg": -10.046331456042896,
+      "motion_end_s": 1.599999999999977,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.06711660461326646
+    },
+    {
+      "offset": [
+        -0.015,
+        0.0
+      ],
+      "seed": 0,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.3650528287584502,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.529120684126337,
+      "dir_err_deg": -8.299033200074854,
+      "motion_end_s": 1.8199999999999723,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.02749026399915333
+    },
+    {
+      "offset": [
+        -0.015,
+        0.0
+      ],
+      "seed": 1,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.3647065763211756,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.5566686962240874,
+      "dir_err_deg": -9.553499870354214,
+      "motion_end_s": 1.0999999999999877,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.023939100498123367
+    },
+    {
+      "offset": [
+        -0.015,
+        0.0
+      ],
+      "seed": 2,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.3887538090112743,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.5242802650911362,
+      "dir_err_deg": -8.256202034855074,
+      "motion_end_s": 1.8199999999999723,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.05756646771475443
+    },
+    {
+      "offset": [
+        -0.015,
+        0.0
+      ],
+      "seed": 3,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.406279698843447,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.5532618748759797,
+      "dir_err_deg": -9.549980348157515,
+      "motion_end_s": 1.6799999999999753,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.06940621730165897
+    },
+    {
+      "offset": [
+        -0.015,
+        0.015
+      ],
+      "seed": 0,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.413878447227279,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.493411844742943,
+      "dir_err_deg": 9.158443679626417,
+      "motion_end_s": 1.879999999999971,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.0239383120485403
+    },
+    {
+      "offset": [
+        -0.015,
+        0.015
+      ],
+      "seed": 1,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.435507057900239,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.502601022267961,
+      "dir_err_deg": 10.16968984458955,
+      "motion_end_s": 1.3399999999999825,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.02069155248023269
+    },
+    {
+      "offset": [
+        -0.015,
+        0.015
+      ],
+      "seed": 2,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.4636424283628766,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.5082701135623466,
+      "dir_err_deg": 11.15364248342262,
+      "motion_end_s": 1.979999999999969,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.054611003145433934
+    },
+    {
+      "offset": [
+        -0.015,
+        0.015
+      ],
+      "seed": 3,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.4229163890451986,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.483569985048159,
+      "dir_err_deg": 7.667053070147308,
+      "motion_end_s": 1.599999999999977,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.06751733568131602
+    },
+    {
+      "offset": [
+        -0.015,
+        0.03
+      ],
+      "seed": 0,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.1569152002938248,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.3821988582324978,
+      "dir_err_deg": 28.241750663099307,
+      "motion_end_s": 1.1599999999999864,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.02179169741197573
+    },
+    {
+      "offset": [
+        -0.015,
+        0.03
+      ],
+      "seed": 1,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.1020690260525432,
+      "t_peak_s": 0.10000000000000009,
+      "ball_travel_m": 2.400791711287032,
+      "dir_err_deg": 24.033940645717735,
+      "motion_end_s": 1.1599999999999864,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.02029600631383166
+    },
+    {
+      "offset": [
+        -0.015,
+        0.03
+      ],
+      "seed": 2,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.2134717631279435,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.4573819402467962,
+      "dir_err_deg": 30.620321624341557,
+      "motion_end_s": 1.7999999999999727,
+      "fell": false,
+      "success": false,
+      "hip_yaw_min_margin_rad": 0.05322789686798762
+    },
+    {
+      "offset": [
+        -0.015,
+        0.03
+      ],
+      "seed": 3,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.2124482428585592,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.600719518735414,
+      "dir_err_deg": 26.871804420246196,
+      "motion_end_s": 1.6199999999999766,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.06496724450929914
+    },
+    {
+      "offset": [
+        0.0,
+        -0.03
+      ],
+      "seed": 0,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.216885399806706,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.5484561063200726,
+      "dir_err_deg": -12.35946514433186,
+      "motion_end_s": 1.2799999999999838,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.022668883196726997
+    },
+    {
+      "offset": [
+        0.0,
+        -0.03
+      ],
+      "seed": 1,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.2418383454133068,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.552728346789218,
+      "dir_err_deg": -12.53982134491547,
+      "motion_end_s": 1.0599999999999885,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.01935268136439572
+    },
+    {
+      "offset": [
+        0.0,
+        -0.03
+      ],
+      "seed": 2,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.2164206609331065,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.543052511493192,
+      "dir_err_deg": -10.983998645719549,
+      "motion_end_s": 1.4999999999999791,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.05359345693277556
+    },
+    {
+      "offset": [
+        0.0,
+        -0.03
+      ],
+      "seed": 3,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.1967347050301032,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.5792255821066683,
+      "dir_err_deg": -13.106620732049114,
+      "motion_end_s": 1.6199999999999766,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.0661709119478105
+    },
+    {
+      "offset": [
+        0.0,
+        -0.015
+      ],
+      "seed": 0,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.3200510423813399,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.5120722601910583,
+      "dir_err_deg": -10.693701047415548,
+      "motion_end_s": 1.2799999999999838,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.027468557232132207
+    },
+    {
+      "offset": [
+        0.0,
+        -0.015
+      ],
+      "seed": 1,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.3136771901680049,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.532681872279216,
+      "dir_err_deg": -11.434424882877702,
+      "motion_end_s": 1.1399999999999868,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.025246611106716887
+    },
+    {
+      "offset": [
+        0.0,
+        -0.015
+      ],
+      "seed": 2,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.3254777889910088,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.512457405132938,
+      "dir_err_deg": -9.694436769964533,
+      "motion_end_s": 1.4999999999999791,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.05851481001797176
+    },
+    {
+      "offset": [
+        0.0,
+        -0.015
+      ],
+      "seed": 3,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.3088213454817441,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.530945807577035,
+      "dir_err_deg": -10.578292990176049,
+      "motion_end_s": 1.6599999999999757,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.06878149569542741
+    },
+    {
+      "offset": [
+        0.0,
+        0.0
+      ],
+      "seed": 0,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.3720888606801944,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.4923274340720623,
+      "dir_err_deg": -9.520542134915765,
+      "motion_end_s": 1.879999999999971,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.031077147065148747
+    },
+    {
+      "offset": [
+        0.0,
+        0.0
+      ],
+      "seed": 1,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.3393486578517646,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.5021235282857073,
+      "dir_err_deg": -9.543923000613482,
+      "motion_end_s": 1.2399999999999847,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.029682311663814687
+    },
+    {
+      "offset": [
+        0.0,
+        0.0
+      ],
+      "seed": 2,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.355354814950691,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.505324122279489,
+      "dir_err_deg": -7.726229469541197,
+      "motion_end_s": 1.8399999999999719,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.06148292524859672
+    },
+    {
+      "offset": [
+        0.0,
+        0.0
+      ],
+      "seed": 3,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.3567699188791864,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.51625519960912,
+      "dir_err_deg": -10.213875232174876,
+      "motion_end_s": 1.8599999999999715,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.07266354603569142
+    },
+    {
+      "offset": [
+        0.0,
+        0.015
+      ],
+      "seed": 0,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.385523017528252,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.488572840517115,
+      "dir_err_deg": 10.461859817581054,
+      "motion_end_s": 1.4199999999999808,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.02610216082200867
+    },
+    {
+      "offset": [
+        0.0,
+        0.015
+      ],
+      "seed": 1,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.4011461504807472,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.4966880414156685,
+      "dir_err_deg": 12.13723355357126,
+      "motion_end_s": 1.179999999999986,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.024882475191808195
+    },
+    {
+      "offset": [
+        0.0,
+        0.015
+      ],
+      "seed": 2,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.4354368079952262,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.4917407741595214,
+      "dir_err_deg": 12.172179950155025,
+      "motion_end_s": 1.7199999999999744,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.05746442089352599
+    },
+    {
+      "offset": [
+        0.0,
+        0.015
+      ],
+      "seed": 3,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.4420230683621837,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.476168225259885,
+      "dir_err_deg": 10.749439722267978,
+      "motion_end_s": 1.7999999999999727,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.06904594145750764
+    },
+    {
+      "offset": [
+        0.0,
+        0.03
+      ],
+      "seed": 0,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.1440801864259855,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.6477960358486285,
+      "dir_err_deg": 27.588142255508306,
+      "motion_end_s": 1.6199999999999766,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.02182502826820154
+    },
+    {
+      "offset": [
+        0.0,
+        0.03
+      ],
+      "seed": 1,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.148435692925346,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.6063881345987707,
+      "dir_err_deg": 28.047793826734985,
+      "motion_end_s": 1.0199999999999894,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.020091295557516764
+    },
+    {
+      "offset": [
+        0.0,
+        0.03
+      ],
+      "seed": 2,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.1566715189035142,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.633283699783231,
+      "dir_err_deg": 27.78374919633025,
+      "motion_end_s": 1.8999999999999706,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.05400910620813876
+    },
+    {
+      "offset": [
+        0.0,
+        0.03
+      ],
+      "seed": 3,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.1912768967049943,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.6830333359681857,
+      "dir_err_deg": 27.934340251161533,
+      "motion_end_s": 1.8599999999999715,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.06538188672707529
+    },
+    {
+      "offset": [
+        0.015,
+        -0.03
+      ],
+      "seed": 0,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 0.924602705152105,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.5044025031942994,
+      "dir_err_deg": -9.541426321016214,
+      "motion_end_s": 1.7999999999999727,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.02321685162714704
+    },
+    {
+      "offset": [
+        0.015,
+        -0.03
+      ],
+      "seed": 1,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 0.9252409061653281,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.5051865486710994,
+      "dir_err_deg": -9.638209727864622,
+      "motion_end_s": 1.2799999999999838,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.02165867001543942
+    },
+    {
+      "offset": [
+        0.015,
+        -0.03
+      ],
+      "seed": 2,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 0.8785283506079545,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.427050291043895,
+      "dir_err_deg": -8.354264536783637,
+      "motion_end_s": 1.4399999999999804,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.05596919999813221
+    },
+    {
+      "offset": [
+        0.015,
+        -0.03
+      ],
+      "seed": 3,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 0.7367420817681697,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.0882771622282132,
+      "dir_err_deg": -10.341383031437307,
+      "motion_end_s": 1.7999999999999727,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.06679337977887034
+    },
+    {
+      "offset": [
+        0.015,
+        -0.015
+      ],
+      "seed": 0,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.0577067679693974,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.5186132243624213,
+      "dir_err_deg": -9.144428677762358,
+      "motion_end_s": 2.019999999999968,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.026696953339735985
+    },
+    {
+      "offset": [
+        0.015,
+        -0.015
+      ],
+      "seed": 1,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.0688935310715908,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.5290766075146043,
+      "dir_err_deg": -9.852586938401286,
+      "motion_end_s": 1.039999999999989,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.02529344058917765
+    },
+    {
+      "offset": [
+        0.015,
+        -0.015
+      ],
+      "seed": 2,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.0364995908305585,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.5128490162732775,
+      "dir_err_deg": -7.688325938173522,
+      "motion_end_s": 1.8599999999999715,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.05906262940778173
+    },
+    {
+      "offset": [
+        0.015,
+        -0.015
+      ],
+      "seed": 3,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 0.9599866139006163,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.5154167036640405,
+      "dir_err_deg": -7.471764214896134,
+      "motion_end_s": 1.8599999999999715,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.06787260967987341
+    },
+    {
+      "offset": [
+        0.015,
+        0.0
+      ],
+      "seed": 0,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.0997140515308217,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.458370983213177,
+      "dir_err_deg": -4.946528037677802,
+      "motion_end_s": 1.45999999999998,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.029171975003234984
+    },
+    {
+      "offset": [
+        0.015,
+        0.0
+      ],
+      "seed": 1,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.126355910272982,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.4650519996012625,
+      "dir_err_deg": -4.705154970920348,
+      "motion_end_s": 1.3799999999999817,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.027244376303094675
+    },
+    {
+      "offset": [
+        0.015,
+        0.0
+      ],
+      "seed": 2,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.076369984119437,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.4561106118892932,
+      "dir_err_deg": -3.4709982567902347,
+      "motion_end_s": 1.2799999999999838,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.061227475992712166
+    },
+    {
+      "offset": [
+        0.015,
+        0.0
+      ],
+      "seed": 3,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.0984125721741644,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.4739785778493477,
+      "dir_err_deg": -6.241709790333445,
+      "motion_end_s": 1.9399999999999697,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.07007577538915799
+    },
+    {
+      "offset": [
+        0.015,
+        0.015
+      ],
+      "seed": 0,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.1161118773791372,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.4744600058724964,
+      "dir_err_deg": 11.238952759564526,
+      "motion_end_s": 1.319999999999983,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.025701052456299
+    },
+    {
+      "offset": [
+        0.015,
+        0.015
+      ],
+      "seed": 1,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.140290750698981,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.482470958270899,
+      "dir_err_deg": 12.266015793980047,
+      "motion_end_s": 1.0199999999999894,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.023222986787720168
+    },
+    {
+      "offset": [
+        0.015,
+        0.015
+      ],
+      "seed": 2,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.102018784129093,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.485925658001475,
+      "dir_err_deg": 12.010014674685152,
+      "motion_end_s": 1.6599999999999757,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.057714769426962464
+    },
+    {
+      "offset": [
+        0.015,
+        0.015
+      ],
+      "seed": 3,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.1395601529465809,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.4601760200831864,
+      "dir_err_deg": 9.29756765678087,
+      "motion_end_s": 1.4199999999999808,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.06802673578886692
+    },
+    {
+      "offset": [
+        0.015,
+        0.03
+      ],
+      "seed": 0,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 0.857538894987353,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.3321156958394247,
+      "dir_err_deg": 27.566469904294184,
+      "motion_end_s": 1.8599999999999715,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.02265408097232391
+    },
+    {
+      "offset": [
+        0.015,
+        0.03
+      ],
+      "seed": 1,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 0.9393999938987909,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.492436732550181,
+      "dir_err_deg": 24.795657710267655,
+      "motion_end_s": 1.0599999999999885,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.02097847457713109
+    },
+    {
+      "offset": [
+        0.015,
+        0.03
+      ],
+      "seed": 2,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 0.8348587834779748,
+      "t_peak_s": 1.879999999999971,
+      "ball_travel_m": 2.276941152228881,
+      "dir_err_deg": 33.441623202378686,
+      "motion_end_s": 1.8599999999999715,
+      "fell": false,
+      "success": false,
+      "hip_yaw_min_margin_rad": 0.05507486803078837
+    },
+    {
+      "offset": [
+        0.015,
+        0.03
+      ],
+      "seed": 3,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 0.8898805985697212,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.4554137433801504,
+      "dir_err_deg": 26.010194937210812,
+      "motion_end_s": 1.7599999999999736,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.06531781100708306
+    },
+    {
+      "offset": [
+        0.03,
+        -0.03
+      ],
+      "seed": 0,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 0.0,
+      "t_peak_s": 0.020000000000000018,
+      "ball_travel_m": 0.0,
+      "dir_err_deg": NaN,
+      "motion_end_s": 1.879999999999971,
+      "fell": false,
+      "success": false,
+      "hip_yaw_min_margin_rad": 0.025710272724149386
+    },
+    {
+      "offset": [
+        0.03,
+        -0.03
+      ],
+      "seed": 1,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 0.0,
+      "t_peak_s": 0.020000000000000018,
+      "ball_travel_m": 0.0,
+      "dir_err_deg": NaN,
+      "motion_end_s": 1.039999999999989,
+      "fell": false,
+      "success": false,
+      "hip_yaw_min_margin_rad": 0.024707572287959056
+    },
+    {
+      "offset": [
+        0.03,
+        -0.03
+      ],
+      "seed": 2,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 0.0,
+      "t_peak_s": 0.020000000000000018,
+      "ball_travel_m": 0.0,
+      "dir_err_deg": NaN,
+      "motion_end_s": 1.0199999999999894,
+      "fell": false,
+      "success": false,
+      "hip_yaw_min_margin_rad": 0.05849285864793008
+    },
+    {
+      "offset": [
+        0.03,
+        -0.03
+      ],
+      "seed": 3,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 0.304100823747971,
+      "t_peak_s": 1.2399999999999847,
+      "ball_travel_m": 0.21938983869627912,
+      "dir_err_deg": -52.04558178902484,
+      "motion_end_s": 1.8199999999999723,
+      "fell": false,
+      "success": false,
+      "hip_yaw_min_margin_rad": 0.06839793091065233
+    },
+    {
+      "offset": [
+        0.03,
+        -0.015
+      ],
+      "seed": 0,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 0.6210871018883116,
+      "t_peak_s": 0.5799999999999986,
+      "ball_travel_m": 1.804884382175917,
+      "dir_err_deg": -10.262163471050496,
+      "motion_end_s": 1.8599999999999715,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.025725500483872454
+    },
+    {
+      "offset": [
+        0.03,
+        -0.015
+      ],
+      "seed": 1,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 0.6275504443014838,
+      "t_peak_s": 1.4999999999999791,
+      "ball_travel_m": 1.8238063365783388,
+      "dir_err_deg": -10.991661723867042,
+      "motion_end_s": 0.9999999999999897,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.024641759446154987
+    },
+    {
+      "offset": [
+        0.03,
+        -0.015
+      ],
+      "seed": 2,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 0.0,
+      "t_peak_s": 0.020000000000000018,
+      "ball_travel_m": 0.0,
+      "dir_err_deg": NaN,
+      "motion_end_s": 1.0199999999999894,
+      "fell": false,
+      "success": false,
+      "hip_yaw_min_margin_rad": 0.05849285864793008
+    },
+    {
+      "offset": [
+        0.03,
+        -0.015
+      ],
+      "seed": 3,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 0.5032343265308035,
+      "t_peak_s": 1.2399999999999847,
+      "ball_travel_m": 0.519818398332821,
+      "dir_err_deg": -39.74546466088635,
+      "motion_end_s": 1.7599999999999736,
+      "fell": false,
+      "success": false,
+      "hip_yaw_min_margin_rad": 0.06839793091065233
+    },
+    {
+      "offset": [
+        0.03,
+        0.0
+      ],
+      "seed": 0,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 0.7483824846206238,
+      "t_peak_s": 1.5599999999999778,
+      "ball_travel_m": 2.17723557270297,
+      "dir_err_deg": -4.6744915155623765,
+      "motion_end_s": 1.7999999999999727,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.026341976502185616
+    },
+    {
+      "offset": [
+        0.03,
+        0.0
+      ],
+      "seed": 1,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 0.7403591714439859,
+      "t_peak_s": 1.7599999999999736,
+      "ball_travel_m": 2.154404392341289,
+      "dir_err_deg": -4.846363701873023,
+      "motion_end_s": 1.0199999999999894,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.025143925739138706
+    },
+    {
+      "offset": [
+        0.03,
+        0.0
+      ],
+      "seed": 2,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 0.6792275778574598,
+      "t_peak_s": 0.8399999999999931,
+      "ball_travel_m": 1.9768593339746243,
+      "dir_err_deg": -5.046087158496359,
+      "motion_end_s": 1.5799999999999774,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.05920141070427304
+    },
+    {
+      "offset": [
+        0.03,
+        0.0
+      ],
+      "seed": 3,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 0.579201782031051,
+      "t_peak_s": 1.739999999999974,
+      "ball_travel_m": 1.6836851193986049,
+      "dir_err_deg": -6.345699036985811,
+      "motion_end_s": 1.7999999999999727,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.06903556298046637
+    },
+    {
+      "offset": [
+        0.03,
+        0.015
+      ],
+      "seed": 0,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 0.676534260901068,
+      "t_peak_s": 1.739999999999974,
+      "ball_travel_m": 1.9685005450802804,
+      "dir_err_deg": 9.286072557284177,
+      "motion_end_s": 1.8399999999999719,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.025598209922444326
+    },
+    {
+      "offset": [
+        0.03,
+        0.015
+      ],
+      "seed": 1,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 0.6938899955125467,
+      "t_peak_s": 1.1999999999999855,
+      "ball_travel_m": 2.018523115287981,
+      "dir_err_deg": 10.261767839651242,
+      "motion_end_s": 1.319999999999983,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.0240037168016507
+    },
+    {
+      "offset": [
+        0.03,
+        0.015
+      ],
+      "seed": 2,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 0.6626971609843141,
+      "t_peak_s": 1.3599999999999821,
+      "ball_travel_m": 1.9281550378315233,
+      "dir_err_deg": 9.75631575963533,
+      "motion_end_s": 1.3399999999999825,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.05813728358810921
+    },
+    {
+      "offset": [
+        0.03,
+        0.015
+      ],
+      "seed": 3,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 0.5785851010029331,
+      "t_peak_s": 0.9599999999999905,
+      "ball_travel_m": 1.6821647646868867,
+      "dir_err_deg": 8.495176213009968,
+      "motion_end_s": 1.7799999999999732,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.06827344817383868
+    },
+    {
+      "offset": [
+        0.03,
+        0.03
+      ],
+      "seed": 0,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 0.763552523095661,
+      "t_peak_s": 0.28000000000000025,
+      "ball_travel_m": 0.9169967722228496,
+      "dir_err_deg": 139.31651233883812,
+      "motion_end_s": 0.9999999999999897,
+      "fell": false,
+      "success": false,
+      "hip_yaw_min_margin_rad": 0.025710272724149386
+    },
+    {
+      "offset": [
+        0.03,
+        0.03
+      ],
+      "seed": 1,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 0.7458077414128331,
+      "t_peak_s": 0.28000000000000025,
+      "ball_travel_m": 0.481496878754452,
+      "dir_err_deg": 139.84812758140725,
+      "motion_end_s": 1.9199999999999702,
+      "fell": false,
+      "success": false,
+      "hip_yaw_min_margin_rad": 0.024707572287959056
+    },
+    {
+      "offset": [
+        0.03,
+        0.03
+      ],
+      "seed": 2,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 0.7631545164059358,
+      "t_peak_s": 0.28000000000000025,
+      "ball_travel_m": 0.6748127298902868,
+      "dir_err_deg": 138.67235957210053,
+      "motion_end_s": 1.5199999999999787,
+      "fell": false,
+      "success": false,
+      "hip_yaw_min_margin_rad": 0.05849285864793008
+    },
+    {
+      "offset": [
+        0.03,
+        0.03
+      ],
+      "seed": 3,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 0.7877034958956298,
+      "t_peak_s": 0.28000000000000025,
+      "ball_travel_m": 0.5140492881983616,
+      "dir_err_deg": 140.05586241360126,
+      "motion_end_s": 1.5199999999999787,
+      "fell": false,
+      "success": false,
+      "hip_yaw_min_margin_rad": 0.06839793091065233
+    }
+  ],
+  "after_walk": [
+    {
+      "offset": [
+        0.0,
+        0.0
+      ],
+      "seed": 0,
+      "after_walk": true,
+      "settled_before_play": false,
+      "ball_peak_speed": 1.2811825923506852,
+      "t_peak_s": 0.13999999999999746,
+      "ball_travel_m": 2.296034326174942,
+      "dir_err_deg": -6.848867533737418,
+      "motion_end_s": 1.099999999999977,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.009661681346273432
+    },
+    {
+      "offset": [
+        0.0,
+        0.0
+      ],
+      "seed": 1,
+      "after_walk": true,
+      "settled_before_play": false,
+      "ball_peak_speed": 1.1089020099427183,
+      "t_peak_s": 0.11999999999999789,
+      "ball_travel_m": 2.2355609992466223,
+      "dir_err_deg": -2.9810016370811723,
+      "motion_end_s": 1.9599999999999587,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.07340158763235854
+    },
+    {
+      "offset": [
+        0.0,
+        0.0
+      ],
+      "seed": 2,
+      "after_walk": true,
+      "settled_before_play": false,
+      "ball_peak_speed": 1.1242007369611593,
+      "t_peak_s": 0.11999999999999789,
+      "ball_travel_m": 2.1954729513478566,
+      "dir_err_deg": -2.1517383442547295,
+      "motion_end_s": 0.95999999999998,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.10770110874038502
+    },
+    {
+      "offset": [
+        0.0,
+        0.0
+      ],
+      "seed": 3,
+      "after_walk": true,
+      "settled_before_play": false,
+      "ball_peak_speed": 1.0656103447938425,
+      "t_peak_s": 0.09999999999999831,
+      "ball_travel_m": 2.19712488592332,
+      "dir_err_deg": -2.4425264360543766,
+      "motion_end_s": 1.4399999999999697,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.11523066231587725
+    },
+    {
+      "offset": [
+        0.0,
+        0.0
+      ],
+      "seed": 4,
+      "after_walk": true,
+      "settled_before_play": false,
+      "ball_peak_speed": 1.0673122014303846,
+      "t_peak_s": 0.11999999999999789,
+      "ball_travel_m": 2.1877602767059727,
+      "dir_err_deg": -0.9319776019229793,
+      "motion_end_s": 1.6799999999999646,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.08638325452491291
+    },
+    {
+      "offset": [
+        0.0,
+        0.0
+      ],
+      "seed": 5,
+      "after_walk": true,
+      "settled_before_play": false,
+      "ball_peak_speed": 1.161588073361845,
+      "t_peak_s": 0.09999999999999831,
+      "ball_travel_m": 2.214597456689565,
+      "dir_err_deg": -3.1175711521318274,
+      "motion_end_s": 1.1799999999999753,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.06942619996489596
+    },
+    {
+      "offset": [
+        0.0,
+        0.0
+      ],
+      "seed": 6,
+      "after_walk": true,
+      "settled_before_play": false,
+      "ball_peak_speed": 1.2217967954002515,
+      "t_peak_s": 0.13999999999999746,
+      "ball_travel_m": 2.297977761598237,
+      "dir_err_deg": -5.667800386619967,
+      "motion_end_s": 1.799999999999962,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.0022442816416462508
+    },
+    {
+      "offset": [
+        0.0,
+        0.0
+      ],
+      "seed": 7,
+      "after_walk": true,
+      "settled_before_play": false,
+      "ball_peak_speed": 1.1081183589267245,
+      "t_peak_s": 0.09999999999999831,
+      "ball_travel_m": 2.226211200230228,
+      "dir_err_deg": -2.733966478149794,
+      "motion_end_s": 1.1799999999999753,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.08928336979384183
+    },
+    {
+      "offset": [
+        0.0,
+        0.0
+      ],
+      "seed": 8,
+      "after_walk": true,
+      "settled_before_play": false,
+      "ball_peak_speed": 1.1330397710030031,
+      "t_peak_s": 0.09999999999999831,
+      "ball_travel_m": 2.2510677025300883,
+      "dir_err_deg": -6.323537376387778,
+      "motion_end_s": 1.9799999999999582,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.04185667099306817
+    },
+    {
+      "offset": [
+        0.0,
+        0.0
+      ],
+      "seed": 9,
+      "after_walk": true,
+      "settled_before_play": false,
+      "ball_peak_speed": 1.0577510036222941,
+      "t_peak_s": 0.09999999999999831,
+      "ball_travel_m": 2.2006119182518518,
+      "dir_err_deg": -1.8753368203493375,
+      "motion_end_s": 1.9199999999999595,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.0932529538512501
+    }
+  ],
+  "motion_end_p95_s": 1.9629999999999674,
+  "duration_s": 0.5,
+  "verify": [
+    {
+      "offset": [
+        0.0,
+        0.0
+      ],
+      "seed": 100,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.363821302546979,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.5019715662959308,
+      "dir_err_deg": -8.894079083805366,
+      "motion_end_s": 1.7799999999999732,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.054993205744173046
+    },
+    {
+      "offset": [
+        0.0,
+        0.0
+      ],
+      "seed": 101,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.363884355104599,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.4913678978994125,
+      "dir_err_deg": -9.216128411227611,
+      "motion_end_s": 1.879999999999971,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.03695996673153207
+    },
+    {
+      "offset": [
+        0.0,
+        0.0
+      ],
+      "seed": 102,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.3219091578065898,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.4957729387953353,
+      "dir_err_deg": -9.027313531482765,
+      "motion_end_s": 1.8599999999999715,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.043818684607060954
+    },
+    {
+      "offset": [
+        0.0,
+        0.0
+      ],
+      "seed": 103,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.3227584163046175,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.488762277093408,
+      "dir_err_deg": -7.195369282391156,
+      "motion_end_s": 1.6999999999999749,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.09536772242295394
+    },
+    {
+      "offset": [
+        0.0,
+        0.0
+      ],
+      "seed": 104,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.3630716597045014,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.491686610247717,
+      "dir_err_deg": -9.381723818842389,
+      "motion_end_s": 1.45999999999998,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.03257522820440384
+    },
+    {
+      "offset": [
+        0.0,
+        0.0
+      ],
+      "seed": 105,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.320491474748337,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.51988685237268,
+      "dir_err_deg": -10.093403423741526,
+      "motion_end_s": 1.879999999999971,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.003266398793965619
+    },
+    {
+      "offset": [
+        0.0,
+        0.0
+      ],
+      "seed": 106,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.4308285961916356,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.5006574176388936,
+      "dir_err_deg": -8.20475218449409,
+      "motion_end_s": 1.739999999999974,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.0580978647228273
+    },
+    {
+      "offset": [
+        0.0,
+        0.0
+      ],
+      "seed": 107,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.380127230129923,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.493370866731457,
+      "dir_err_deg": -8.762399332807105,
+      "motion_end_s": 1.879999999999971,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.04216416271701584
+    },
+    {
+      "offset": [
+        0.0,
+        0.0
+      ],
+      "seed": 108,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.3878316931099677,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.4844894597063263,
+      "dir_err_deg": -6.8569200753038055,
+      "motion_end_s": 1.7999999999999727,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.05925854449182344
+    },
+    {
+      "offset": [
+        0.0,
+        0.0
+      ],
+      "seed": 109,
+      "after_walk": false,
+      "settled_before_play": true,
+      "ball_peak_speed": 1.3524958605309854,
+      "t_peak_s": 0.1200000000000001,
+      "ball_travel_m": 2.4876459433753766,
+      "dir_err_deg": -9.16188506989562,
+      "motion_end_s": 1.6799999999999753,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.03973073480452377
+    },
+    {
+      "offset": [
+        0.0,
+        0.0
+      ],
+      "seed": 200,
+      "after_walk": true,
+      "settled_before_play": false,
+      "ball_peak_speed": 1.1747633002930267,
+      "t_peak_s": 0.11999999999999789,
+      "ball_travel_m": 2.1994122707973727,
+      "dir_err_deg": -5.80485795365249,
+      "motion_end_s": 1.9799999999999582,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.011596126558538367
+    },
+    {
+      "offset": [
+        0.0,
+        0.0
+      ],
+      "seed": 201,
+      "after_walk": true,
+      "settled_before_play": false,
+      "ball_peak_speed": 1.1711522783160564,
+      "t_peak_s": 0.11999999999999789,
+      "ball_travel_m": 2.2729710223597004,
+      "dir_err_deg": -4.284701608912994,
+      "motion_end_s": 1.9999999999999578,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.05562388323279832
+    },
+    {
+      "offset": [
+        0.0,
+        0.0
+      ],
+      "seed": 202,
+      "after_walk": true,
+      "settled_before_play": false,
+      "ball_peak_speed": 1.1511365391653832,
+      "t_peak_s": 0.11999999999999789,
+      "ball_travel_m": 2.2086238014836734,
+      "dir_err_deg": -2.7785797678675634,
+      "motion_end_s": 1.939999999999959,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.0918672713775408
+    },
+    {
+      "offset": [
+        0.0,
+        0.0
+      ],
+      "seed": 203,
+      "after_walk": true,
+      "settled_before_play": false,
+      "ball_peak_speed": 1.2567790167023074,
+      "t_peak_s": 0.11999999999999789,
+      "ball_travel_m": 2.259247793357362,
+      "dir_err_deg": -6.561370889267891,
+      "motion_end_s": 1.8599999999999608,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.0025660409238449366
+    },
+    {
+      "offset": [
+        0.0,
+        0.0
+      ],
+      "seed": 204,
+      "after_walk": true,
+      "settled_before_play": false,
+      "ball_peak_speed": 0.995621387063795,
+      "t_peak_s": 0.09999999999999831,
+      "ball_travel_m": 2.2024664925975865,
+      "dir_err_deg": -0.7413704538061487,
+      "motion_end_s": 1.1999999999999749,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.06786025041660126
+    },
+    {
+      "offset": [
+        0.0,
+        0.0
+      ],
+      "seed": 205,
+      "after_walk": true,
+      "settled_before_play": false,
+      "ball_peak_speed": 0.9701105508261473,
+      "t_peak_s": 0.09999999999999831,
+      "ball_travel_m": 2.21230004155901,
+      "dir_err_deg": 3.3138758383523483,
+      "motion_end_s": 1.7399999999999634,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.16793185288999823
+    },
+    {
+      "offset": [
+        0.0,
+        0.0
+      ],
+      "seed": 206,
+      "after_walk": true,
+      "settled_before_play": false,
+      "ball_peak_speed": 1.161640537661566,
+      "t_peak_s": 0.09999999999999831,
+      "ball_travel_m": 2.222444327290242,
+      "dir_err_deg": -6.434967548361902,
+      "motion_end_s": 2.0199999999999574,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.0285079880733195
+    },
+    {
+      "offset": [
+        0.0,
+        0.0
+      ],
+      "seed": 207,
+      "after_walk": true,
+      "settled_before_play": false,
+      "ball_peak_speed": 1.230567776428781,
+      "t_peak_s": 0.11999999999999789,
+      "ball_travel_m": 2.3130998507265033,
+      "dir_err_deg": -4.598215443568745,
+      "motion_end_s": 2.0199999999999574,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.01840267442715493
+    },
+    {
+      "offset": [
+        0.0,
+        0.0
+      ],
+      "seed": 208,
+      "after_walk": true,
+      "settled_before_play": false,
+      "ball_peak_speed": 1.281220827504046,
+      "t_peak_s": 0.13999999999999746,
+      "ball_travel_m": 2.408639404299175,
+      "dir_err_deg": -7.159645065674926,
+      "motion_end_s": 1.8399999999999612,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.000439711645457308
+    },
+    {
+      "offset": [
+        0.0,
+        0.0
+      ],
+      "seed": 209,
+      "after_walk": true,
+      "settled_before_play": false,
+      "ball_peak_speed": 1.1502110977417546,
+      "t_peak_s": 0.11999999999999789,
+      "ball_travel_m": 2.2617800148142,
+      "dir_err_deg": -2.9828653997971672,
+      "motion_end_s": 1.8199999999999616,
+      "fell": false,
+      "success": true,
+      "hip_yaw_min_margin_rad": 0.042133296752028315
+    }
+  ]
+}

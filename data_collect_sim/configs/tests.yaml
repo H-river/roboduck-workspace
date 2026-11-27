@@ -82,6 +82,7 @@ kick_test:
   settle_joint_speed: 0.5      # rad/s, max joint speed below this = kick motion finished
   record_s: 5.0                # play time used for measuring (training episode length)
   verify_seeds: 10             # re-run at the shortened duration_s, standing start and after walking
+  windowed_follow_s: 1.5       # windowed kicks (card task.window_ticks): follow the ball / robot this long after the hand-back to walk
   video_fps: 25
 
 ramp_test:
@@ -97,3 +98,26 @@ ramp_test:
   up:   {layout: ramp_test,      success: "reach the top platform centre"}
   down: {layout: ramp_test_down, success: "reach the floor 0.25 m past the ramp foot"}
   video_fps: 25
+
+hd1910_skills:                  # scripts/hd1910_skills.py (step 1.5 report, no gates)
+  camera:
+    settle_s: 3.0               # stand / walk before measuring
+    head_settle_s: 2.0          # after a head command / takeover starts
+    measure_s: 5.0
+    walk_speeds: [0.15, 0.2, 0.3]
+    # per-joint fraction of the trained head_command range end, [neck_pitch, head_pitch, head_yaw, head_roll]
+    # (+1 = upper end, -1 = lower end); camera pitch down = -d_neck + d_head
+    head_command_cases:
+      neutral: [0.0, 0.0, 0.0, 0.0]
+      max_down: [-1.0, 1.0, 0.0, 0.0]
+      max_up: [1.0, -1.0, 0.0, 0.0]
+      neck_only_down: [-1.0, 0.0, 0.0, 0.0]
+      head_only_down: [0.0, 1.0, 0.0, 0.0]
+      half_down: [-0.5, 0.5, 0.0, 0.0]
+      yaw_left: [0.0, 0.0, 1.0, 0.0]
+      yaw_right: [0.0, 0.0, -1.0, 0.0]
+    takeover_deg: [15, 30, 45, 60, 90, 126]
+    walk_takeover_deg: [0, 20, 40]
+    walk_head_vx: 0.2
+  filter:
+    random_seeds: 10            # random-command seeds per filter mode (the full 20 x 60 s runs in walk_test)

@@ -6,6 +6,8 @@ build_world() = robot (robot_allcollisions.xml + walk joint ranges + training fo
 
 from __future__ import annotations
 
+import json
+import re
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -65,14 +67,101 @@ def make_robot_spec(sim_cfg: dict, actuator: BamActuator) -> mujoco.MjSpec:
             if j.type == mujoco.mjtJoint.mjJNT_HINGE:
                 j.range = ref.jnt_range[ref.joint(j.name).id].copy()
 
-    fc = rc["foot_contact"]
-    for g in spec.geoms:
-        if g.name in rc["foot_geoms"]:
-            g.condim = int(fc["condim"])
-            g.priority = int(fc["priority"])
-            g.friction[0] = float(fc["friction_slide"])
+    if rc.get("servo_collision_names"):
+        sc = rc["servo_collision_names"]
+        name_servo_collision_geoms(spec, sc["mesh"], sc["suffix"])
+    if rc.get("collision_cfg"):
+        apply_collision_cfg(spec, rc["collision_cfg"])
+    else:
+        fc = rc["foot_contact"]
+        for g in spec.geoms:
+            if g.name in rc["foot_geoms"]:
+                g.condim = int(fc["condim"])
+                g.priority = int(fc["priority"])
+                g.friction[0] = float(fc["friction_slide"])
+    if rc.get("body_inertials_from_contract"):
+        apply_body_inertials(spec, contract_bodies(rc["body_inertials_from_contract"]))
 
-    o = spec.option
+    set_physics_options(spec.option, pc)
+
+    actuator.edit_spec(spec)
+    return spec
+
+
+def name_servo_collision_geoms(spec: mujoco.MjSpec, mesh: str, suffix: str) -> int:
+    """Name every colliding geom that uses the servo housing mesh `<body>_<k><suffix>`
+    (third_party/microduck_rl/src/mjlab_microduck/robot/microduck_constants.py:62-85)."""
+    counts: dict[str, int] = {}
+    for g in spec.geoms:
+        if g.meshname != mesh or (g.contype == 0 and g.conaffinity == 0):
+            continue
+        body = g.parent.name
+        k = counts.get(body, 0)
+        counts[body] = k + 1
+        g.name = f"{body}_{k}{suffix}"
+    return sum(counts.values())
+
+
+def _first_match(patterns, name: str, default):
+    if not isinstance(patterns, dict):
+        return default if patterns is None else patterns
+    for pat, val in patterns.items():
+        if re.match(pat, name):
+            return val
+    return default
+
+
+def apply_collision_cfg(spec: mujoco.MjSpec, cc: dict) -> None:
+    """mjlab CollisionCfg.edit_spec semantics (mjlab/utils/spec_config.py:262-300): geoms whose
+    name matches `geom_names_expr` get contype / conaffinity / condim / priority / friction
+    (dict values: first matching pattern wins); with disable_other_geoms, NAMED geoms that do
+    not match are disabled (unnamed geoms are left alone, as in mjlab)."""
+    exprs = [re.compile(e) for e in cc["geom_names_expr"]]
+    for g in spec.geoms:
+        if not g.name:
+            continue
+        if any(e.match(g.name) for e in exprs):
+            g.contype = int(cc.get("contype", 1))
+            g.conaffinity = int(cc.get("conaffinity", 1))
+            g.condim = int(_first_match(cc.get("condim"), g.name, 3))
+            g.priority = int(_first_match(cc.get("priority"), g.name, 0))
+            fr = _first_match(cc.get("friction"), g.name, None)
+            if fr is not None:
+                for i, v in enumerate(fr):
+                    g.friction[i] = float(v)
+        elif cc.get("disable_other_geoms", True):
+            g.contype = 0
+            g.conaffinity = 0
+    for sel in cc.get("extra_disabled_geoms") or []:
+        hits = [g for g in spec.geoms if not g.name and g.parent.name == sel["body"] and g.meshname == sel["mesh"]
+                and (g.contype or g.conaffinity)]
+        if len(hits) != 1:
+            raise ValueError(f"extra_disabled_geoms {sel}: {len(hits)} matching colliding geoms, expected 1")
+        hits[0].contype = 0
+        hits[0].conaffinity = 0
+
+
+def apply_body_inertials(spec: mujoco.MjSpec, bodies: list[dict]) -> None:
+    """Per-body mass / CoM / principal inertia (the vendor's HD1910 mass recipe, read from a
+    deployment contract's model.bodies)."""
+    for b in bodies:
+        sb = spec.body(b["name"])
+        if sb is None:
+            raise ValueError(f"body {b['name']!r} not in the robot model")
+        sb.explicitinertial = True
+        sb.mass = float(b["mass_kg"])
+        sb.ipos = np.asarray(b["ipos"], dtype=np.float64)
+        sb.iquat = np.asarray(b["iquat"], dtype=np.float64)
+        sb.inertia = np.asarray(b["inertia"], dtype=np.float64)
+        sb.fullinertia = np.full(6, np.nan)
+
+
+def contract_bodies(path: str) -> list[dict]:
+    with open(resolve(path)) as f:
+        return json.load(f)["model"]["bodies"]
+
+
+def set_physics_options(o, pc: dict) -> None:
     o.timestep = float(pc["timestep"])
     o.integrator = _INTEGRATORS[pc["integrator"]]
     o.cone = _CONES[pc["cone"]]
@@ -84,9 +173,6 @@ def make_robot_spec(sim_cfg: dict, actuator: BamActuator) -> mujoco.MjSpec:
     o.ls_tolerance = float(pc["ls_tolerance"])
     o.impratio = float(pc["impratio"])
     o.gravity = np.asarray(pc["gravity"], dtype=np.float64)
-
-    actuator.edit_spec(spec)
-    return spec
 
 
 def add_sky_and_light(spec: mujoco.MjSpec) -> None:

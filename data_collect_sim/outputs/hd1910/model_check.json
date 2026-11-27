@@ -1,0 +1,31 @@
+{
+ "walk_bodies_max_abs_diff": 0.0,
+ "kick_left_bodies_max_abs_diff": 9.758600353487745e-08,
+ "total_mass_kg": 0.82,
+ "joint_range_max_abs_diff": 0.0,
+ "joint_dof_params_max_abs_diff": 0.0,
+ "robot_geoms": 140,
+ "contract_geoms": 140,
+ "geom_mismatches": [],
+ "colliding_geoms": 69,
+ "named_collision_geoms": [
+  "bearing_roll_0_servo_collision",
+  "jaw_soft_0_servo_collision",
+  "jaw_soft_1_servo_collision",
+  "left_foot_collision",
+  "leg_0_servo_collision",
+  "leg_2_0_servo_collision",
+  "neck_0_servo_collision",
+  "neck_1_servo_collision",
+  "right_foot_collision",
+  "trunk_base_0_servo_collision",
+  "trunk_base_1_servo_collision",
+  "upper_leg_left_0_servo_collision",
+  "upper_leg_left_1_servo_collision",
+  "upper_leg_right_0_servo_collision",
+  "upper_leg_right_1_servo_collision",
+  "yaw2roll_0_servo_collision",
+  "yaw_roll_motion_0_servo_collision"
+ ],
+ "problems": []
+}

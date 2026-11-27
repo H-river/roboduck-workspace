@@ -39,6 +39,15 @@ class CommandMsg:
     # KICK only: ball position (x, y) [m] in the robot frame, measured once before the kick
     # (kick policies with a ball observation; ignored by blind kicks).
     kick_ball_xy: tuple[float, float] | None = None
+    # Head pose command for policies with a head_command observation (HD1910 walk): deltas [rad]
+    # from the HOME head pose, [neck_pitch, head_pitch, head_yaw, head_roll]. None = neutral
+    # (all zero = HOME head, the training mean; NOTES §0.3).
+    head_cmd: tuple[float, float, float, float] | None = None
+    # Body pose command (body_command observation): [x, y, z, roll, pitch, yaw] deltas [m, rad]
+    # from the nominal stance. None = neutral (zero; untracked in the HD1910 walk, NOTES §0.3).
+    body_cmd: tuple[float, float, float, float, float, float] | None = None
+    # KICK only: which foot ("left" / "right"); None = the robot config's default `kick` role.
+    kick_foot: str | None = None
 
 
 @dataclass

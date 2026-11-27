@@ -7,7 +7,11 @@ in its yaw frame) when the kick starts playing, as the training reset does. Meas
   * when the kick motion is over (max joint speed < threshold) -> card duration_s,
   * kicks requested right after walking (hot handoff walk -> stand -> kick).
 
-    uv run python scripts/kick_test.py [--no-card-update]
+Windowed kicks (card task.window_ticks, e.g. the HD1910 one-shot: 0.5 s, no settle): the
+window is the deploy runtime's and is not re-derived; the ball is followed through the hand-back
+to walk for `windowed_follow_s` (tests.yaml), and only validated_on is written back.
+
+    uv run python scripts/kick_test.py [--no-card-update] [--robot hd1910]
 """
 
 from __future__ import annotations
@@ -26,7 +30,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import mujoco  # noqa: E402
 import numpy as np  # noqa: E402
 
-from duckrt.config import CONFIG_DIR, load_sim_cfg, load_yaml, output_dir  # noqa: E402
+from duckrt.config import (CONFIG_DIR, ROOT, add_robot_arg, load_camera_cfg, load_sim_cfg, load_yaml, output_dir,  # noqa: E402
+                           robot_output_dir, set_robot)
 from duckrt.messages import Mode  # noqa: E402
 from duckrt.policy_card import CARD_DIR, update_card_fields  # noqa: E402
 from duckrt.runtime import SimRuntime  # noqa: E402
@@ -59,7 +64,8 @@ def ball_state(rt):
     return d.qpos[m.jnt_qposadr[j]:m.jnt_qposadr[j] + 3].copy(), d.qvel[m.jnt_dofadr[j]:m.jnt_dofadr[j] + 3].copy()
 
 
-def one_kick(rt: SimRuntime, card, offset, seed, tc, walk=None, video: Path | None = None, cam_cfg=None) -> dict:
+def one_kick(rt: SimRuntime, card, offset, seed, tc, walk=None, video: Path | None = None, cam_cfg=None,
+             follow_s: float = 0.0) -> dict:
     rt.reset(seed=seed)
     b = rt.backend
     if walk is not None:
@@ -97,6 +103,21 @@ def one_kick(rt: SimRuntime, card, offset, seed, tc, walk=None, video: Path | No
             hipyaw_margin = min(hipyaw_margin, float(np.min(np.abs(np.concatenate([q - hy_rng[:, 0], hy_rng[:, 1] - q])))))
         if phase == "done":
             break
+    if follow_s > 0:  # windowed kick: keep following the ball (and the robot) after the hand-back
+        t_end = rt.t + follow_s
+        nxt = rt.t
+        while rt.t < t_end - 1e-9:
+            if rt.t >= nxt - 1e-9:
+                rt.send(Mode.STAND)
+                nxt += rt.upper_period
+            rt.tick()
+            if vw is not None and rt.t >= next_frame - 1e-9:
+                vw.add(b.render_chase(cc["width"], cc["height"], 0.7, 120.0, -25.0))
+                next_frame += 1.0 / tc["video_fps"]
+            bv = ball_state(rt)[1][:2]
+            bspeed.append(float(np.linalg.norm(bv)))
+            bvel.append(bv.copy())
+            jmax.append((rt.t - play_t0, float(np.abs(b.joint_vel()).max())))
     rt.run(1.0, command_fn=lambda _t: (Mode.STAND, (0, 0, 0)))
     if vw is not None:
         vw.close()
@@ -125,31 +146,43 @@ def one_kick(rt: SimRuntime, card, offset, seed, tc, walk=None, video: Path | No
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--no-card-update", action="store_true")
+    add_robot_arg(ap)
     args = ap.parse_args()
-    sim_cfg, cam_cfg = load_sim_cfg(), load_yaml(CONFIG_DIR / "camera.yaml")
+    set_robot(args.robot)
+    global OUT
+    OUT = robot_output_dir("kick_test")
+    sim_cfg, cam_cfg = load_sim_cfg(), load_camera_cfg()
     tc = load_yaml(CONFIG_DIR / "tests.yaml")["kick_test"]
     rt = SimRuntime(sim_cfg, layout=load_layout(tc["layout"]))
     card = rt.policies["kick"].card
-    card.duration_s = tc["record_s"]  # measure with the full training episode, then shorten
+    windowed = bool(card.task.get("window_ticks"))
+    follow = float(tc["windowed_follow_s"]) if windowed else 0.0
+    if not windowed:
+        card.duration_s = tc["record_s"]  # measure with the full training episode, then shorten
     res = []
     for ox in tc["offsets_m"]:
         for oy in tc["offsets_m"]:
             for seed in range(tc["seeds"]):
-                res.append(one_kick(rt, card, np.array([ox, oy]), seed, tc))
+                res.append(one_kick(rt, card, np.array([ox, oy]), seed, tc, follow_s=follow))
         print(f"  offset x {ox:+.3f}: " + " ".join(
             f"y{r['offset'][1]:+.3f}:{'Y' if r['success'] else 'n'}" for r in res if r['offset'][0] == ox))
-    walk = [one_kick(rt, card, np.zeros(2), s, tc, walk=tc["walk_before"]) for s in range(tc["walk_before"]["seeds"])]
-    one_kick(rt, card, np.zeros(2), 0, tc, video=OUT / "kick_centre.mp4", cam_cfg=cam_cfg)
-    one_kick(rt, card, np.zeros(2), 0, tc, walk=tc["walk_before"], video=OUT / "kick_after_walk.mp4", cam_cfg=cam_cfg)
+    walk = [one_kick(rt, card, np.zeros(2), s, tc, walk=tc["walk_before"], follow_s=follow) for s in range(tc["walk_before"]["seeds"])]
+    one_kick(rt, card, np.zeros(2), 0, tc, video=OUT / "kick_centre.mp4", cam_cfg=cam_cfg, follow_s=follow)
+    one_kick(rt, card, np.zeros(2), 0, tc, walk=tc["walk_before"], video=OUT / "kick_after_walk.mp4", cam_cfg=cam_cfg,
+             follow_s=follow)
 
     centre = [r for r in res if r["offset"] == [0.0, 0.0]]
     allr = res + walk
     motion_end = float(np.percentile([r["motion_end_s"] for r in allr if r["success"]] or [tc["record_s"]], 95))
-    duration = float(math.ceil((motion_end + 0.2) * 10) / 10)
-    # verify the shortened play time: kick -> stand handover right after the motion
+    if windowed:
+        duration = float(card.duration_s)
+    else:
+        duration = float(math.ceil((motion_end + 0.2) * 10) / 10)
+    # verify the (shortened) play time: kick -> stand handover right after the motion
     card.duration_s = duration
-    verify = [one_kick(rt, card, np.zeros(2), 100 + s, tc) for s in range(tc["verify_seeds"])]
-    verify += [one_kick(rt, card, np.zeros(2), 200 + s, tc, walk=tc["walk_before"]) for s in range(tc["verify_seeds"])]
+    verify = [one_kick(rt, card, np.zeros(2), 100 + s, tc, follow_s=follow) for s in range(tc["verify_seeds"])]
+    verify += [one_kick(rt, card, np.zeros(2), 200 + s, tc, walk=tc["walk_before"], follow_s=follow)
+               for s in range(tc["verify_seeds"])]
     rep = {"grid": res, "after_walk": walk, "motion_end_p95_s": motion_end, "duration_s": duration, "verify": verify}
     (OUT / "report.json").write_text(json.dumps(rep, indent=2, default=float))
 
@@ -179,6 +212,8 @@ def main() -> None:
                     summ([r for r in verify if not r["after_walk"]], f"验证：duration_s={duration}，站立起步"),
                     summ([r for r in verify if r["after_walk"]], f"验证：duration_s={duration}，走后 KICK")]), "",
           f"走后 KICK：play 开始时机身已静止（< 3 cm/s）的比例 {sum(bool(r['settled_before_play']) for r in walk)}/{len(walk)}。",
+          (f"动作结束时刻（关节最大速度 < {tc['settle_joint_speed']} rad/s，从 play 开始算，含交回 walk 后的 {follow} s）p95 = {motion_end:.2f} s；"
+           f"窗口是部署端固定的 {card.task['window_ticks']} 个策略步（duration_s = {duration}），不由本测试推导。") if windowed else
           f"动作结束时刻（关节最大速度 < {tc['settle_joint_speed']} rad/s）p95 = {motion_end:.2f} s → duration_s = {duration}。",
           "视频：kick_centre.mp4、kick_after_walk.mp4"]
     md = "\n".join(L) + "\n"
@@ -187,11 +222,11 @@ def main() -> None:
     if not args.no_card_update:
         n_ok = sum(r["success"] for r in verify)
         centre = verify
-        update_card_fields(CARD_DIR / "kick.yaml", {
-            "duration_s": duration,
-            "validated_on": f"仿真平地（bare MuJoCo + BAM，{date.today()}）：duration_s={duration} 时窗口中心 {n_ok}/{len(verify)} 成功"
-                            f"（站立起步与走后各半），摔倒 {sum(r['fell'] for r in verify)}；见 outputs/kick_test/report.md",
-        })
+        fields = {"validated_on": f"仿真平地（bare MuJoCo + BAM，{date.today()}）：duration_s={duration} 时窗口中心 {n_ok}/{len(verify)} 成功"
+                                  f"（站立起步与走后各半），摔倒 {sum(r['fell'] for r in verify)}；见 {OUT.relative_to(ROOT)}/report.md"}
+        if not windowed:
+            fields["duration_s"] = duration
+        update_card_fields(card.path, fields)
         print(f"card updated: duration_s {duration}")
 
 

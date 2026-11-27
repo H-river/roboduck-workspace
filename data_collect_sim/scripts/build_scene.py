@@ -24,7 +24,7 @@ import imageio.v2 as imageio  # noqa: E402
 import numpy as np  # noqa: E402
 
 from duckrt.camera import HEAD_CAM, TOP_CAM  # noqa: E402
-from duckrt.config import CONFIG_DIR, load_sim_cfg, load_yaml, output_dir  # noqa: E402
+from duckrt.config import CONFIG_DIR, add_robot_arg, load_camera_cfg, load_sim_cfg, load_yaml, output_dir, set_robot  # noqa: E402
 from duckrt.messages import Mode  # noqa: E402
 from duckrt.runtime import SimRuntime  # noqa: E402
 from duckrt.scene.builder import load_layout, parse_overrides  # noqa: E402
@@ -83,8 +83,10 @@ def main() -> None:
     ap.add_argument("--layout", default="demo_v1")
     ap.add_argument("--set", nargs="*", default=[], help="overrides <module_id>.<param>=<value>")
     ap.add_argument("--all", action="store_true", help="every layout in assets/layouts")
+    add_robot_arg(ap)
     args = ap.parse_args()
-    sim_cfg, cam_cfg = load_sim_cfg(), load_yaml(CONFIG_DIR / "camera.yaml")
+    set_robot(args.robot)
+    sim_cfg, cam_cfg = load_sim_cfg(), load_camera_cfg()
     out = output_dir("scenes")
     names = sorted(p.stem for p in LAYOUT_DIR.glob("*.yaml")) if args.all else [args.layout]
     results = [check_layout(n, parse_overrides(args.set) if not args.all else {}, sim_cfg, cam_cfg, out) for n in names]

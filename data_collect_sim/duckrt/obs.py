@@ -11,14 +11,18 @@ from __future__ import annotations
 
 import numpy as np
 
+from duckrt.imu import Bno080AF
 from duckrt.policy_card import PolicyCard
-from duckrt.upstream import quat_apply_inverse
+from duckrt.upstream import IMU_MOUNT_QUAT
 
-_UP = (0.0, 0.0, 1.0)
+# extra terms: values the switcher sets per tick (policy.set_extra), not robot measurements
+EXTRA_TERMS = {"kick_ball_xy", "head_command", "body_command"}
 
 
 class ObsBuilder:
-    def __init__(self, card: PolicyCard):
+    def __init__(self, card: PolicyCard, imu=None):
+        """imu: duckrt.imu model (sensor -> observation); default = the XL330 convention."""
+        self.imu = imu if imu is not None else Bno080AF(IMU_MOUNT_QUAT)
         self.layout = [(t["name"], int(t["dim"])) for t in card.obs_layout]
         self.scales = card.obs_scales
         self.default_q = card.default_q.astype(np.float64)
@@ -31,6 +35,8 @@ class ObsBuilder:
             "actions": n,
             "command": 3,
             "kick_ball_xy": 2,   # kick v2: ball (x, y) in the robot frame, constant over the kick
+            "head_command": 4,   # HD1910: head pose command (rad deltas from HOME), NOTES §0.3
+            "body_command": 6,   # HD1910: body pose command (m / rad deltas), NOTES §0.3
         }
         for name, dim in self.layout:
             if name not in expected:
@@ -40,7 +46,7 @@ class ObsBuilder:
         if card.obs_history != 1:
             raise NotImplementedError("obs_history > 1 is not used by any current policy")
         self.dim = sum(d for _, d in self.layout)
-        self.extra_terms = {name for name, _ in self.layout} & {"kick_ball_xy"}
+        self.extra_terms = {name for name, _ in self.layout} & EXTRA_TERMS
 
     def build(
         self,
@@ -53,13 +59,15 @@ class ObsBuilder:
         extras: dict | None = None,
     ) -> np.ndarray:
         terms = {
-            "base_ang_vel": lambda: np.asarray(gyro, dtype=np.float64),
-            "projected_gravity": lambda: np.asarray(quat_apply_inverse(imu_quat, _UP)),
+            "base_ang_vel": lambda: self.imu.obs_gyro(gyro),
+            "projected_gravity": lambda: self.imu.obs_gravity(imu_quat),
             "joint_pos": lambda: np.asarray(joint_pos, dtype=np.float64) - self.default_q,
             "joint_vel": lambda: np.asarray(joint_vel, dtype=np.float64),
             "actions": lambda: np.asarray(last_action, dtype=np.float64),
             "command": lambda: np.asarray(command, dtype=np.float64),
             "kick_ball_xy": lambda: np.asarray(extras["kick_ball_xy"], dtype=np.float64),
+            "head_command": lambda: np.asarray(extras["head_command"], dtype=np.float64),
+            "body_command": lambda: np.asarray(extras["body_command"], dtype=np.float64),
         }
         parts = []
         for name, _ in self.layout:

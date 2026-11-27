@@ -41,10 +41,25 @@ class SimRuntime:
         self.backend = SimBackend(sim_cfg, layout=layout, camera_cfg=camera_cfg, seed=seed, extra_spec_fn=extra_spec_fn)
         # role (walk_flat / stand / kick) -> policy; sim.yaml runtime.policies, overridable
         roles = dict(sim_cfg["runtime"]["policies"] if roles is None else roles)
-        self.policies = {role: OnnxPolicy(load_card(card)) for role, card in roles.items() if card}
+        # With runtime.action_history: shared (HD1910), roles naming the same card share one
+        # policy instance (walk = stand), so switching between them is not a policy switch.
+        # XL330: one instance per role, as before.
+        share = sim_cfg["runtime"].get("action_history") == "shared"
+        by_card: dict[str, OnnxPolicy] = {}
+        self.policies = {}
+        imu = self.backend.imu if sim_cfg["robot"].get("imu_convention") else None
+        for role, card in roles.items():
+            if not card:
+                continue
+            key = str(card) if share else role
+            if key not in by_card:
+                by_card[key] = OnnxPolicy(load_card(card), imu=imu)
+            self.policies[role] = by_card[key]
         m = self.backend.model
         ranges = m.jnt_range[[m.joint(n).id for n in self.backend.joint_names]].copy()
-        self.switcher = Switcher(sim_cfg, self.policies, joint_ranges=ranges)
+        self.switcher = Switcher(sim_cfg, self.policies, joint_ranges=ranges, imu=imu)
+        self.solver_from_card = bool(sim_cfg["runtime"].get("solver_from_card", False))
+        self._solver_for = None
         self.camera = None
         if camera_cfg is not None:
             from duckrt.camera import HeadCamera
@@ -61,6 +76,7 @@ class SimRuntime:
     def reset(self, seed: int | None = None, start=None) -> None:
         self.backend.reset(seed, start=start)
         self.switcher.reset()
+        self._solver_for = None
         self.last_cmd_msg: CommandMsg | None = None
         self.last_frame: FrameMsg | None = None
         self.next_frame_t = 0.0
@@ -85,12 +101,14 @@ class SimRuntime:
         self.switcher.submit(msg, self.t)
 
     def send(self, mode: Mode, cmd=(0.0, 0.0, 0.0), head_pitch_down_deg: float | None = None,
-             kick_ball_xy: tuple[float, float] | None = None) -> CommandMsg:
+             kick_ball_xy: tuple[float, float] | None = None, head_cmd=None, body_cmd=None,
+             kick_foot: str | None = None) -> CommandMsg:
         """Convenience: build and submit a CommandMsg stamped with the sim clock."""
         self.seq += 1
+        tup = (lambda v: None if v is None else tuple(float(x) for x in v))
         msg = CommandMsg(t_send=self.t, mode=mode, cmd=tuple(float(c) for c in cmd), seq=self.seq,
-                         head_pitch_down_deg=head_pitch_down_deg,
-                         kick_ball_xy=None if kick_ball_xy is None else tuple(float(v) for v in kick_ball_xy))
+                         head_pitch_down_deg=head_pitch_down_deg, kick_ball_xy=tup(kick_ball_xy),
+                         head_cmd=tup(head_cmd), body_cmd=tup(body_cmd), kick_foot=kick_foot)
         self.submit(msg)
         return msg
 
@@ -113,6 +131,10 @@ class SimRuntime:
         b = self.backend
         state = self.read_state()
         targets = self.switcher.tick(b.time, state.imu_quat, state.gyro, state.joint_pos, state.joint_vel)
+        if self.solver_from_card and self.switcher.active is not self._solver_for:
+            sv = self.switcher.active.card.sim.get("solver") or {}
+            b.set_solver(sv.get("iterations"), sv.get("ls_iterations"))
+            self._solver_for = self.switcher.active
         frame = None
         for _ in range(self.decimation(self.switcher.active)):
             if self.render_head and b.time >= self.next_frame_t - 1e-9:

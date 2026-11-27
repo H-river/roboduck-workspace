@@ -29,7 +29,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
-from duckrt.config import CONFIG_DIR, load_sim_cfg, load_yaml, output_dir  # noqa: E402
+from duckrt.config import (CONFIG_DIR, add_robot_arg, load_camera_cfg, load_sim_cfg, load_yaml, output_dir,  # noqa: E402
+                           robot_output_dir, set_robot)
 from duckrt.messages import Mode  # noqa: E402
 from duckrt.runtime import SimRuntime  # noqa: E402
 from duckrt.scene.builder import load_layout  # noqa: E402
@@ -123,11 +124,12 @@ def main() -> None:
     ap.add_argument("--card", default=None, help="walk policy card (default: sim.yaml runtime.policies.walk_flat)")
     ap.add_argument("--variants", choices=["A", "B", "both"], default="both", help="A fixed command, B heading hold")
     ap.add_argument("--tag", default=None, help="output subdirectory (default: the card name)")
+    add_robot_arg(ap)
     args = ap.parse_args()
+    set_robot(args.robot)
     global OUT
-    if args.card or args.tag:
-        OUT = output_dir("ramp_test", args.tag or Path(args.card).stem)
-    sim_cfg, cam_cfg = load_sim_cfg(), load_yaml(CONFIG_DIR / "camera.yaml")
+    OUT = robot_output_dir("ramp_test", args.tag or Path(args.card).stem) if (args.card or args.tag) else robot_output_dir("ramp_test")
+    sim_cfg, cam_cfg = load_sim_cfg(), load_camera_cfg()
     tc = load_yaml(CONFIG_DIR / "tests.yaml")["ramp_test"]
     angles = args.angles if args.angles is not None else tc["angles_deg"]
     runs = args.runs or tc["runs"]
@@ -137,7 +139,8 @@ def main() -> None:
         for direction in ("up", "down"):
             layout = load_layout(tc[direction]["layout"], {"ramp": {"angle_deg": float(ang)}})
             rt = SimRuntime(sim_cfg, layout=layout, roles={"walk_flat": args.card} if args.card else None)
-            torque_limit = rt.backend.actuator.cfg.max_current * rt.backend.actuator.kt
+            torque_limit = (rt.backend.actuator.cfg.max_current * rt.backend.actuator.kt if getattr(rt.backend.actuator.cfg, "max_current", None)
+                                    else rt.backend.actuator.force_limit)  # HD1910 (STS3215 model): no current limit, forcerange only
             vmax = rt.policies["walk_flat"].card.command_range["vx"][1]
             cmds = [tc["speed_fraction"] * vmax] * runs + ([vmax] if tc["extra_full_speed_run"] else [])
             for steer in {"A": (False,), "B": (True,), "both": (False, True)}[args.variants]:

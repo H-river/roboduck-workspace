@@ -29,7 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import numpy as np  # noqa: E402
 
 from duckrt.camera import TOP_CAM  # noqa: E402
-from duckrt.config import CONFIG_DIR, load_sim_cfg, load_yaml, output_dir  # noqa: E402
+from duckrt.config import CONFIG_DIR, add_robot_arg, load_camera_cfg, load_sim_cfg, load_yaml, output_dir, set_robot  # noqa: E402
 from duckrt.messages import CommandMsg, FrameMsg, Mode, StateMsg  # noqa: E402
 from duckrt.runtime import SimRuntime  # noqa: E402
 from duckrt.scene.builder import load_layout, parse_overrides  # noqa: E402
@@ -290,10 +290,12 @@ def main() -> None:
     ap.add_argument("--autopilot", action="store_true", help="headless key-pressing check (drive to the target flag)")
     ap.add_argument("--smoke", type=float, default=0.0, help="run the real-time window loop headless for N s and exit")
     ap.add_argument("--seed", type=int, default=0, help="sim seed (actuator-delay RNG)")
+    add_robot_arg(ap)
     args = ap.parse_args()
+    set_robot(args.robot)
     if args.autopilot or args.smoke:
         os.environ["SDL_VIDEODRIVER"] = "dummy"
-    sim_cfg, cam_cfg = load_sim_cfg(), load_yaml(CONFIG_DIR / "camera.yaml")
+    sim_cfg, cam_cfg = load_sim_cfg(), load_camera_cfg()
     tcfg = load_yaml(CONFIG_DIR / "teleop.yaml")
     app = Teleop(args, sim_cfg, cam_cfg, tcfg)
     if args.autopilot:

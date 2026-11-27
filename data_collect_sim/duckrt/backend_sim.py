@@ -16,7 +16,8 @@ from __future__ import annotations
 import mujoco
 import numpy as np
 
-from duckrt.actuation import ActuatorCfg, BamActuator
+from duckrt.actuation_hd1910 import make_actuator
+from duckrt.imu import make_imu
 from duckrt.messages import Mode, StateMsg
 from duckrt.scene.builder import BuiltWorld, build_world
 from duckrt.upstream import OBSERVATION_DOF_ORDER
@@ -55,7 +56,7 @@ class SimBackend:
         self.cfg = sim_cfg
         self.joint_names = list(OBSERVATION_DOF_ORDER)
         self.rng = np.random.default_rng(seed)
-        self.actuator = BamActuator(ActuatorCfg.from_dict(sim_cfg["actuator"]), self.joint_names, rng=self.rng)
+        self.actuator = make_actuator(sim_cfg["actuator"], self.joint_names, rng=self.rng)
         self.world: BuiltWorld = build_world(sim_cfg, self.actuator, layout=layout, camera_cfg=camera_cfg,
                                              extra_spec_fn=extra_spec_fn)
         self.model = self.world.model
@@ -73,8 +74,16 @@ class SimBackend:
         self.qadr = m.jnt_qposadr[jids].copy()
         self.vadr = m.jnt_dofadr[jids].copy()
         self.head_qadr = m.jnt_qposadr[[m.joint(n).id for n in rc["head_joints"]]].copy()
-        self.mount_quat = np.asarray(rc["imu_mount_quat"], dtype=np.float64)
-        self.mount_quat /= np.linalg.norm(self.mount_quat)
+        # encoder = motor + passive backlash hinge (robot.backlash_joints; absent on the XL330)
+        bl = rc.get("backlash_joints")
+        self.has_backlash = bool(bl)
+        if self.has_backlash:
+            bj = [m.joint(f"{bl['prefix']}{n}{bl['suffix']}").id for n in self.joint_names]
+            self.bl_qadr, self.bl_vadr = m.jnt_qposadr[bj].copy(), m.jnt_dofadr[bj].copy()
+            hb = [m.joint(f"{bl['prefix']}{n}{bl['suffix']}").id for n in rc["head_joints"]]
+            self.head_bl_qadr = m.jnt_qposadr[hb].copy()
+        self.imu = make_imu(rc)
+        self.mount_quat = self.imu.mount
         self._accel_adr = m.sensor_adr[m.sensor("imu_accel").id] if _has_sensor(m, "imu_accel") else None
 
         self.physics_dt = float(m.opt.timestep)
@@ -128,29 +137,40 @@ class SimBackend:
         return self.data.qvel[self.free_vadr + 3:self.free_vadr + 6].copy()
 
     def imu_quat(self) -> np.ndarray:
-        """BNO08x quaternion: sensor frame = body (x) conj(mount) (NOTES §0.1-1b)."""
-        return quat_mul(self.base_quat(), quat_conj(self.mount_quat))
+        """Sensor quaternion (duckrt.imu; XL330: body (x) conj(mount), NOTES §0.1-1b)."""
+        return self.imu.sensor_quat(self.base_quat())
 
     def imu_gyro(self) -> np.ndarray:
-        """Gyro in the sensor frame = R_mount * omega_body (training mounted_body_ang_vel)."""
-        return quat_rotate(self.mount_quat, self.base_ang_vel_body())
+        """Gyro in the sensor frame (XL330: R_mount * omega_body, training mounted_body_ang_vel)."""
+        return self.imu.sensor_gyro(self.base_ang_vel_body())
 
     def imu_acc(self) -> np.ndarray:
-        """Specific force in the sensor frame from the XML accelerometer (site frame = body
-        (x) mount), re-expressed in the physical sensor frame: a_s = R_m R_m a_site."""
+        """Specific force in the sensor frame from the XML accelerometer (XL330: site frame =
+        body (x) mount, a_s = R_m R_m a_site; HD1910: site frame = trunk, a_s = R_m^T a)."""
         if self._accel_adr is None:
             return np.zeros(3)
         a_site = self.data.sensordata[self._accel_adr:self._accel_adr + 3].copy()
-        return quat_rotate(self.mount_quat, quat_rotate(self.mount_quat, a_site))
+        return self.imu.sensor_acc(a_site)
 
     def joint_pos(self) -> np.ndarray:
-        return self.data.qpos[self.qadr].copy()
+        """Servo encoder angles (motor + passive backlash where the model has it)."""
+        q = self.data.qpos[self.qadr].copy()
+        return q + self.data.qpos[self.bl_qadr] if self.has_backlash else q
 
     def joint_vel(self) -> np.ndarray:
-        return self.data.qvel[self.vadr].copy()
+        qd = self.data.qvel[self.vadr].copy()
+        return qd + self.data.qvel[self.bl_vadr] if self.has_backlash else qd
 
     def head_q(self) -> np.ndarray:
-        return self.data.qpos[self.head_qadr].copy()
+        q = self.data.qpos[self.head_qadr].copy()
+        return q + self.data.qpos[self.head_bl_qadr] if self.has_backlash else q
+
+    def set_solver(self, iterations: int | None = None, ls_iterations: int | None = None) -> None:
+        """Per-policy solver iterations (MjModel.opt is runtime-mutable)."""
+        if iterations is not None:
+            self.model.opt.iterations = int(iterations)
+        if ls_iterations is not None:
+            self.model.opt.ls_iterations = int(ls_iterations)
 
     def read_state(self, mode: Mode, fall_flag: bool) -> StateMsg:
         return StateMsg(

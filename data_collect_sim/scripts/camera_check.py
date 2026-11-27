@@ -29,7 +29,8 @@ import mujoco  # noqa: E402
 import numpy as np  # noqa: E402
 
 from duckrt.camera import HEAD_CAM, TOP_CAM, ground_to_pixel, intrinsics, pixel_to_ground, world_to_robot  # noqa: E402
-from duckrt.config import CONFIG_DIR, load_sim_cfg, load_yaml, output_dir  # noqa: E402
+from duckrt.config import (CONFIG_DIR, add_robot_arg, load_camera_cfg, load_sim_cfg, load_yaml, output_dir,  # noqa: E402
+                           robot_output_dir, set_robot)
 from duckrt.messages import Mode  # noqa: E402
 from duckrt.policy_card import load_card  # noqa: E402
 from duckrt.runtime import SimRuntime  # noqa: E402
@@ -313,11 +314,13 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--card", default=None, help="walk card that walks and stands (default: sim.yaml roles)")
     ap.add_argument("--quick", action="store_true", help="only the phase-2 additions + jitter (skip projection / sweep)")
+    add_robot_arg(ap)
     args = ap.parse_args()
+    set_robot(args.robot)
     if args.card:
         ROLES = {"walk_flat": args.card, "stand": args.card}
         OUT = output_dir("camera_check", Path(args.card).stem)
-    sim_cfg, cam_cfg = load_sim_cfg(), load_yaml(CONFIG_DIR / "camera.yaml")
+    sim_cfg, cam_cfg = load_sim_cfg(), load_camera_cfg()
     tc = load_yaml(CONFIG_DIR / "tests.yaml")["camera_check"]
     rep = {}
     from duckrt import evaluation

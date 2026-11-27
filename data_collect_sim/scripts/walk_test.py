@@ -28,7 +28,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import numpy as np  # noqa: E402
 
-from duckrt.config import CONFIG_DIR, load_sim_cfg, load_yaml, output_dir  # noqa: E402
+from duckrt.config import (CONFIG_DIR, add_robot_arg, load_camera_cfg, load_sim_cfg, load_yaml, output_dir,  # noqa: E402
+                           robot_output_dir, role_card, set_robot)
 from duckrt.messages import Mode  # noqa: E402
 from duckrt.policy_card import CARD_DIR, update_card_fields  # noqa: E402
 from duckrt.runtime import SimRuntime  # noqa: E402
@@ -310,12 +311,15 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--quick", action="store_true", help="3 short seeds, 1 tracking seed (smoke test)")
     ap.add_argument("--no-card-update", action="store_true")
-    ap.add_argument("--card", default="walk_flat", help="policy card to test as walk_flat")
+    ap.add_argument("--card", default=None, help="policy card to test as walk_flat (default: the robot's walk_flat role)")
+    add_robot_arg(ap)
     args = ap.parse_args()
+    set_robot(args.robot)
+    args.card = args.card or role_card("walk_flat")
     global CARD, OUT
     CARD = args.card
-    OUT = output_dir("walk_test", CARD)
-    sim_cfg, cam_cfg = load_sim_cfg(), load_yaml(CONFIG_DIR / "camera.yaml")
+    OUT = robot_output_dir("walk_test", CARD)
+    sim_cfg, cam_cfg = load_sim_cfg(), load_camera_cfg()
     tc = load_yaml(CONFIG_DIR / "tests.yaml")["walk_test"]
     rep = {}
     print("[random]"); rep["random"] = random_runs(sim_cfg, cam_cfg, tc, args.quick)

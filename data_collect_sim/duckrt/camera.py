@@ -49,7 +49,10 @@ def add_cameras(spec: mujoco.MjSpec, camera_cfg: dict, layout: dict | None) -> N
     hc = camera_cfg["head_camera"]
     body = spec.body(hc["mount_body"])
     site = next(s for s in spec.sites if s.name == hc["mount_site"])
-    pos, quat = head_cam_local_pose(site.pos, site.quat, hc["pos_offset_m"], hc["pitch_down_deg"])
+    site_pos, site_quat = site.pos, site.quat
+    if hc.get("site_pose_override"):   # robot config (e.g. HD1910: vendor runtime kinematics site)
+        site_pos, site_quat = hc["site_pose_override"]["pos"], hc["site_pose_override"]["quat"]
+    pos, quat = head_cam_local_pose(site_pos, site_quat, hc["pos_offset_m"], hc["pitch_down_deg"])
     cam = body.add_camera()
     cam.name = HEAD_CAM
     cam.pos = pos

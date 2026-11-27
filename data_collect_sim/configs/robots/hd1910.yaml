@@ -1,0 +1,121 @@
+# Robot config: vendor Microduck (kissqy/Microduck-kissqy @97170fa, Radxa ZERO 3W + 15 x Feetech
+# HD1910, policies control 14 joints). Merged over configs/sim.yaml (--robot hd1910).
+# Paths relative to data_collect_sim/. third_party/ is fetched by scripts/fetch_third_party.sh.
+# V = ../third_party/Microduck-kissqy/microduck-hd1910, RL = ../third_party/microduck_rl/src/mjlab_microduck.
+# Every value cites its source; the full research is NOTES.md, third stage, step 0.
+
+robot:
+  # The vendor walk (Mjlab-VelStand-Rough-Backlash-MicroDuck) was trained on the official
+  # all-collisions backlash model (RL/tasks/__init__.py:252-260): 14 servo joints, each followed
+  # by an unactuated passive_<joint>_backlash hinge (+-1 deg). kick_left was trained on
+  # robot_groundcontact_backlash.xml (same bodies / joints, fewer collision geoms; NOTES §0.1-A13).
+  mjcf: ../third_party/microduck_rl/src/mjlab_microduck/robot/microduck/robot_allcollisions_backlash.xml
+  # Servo-housing collision geoms are named <body>_<k>_servo_collision before the collision cfg
+  # (RL/robot/microduck_constants.py:62-85, get_allcollisions_backlash_spec).
+  servo_collision_names: {mesh: xl330, suffix: _servo_collision}
+  # FULL_COLLISION (RL/robot/microduck_constants.py:142-147; contract model.collision_overrides).
+  collision_cfg:
+    geom_names_expr: [".*_collision"]
+    contype: 1
+    conaffinity: 1
+    condim: {"^(left|right)_foot_collision$": 3, ".*_collision": 1}
+    priority: {"^(left|right)_foot_collision$": 1}
+    friction: {"^(left|right)_foot_collision$": [1.0]}
+    disable_other_geoms: true
+    # Training artefact, reproduced on purpose: mjlab's disable_other_geoms also looks up the
+    # empty name "" (all_geom_names includes the unnamed geoms), and under the training build
+    # (mujoco 3.10) spec.geom("") hit the LAST unnamed geom, the right foot shell. The contract's
+    # model.entity_compiled.geoms has exactly this one geom disabled (index 139); the left foot
+    # shell still collides. scripts/check_hd1910_model.py compares every geom.
+    extra_disabled_geoms: [{body: ankle_right, mesh: foot_right}]
+  # Vendor mass recipe hd1910_820g_v1 (V/training-console/training/recipe.py:12-28): per-body
+  # mass / CoM / principal inertia from the walk contract's model.bodies (total 0.82 kg).
+  body_inertials_from_contract: ../third_party/Microduck-kissqy/microduck-hd1910/firmware/policies/walk/deployment-contract.json
+  # STAND keyframe of the official backlash scene (= HOME_FRAME, trunk z 0.12 = training reset
+  # z min, contract training_physics.randomization_events.reset_base), read by joint name.
+  keyframes_from: ../third_party/microduck_rl/src/mjlab_microduck/robot/microduck/scene_backlash.xml
+  init_keyframe: STAND
+  trunk_body: trunk_base
+  foot_geoms: [left_foot_collision, right_foot_collision]
+  # IMU: official 0.15.1 SFLP decoder (third_party/microduck/duck-control/src/imu.rs:107-156),
+  # mount = sensor -> trunk. Calibrated value of the vendor's robot (contract
+  # hardware_calibration.data.imu_mount_quat, imu_mount_verified true); training uses no mount
+  # quat (trunk-frame obs + <= 6 deg random misalignment, nominal 0). NOTES §0.4.
+  imu_convention: sflp_pollen
+  imu_mount_quat: [0.037577263, 0.701353391, -0.035866967, 0.710918372]
+  head_joints: [neck_pitch, head_pitch, head_yaw, head_roll]
+  # Encoder = motor + passive backlash (contract gear_backlash.encoder_position); the robot-side
+  # joint_pos / joint_vel and the head angles are read this way.
+  backlash_joints: {prefix: passive_, suffix: _backlash}
+
+physics:
+  # contract training_physics.simulation.mujoco (walk). The kick card overrides the solver
+  # iterations while it runs (runtime.solver_from_card).
+  timestep: 0.005
+  integrator: implicitfast
+  cone: pyramidal
+  solver: newton
+  iterations: 30
+  ls_iterations: 50
+  ccd_iterations: 50
+  tolerance: 1.0e-8
+  ls_tolerance: 0.01
+  impratio: 1.0
+  gravity: [0.0, 0.0, -9.81]
+
+actuator:
+  # Hd1910BacklashActuatorCfg (V/training-console/training/hd1910_actuator.py:57-66; contract
+  # model.actuators[0]); port in duckrt/actuation_hd1910.py. Randomised fields at the midpoint.
+  type: bam_sts3215_hd1910
+  params_json: ../third_party/Microduck-kissqy/microduck-hd1910/training-console/training/hd1910_m6.json
+  kp_fw: 5.0
+  vin: 7.7                     # training U(7.4, 8.0)
+  vin_drop_gain: 0.1           # training U(0.0, 0.2)
+  vin_min: 7.0
+  vin_max_for_forcerange: 8.0  # max(vin_range), bam/mjlab.py:171-174
+  friction_scale: 1.0          # randomize_joint_friction U(0.9, 1.1)
+  stiff_frictionloss: true     # BamActuatorCfg default (bam/mjlab.py:59)
+  backlash_encoder: true
+  # Command delay in physics steps: training U{3..6}, resampled every step (contract
+  # model.actuators[0] delay_min_lag 3 / delay_max_lag 6, delay_update_period 0).
+  delay: {mode: uniform, min_steps: 3, max_steps: 6, steps: 4}
+  reset_target: hold
+
+observation:
+  # In control ticks. joint_vel: FIXED 1 policy step in training (contract observations.terms.
+  # joint_vel delay_min_lag = delay_max_lag = 1), not a randomisation. IMU: 0-1 (DR), nominal 0.
+  delay_steps: {imu: 0, joint_vel: 1}
+
+runtime:
+  # STAND = the same walk with zero command (VelStand holds zero velocity itself, NOTES §0.1-A10);
+  # roles that name the same card share one policy instance. kick (and kick_left) = kick_left.
+  # kick_right: no weights in third_party (NOTES §0.1-A3), no card.
+  policies: {walk_flat: hd1910_walk, stand: hd1910_walk, kick: hd1910_kick_left, kick_left: hd1910_kick_left}
+  # The deploy runtime keeps ONE raw previous-action buffer across networks (O/robotd/src/
+  # control.rs:211-214): switching walk -> kick -> walk does not clear the action history.
+  action_history: shared
+  # Solver iterations follow the active policy's card (walk 30/50, kick 10/20).
+  solver_from_card: true
+  # Joint-target low-pass of the deploy runtime (V/robotd/src/control.rs:620-771):
+  #   deploy   = what the vendor's robot runs: per-card `deploy_target_filter` (walk: head 0.5,
+  #              legs 0.7 from walk/deployment-execution.json; kick: passthrough)
+  #   training = no filter (contract action_filter.enabled false)
+  target_filter: deploy
+  # Walk does fall recovery itself: no tilt guard (would block the stand-up). The deploy limp
+  # is not modelled (not in training, RL/tasks/microduck_velstand_env_cfg.py).
+  tilt_guard_up_z: null
+  # Head takeover (CommandMsg.head_pitch_down_deg): realised through the walk's head_command
+  # (rad deltas from HOME, [neck_pitch, head_pitch, head_yaw, head_roll]); camera pitch down =
+  # signs . (d_neck_pitch, d_head_pitch) (checked kinematically, tests/test_hd1910.py). The
+  # split is even; |each delta| is capped by the trained command range (1.10 rad).
+  # max_deg = 2 x 1.10 rad (trained head_pose range of both pitch joints) = 126 deg.
+  head_override: {mode: command, joints: [neck_pitch, head_pitch], signs: [-1.0, 1.0], max_deg: 126.0}
+
+camera:
+  head_camera:
+    mount_body: jaw_soft
+    mount_site: head_camera
+    # Vendor runtime kinematics (V/firmware/kinematics/assets/alpha/robot_walk.xml:66, body
+    # bottom_head_shell = the training model's jaw_soft frame). The training XML's site is
+    # (0.0155, -9.14e-5, -0.0733) (NOTES §0.1-A18).
+    site_pose_override: {pos: [0.01175, 0.0, -0.0735], quat: [0.707107, 0.0, 0.707107, 0.0]}

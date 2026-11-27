@@ -1,0 +1,8634 @@
+{
+ "date": "2026-11-27",
+ "robot": "hd1910",
+ "target_filter": "deploy",
+ "model_check": {
+  "walk_bodies_max_abs_diff": 0.0,
+  "kick_left_bodies_max_abs_diff": 9.758600353487745e-08,
+  "total_mass_kg": 0.82,
+  "joint_range_max_abs_diff": 0.0,
+  "joint_dof_params_max_abs_diff": 0.0,
+  "robot_geoms": 140,
+  "contract_geoms": 140,
+  "geom_mismatches": [],
+  "colliding_geoms": 69,
+  "named_collision_geoms": [
+   "bearing_roll_0_servo_collision",
+   "jaw_soft_0_servo_collision",
+   "jaw_soft_1_servo_collision",
+   "left_foot_collision",
+   "leg_0_servo_collision",
+   "leg_2_0_servo_collision",
+   "neck_0_servo_collision",
+   "neck_1_servo_collision",
+   "right_foot_collision",
+   "trunk_base_0_servo_collision",
+   "trunk_base_1_servo_collision",
+   "upper_leg_left_0_servo_collision",
+   "upper_leg_left_1_servo_collision",
+   "upper_leg_right_0_servo_collision",
+   "upper_leg_right_1_servo_collision",
+   "yaw2roll_0_servo_collision",
+   "yaw_roll_motion_0_servo_collision"
+  ],
+  "problems": []
+ },
+ "walk_test": {
+  "random": {
+   "runs": [
+    {
+     "seed": 0,
+     "fell": false,
+     "fall_t": null,
+     "fall_cmd": null,
+     "final_pos": [
+      -0.668,
+      -1.633,
+      0.12
+     ]
+    },
+    {
+     "seed": 1,
+     "fell": false,
+     "fall_t": null,
+     "fall_cmd": null,
+     "final_pos": [
+      -2.978,
+      -1.323,
+      0.113
+     ]
+    },
+    {
+     "seed": 2,
+     "fell": false,
+     "fall_t": null,
+     "fall_cmd": null,
+     "final_pos": [
+      -0.65,
+      -0.551,
+      0.125
+     ]
+    },
+    {
+     "seed": 3,
+     "fell": false,
+     "fall_t": null,
+     "fall_cmd": null,
+     "final_pos": [
+      -0.446,
+      -0.465,
+      0.116
+     ]
+    },
+    {
+     "seed": 4,
+     "fell": false,
+     "fall_t": null,
+     "fall_cmd": null,
+     "final_pos": [
+      -1.027,
+      -0.867,
+      0.124
+     ]
+    },
+    {
+     "seed": 5,
+     "fell": false,
+     "fall_t": null,
+     "fall_cmd": null,
+     "final_pos": [
+      2.097,
+      -0.494,
+      0.119
+     ]
+    },
+    {
+     "seed": 6,
+     "fell": false,
+     "fall_t": null,
+     "fall_cmd": null,
+     "final_pos": [
+      0.133,
+      -0.471,
+      0.124
+     ]
+    },
+    {
+     "seed": 7,
+     "fell": false,
+     "fall_t": null,
+     "fall_cmd": null,
+     "final_pos": [
+      -1.186,
+      -2.018,
+      0.122
+     ]
+    },
+    {
+     "seed": 8,
+     "fell": false,
+     "fall_t": null,
+     "fall_cmd": null,
+     "final_pos": [
+      0.175,
+      2.04,
+      0.123
+     ]
+    },
+    {
+     "seed": 9,
+     "fell": false,
+     "fall_t": null,
+     "fall_cmd": null,
+     "final_pos": [
+      -1.172,
+      0.348,
+      0.121
+     ]
+    },
+    {
+     "seed": 10,
+     "fell": false,
+     "fall_t": null,
+     "fall_cmd": null,
+     "final_pos": [
+      -1.295,
+      -0.048,
+      0.124
+     ]
+    },
+    {
+     "seed": 11,
+     "fell": false,
+     "fall_t": null,
+     "fall_cmd": null,
+     "final_pos": [
+      0.695,
+      -2.506,
+      0.119
+     ]
+    },
+    {
+     "seed": 12,
+     "fell": false,
+     "fall_t": null,
+     "fall_cmd": null,
+     "final_pos": [
+      1.124,
+      0.764,
+      0.122
+     ]
+    },
+    {
+     "seed": 13,
+     "fell": false,
+     "fall_t": null,
+     "fall_cmd": null,
+     "final_pos": [
+      -0.726,
+      2.553,
+      0.121
+     ]
+    },
+    {
+     "seed": 14,
+     "fell": false,
+     "fall_t": null,
+     "fall_cmd": null,
+     "final_pos": [
+      1.382,
+      0.344,
+      0.125
+     ]
+    },
+    {
+     "seed": 15,
+     "fell": false,
+     "fall_t": null,
+     "fall_cmd": null,
+     "final_pos": [
+      1.258,
+      0.935,
+      0.12
+     ]
+    },
+    {
+     "seed": 16,
+     "fell": false,
+     "fall_t": null,
+     "fall_cmd": null,
+     "final_pos": [
+      -0.821,
+      -0.59,
+      0.115
+     ]
+    },
+    {
+     "seed": 17,
+     "fell": false,
+     "fall_t": null,
+     "fall_cmd": null,
+     "final_pos": [
+      0.897,
+      0.639,
+      0.123
+     ]
+    },
+    {
+     "seed": 18,
+     "fell": false,
+     "fall_t": null,
+     "fall_cmd": null,
+     "final_pos": [
+      -0.909,
+      0.883,
+      0.122
+     ]
+    },
+    {
+     "seed": 19,
+     "fell": false,
+     "fall_t": null,
+     "fall_cmd": null,
+     "final_pos": [
+      1.233,
+      0.453,
+      0.123
+     ]
+    }
+   ],
+   "no_fall": 20,
+   "n": 20,
+   "duration_s": 60.0,
+   "segment_tracking": {
+    "vx": {
+     "gain": 0.5610083892935388,
+     "mae": 0.09072136751820506
+    },
+    "vy": {
+     "gain": 0.25958422394206476,
+     "mae": 0.11169651124686553
+    },
+    "wz": {
+     "gain": 0.7510896161212562,
+     "mae": 0.2444942429197875
+    }
+   }
+  },
+  "tracking": [
+   {
+    "cmd": [
+     0.1,
+     0.0,
+     0.0
+    ],
+    "clipped_cmd": [
+     0.1,
+     0.0,
+     0.0
+    ],
+    "mean": [
+     0.00015600724676950088,
+     0.0005056635437728881,
+     -0.00028744964380934417
+    ],
+    "std": [
+     0.003217266537716773,
+     0.0043442169836969,
+     0.03346797248253418
+    ],
+    "std_0p5s": [
+     0.0005838934571269097,
+     0.001375754512640215,
+     0.014196713634682378
+    ],
+    "fell": false
+   },
+   {
+    "cmd": [
+     0.15,
+     0.0,
+     0.0
+    ],
+    "clipped_cmd": [
+     0.15,
+     0.0,
+     0.0
+    ],
+    "mean": [
+     0.07893458417736729,
+     -0.0009745372045555022,
+     -0.06271299779888509
+    ],
+    "std": [
+     0.04227791885189427,
+     0.17830104068523278,
+     0.38230489373508425
+    ],
+    "std_0p5s": [
+     0.007049483473294592,
+     0.029683174374348913,
+     0.08645484139063633
+    ],
+    "fell": false
+   },
+   {
+    "cmd": [
+     0.2,
+     0.0,
+     0.0
+    ],
+    "clipped_cmd": [
+     0.2,
+     0.0,
+     0.0
+    ],
+    "mean": [
+     0.120920080871486,
+     -0.00950233301667841,
+     -0.13062869791587026
+    ],
+    "std": [
+     0.03942299635717483,
+     0.1811278822425292,
+     0.34374467265628483
+    ],
+    "std_0p5s": [
+     0.0067110855837926794,
+     0.03051280217007426,
+     0.0620302706489663
+    ],
+    "fell": false
+   },
+   {
+    "cmd": [
+     0.25,
+     0.0,
+     0.0
+    ],
+    "clipped_cmd": [
+     0.25,
+     0.0,
+     0.0
+    ],
+    "mean": [
+     0.16457755416410258,
+     -0.005956880823025324,
+     -0.26664982267188864
+    ],
+    "std": [
+     0.03419853847447264,
+     0.1787249847489203,
+     0.30817050195555823
+    ],
+    "std_0p5s": [
+     0.006495851660947678,
+     0.030470168317739122,
+     0.06881611087386588
+    ],
+    "fell": false
+   },
+   {
+    "cmd": [
+     -0.15,
+     0.0,
+     0.0
+    ],
+    "clipped_cmd": [
+     -0.15,
+     0.0,
+     0.0
+    ],
+    "mean": [
+     -0.060700270381336886,
+     -0.0012246870194276374,
+     -0.21033154894866538
+    ],
+    "std": [
+     0.030934004705481136,
+     0.17809954719222687,
+     0.4134421581897851
+    ],
+    "std_0p5s": [
+     0.005521264037431739,
+     0.01993332287998407,
+     0.06101551331382216
+    ],
+    "fell": false
+   },
+   {
+    "cmd": [
+     -0.25,
+     0.0,
+     0.0
+    ],
+    "clipped_cmd": [
+     -0.25,
+     0.0,
+     0.0
+    ],
+    "mean": [
+     -0.1309139584072713,
+     -0.010835852856193475,
+     -0.27885525124247074
+    ],
+    "std": [
+     0.03472238159119451,
+     0.1803523927276368,
+     0.40325145468700324
+    ],
+    "std_0p5s": [
+     0.005206217199877641,
+     0.014252990281616433,
+     0.05415055636589351
+    ],
+    "fell": false
+   },
+   {
+    "cmd": [
+     0.0,
+     0.15,
+     0.0
+    ],
+    "clipped_cmd": [
+     0.0,
+     0.15,
+     0.0
+    ],
+    "mean": [
+     -0.007186001613719077,
+     0.03035779063117468,
+     -0.11089817937244402
+    ],
+    "std": [
+     0.032263966884141834,
+     0.1804646733168612,
+     0.33822600400110975
+    ],
+    "std_0p5s": [
+     0.0045543615380917325,
+     0.01781314118160372,
+     0.07051280382849986
+    ],
+    "fell": false
+   },
+   {
+    "cmd": [
+     0.0,
+     -0.15,
+     0.0
+    ],
+    "clipped_cmd": [
+     0.0,
+     -0.15,
+     0.0
+    ],
+    "mean": [
+     0.022164996037176043,
+     -0.05523567232905155,
+     -0.08462582188209504
+    ],
+    "std": [
+     0.025542168964420357,
+     0.18258370806531082,
+     0.3220875826908163
+    ],
+    "std_0p5s": [
+     0.005146886065262731,
+     0.029282782342273744,
+     0.058893117718788204
+    ],
+    "fell": false
+   },
+   {
+    "cmd": [
+     0.0,
+     0.0,
+     0.375
+    ],
+    "clipped_cmd": [
+     0.0,
+     0.0,
+     0.375
+    ],
+    "mean": [
+     0.007815217595853168,
+     -0.008358061830683283,
+     0.0857402165669688
+    ],
+    "std": [
+     0.02295983900747586,
+     0.17473866612442734,
+     0.3409007312606546
+    ],
+    "std_0p5s": [
+     0.004083684090897717,
+     0.021496963741127247,
+     0.0627407081734408
+    ],
+    "fell": false
+   },
+   {
+    "cmd": [
+     0.0,
+     0.0,
+     -0.375
+    ],
+    "clipped_cmd": [
+     0.0,
+     0.0,
+     -0.375
+    ],
+    "mean": [
+     -7.100279257075694e-05,
+     -0.000135656979235133,
+     0.0006112935499016685
+    ],
+    "std": [
+     0.0007124927537937134,
+     0.00013762323400359246,
+     0.014526602739429819
+    ],
+    "std_0p5s": [
+     8.669419172078223e-05,
+     3.7322214143467674e-05,
+     0.0018880976095063068
+    ],
+    "fell": false
+   },
+   {
+    "cmd": [
+     0.0,
+     0.0,
+     0.6
+    ],
+    "clipped_cmd": [
+     0.0,
+     0.0,
+     0.6
+    ],
+    "mean": [
+     0.015394305341971264,
+     -0.015093455830745584,
+     0.2809684170938713
+    ],
+    "std": [
+     0.02184722300335068,
+     0.17710182399322313,
+     0.38111104854281574
+    ],
+    "std_0p5s": [
+     0.0040561565140425256,
+     0.025373617563224826,
+     0.06745394071661856
+    ],
+    "fell": false
+   },
+   {
+    "cmd": [
+     0.0,
+     0.0,
+     -0.6
+    ],
+    "clipped_cmd": [
+     0.0,
+     0.0,
+     -0.6
+    ],
+    "mean": [
+     -0.002373747154462387,
+     -0.0025767710479917883,
+     -0.49635823383454636
+    ],
+    "std": [
+     0.03527287870098629,
+     0.17534718895332613,
+     0.3403132613888092
+    ],
+    "std_0p5s": [
+     0.007252070159398702,
+     0.025806790328472485,
+     0.07725818522139262
+    ],
+    "fell": false
+   },
+   {
+    "cmd": [
+     0.2,
+     0.0,
+     0.3
+    ],
+    "clipped_cmd": [
+     0.2,
+     0.0,
+     0.3
+    ],
+    "mean": [
+     0.12481775094175479,
+     -0.010225783722260118,
+     0.11518364985256267
+    ],
+    "std": [
+     0.0377227029621218,
+     0.1815786691030214,
+     0.37735598062169307
+    ],
+    "std_0p5s": [
+     0.006614703919556031,
+     0.02844725224963909,
+     0.0842696055451601
+    ],
+    "fell": false
+   },
+   {
+    "cmd": [
+     0.2,
+     0.0,
+     -0.3
+    ],
+    "clipped_cmd": [
+     0.2,
+     0.0,
+     -0.3
+    ],
+    "mean": [
+     0.11488784962443088,
+     -0.014975249052094713,
+     -0.4146157891191824
+    ],
+    "std": [
+     0.039900627193454045,
+     0.1792222428645398,
+     0.3245142918799796
+    ],
+    "std_0p5s": [
+     0.008794137138367204,
+     0.028387922996967584,
+     0.06610195655868553
+    ],
+    "fell": false
+   },
+   {
+    "cmd": [
+     0.15,
+     0.1,
+     0.0
+    ],
+    "clipped_cmd": [
+     0.15,
+     0.1,
+     0.0
+    ],
+    "mean": [
+     0.08749139351482386,
+     0.02157965541811393,
+     -0.06391604086543383
+    ],
+    "std": [
+     0.03319419210647975,
+     0.17795373430788702,
+     0.26386876375355794
+    ],
+    "std_0p5s": [
+     0.004508146472596396,
+     0.019815531291260523,
+     0.0639913284759947
+    ],
+    "fell": false
+   }
+  ],
+  "zero_command": {
+   "duration_s": 10.0,
+   "max_foot_lift_m": [
+    2.805464113981443e-06,
+    1.4709139405853083e-05
+   ],
+   "lift_events_per_foot": [
+    0,
+    0
+   ],
+   "both_feet_contact_fraction": 1.0,
+   "base_displacement_m": 0.0002832476156077356,
+   "yaw_drift_deg": -1.6592665016257957,
+   "base_speed_mean_m_s": 0.00029180964056306713,
+   "base_speed_max_m_s": 0.0007335650348675047,
+   "verdict": "\u7ad9\u5b9a",
+   "video": "/home/jiamo/Microduck-build-tutorial-main/data_collect_sim/outputs/hd1910/walk_test/hd1910_walk/zero_command.mp4"
+  },
+  "settle": {
+   "settle_times_s": [
+    0.6799999999999855,
+    0.47999999999998977,
+    0.47999999999998977,
+    0.47999999999998977,
+    0.5199999999999889,
+    0.5599999999999881,
+    0.5199999999999889,
+    0.3999999999999915,
+    0.5799999999999876,
+    1.079999999999977
+   ],
+   "timeouts": 0,
+   "p50": 0.5199999999999889,
+   "max": 1.079999999999977
+  },
+  "videos": {
+   "turn_in_place": {
+    "cmd": [
+     0.0,
+     0.0,
+     0.6
+    ],
+    "clipped_cmd": [
+     0.0,
+     0.0,
+     0.6
+    ],
+    "mean_vel": [
+     0.0159,
+     -0.0101,
+     0.2523
+    ],
+    "net_yaw_deg": 129.86629052815252,
+    "fell": false,
+    "video": "/home/jiamo/Microduck-build-tutorial-main/data_collect_sim/outputs/hd1910/walk_test/hd1910_walk/turn_in_place.mp4"
+   },
+   "walk_turn": {
+    "cmd": [
+     0.2,
+     0.0,
+     0.3
+    ],
+    "clipped_cmd": [
+     0.2,
+     0.0,
+     0.3
+    ],
+    "mean_vel": [
+     0.1242,
+     -0.0091,
+     0.1481
+    ],
+    "net_yaw_deg": 64.68019911326526,
+    "fell": false,
+    "video": "/home/jiamo/Microduck-build-tutorial-main/data_collect_sim/outputs/hd1910/walk_test/hd1910_walk/walk_turn.mp4"
+   }
+  },
+  "realtime": {
+   "pinned_cpu": 2,
+   "no_render": {
+    "sim_s": 20.0,
+    "wall_s": 0.5717313260001902,
+    "realtime_factor": 34.9814661021274
+   },
+   "head_cam_15fps": {
+    "sim_s": 20.0,
+    "wall_s": 0.7659822589998839,
+    "realtime_factor": 26.110265303158975,
+    "frames_rendered": 300,
+    "resolution": [
+     320,
+     240
+    ]
+   }
+  }
+ },
+ "stop": {
+  "trials": [
+   {
+    "ci": 0,
+    "cmd": [
+     0.1,
+     0.0,
+     0.0
+    ],
+    "clipped": [
+     0.1,
+     0.0,
+     0.0
+    ],
+    "seed": 0,
+    "stop_s": 0.17999999999999616,
+    "drift_m": 0.0012427181467260149,
+    "fell": false,
+    "pass": true
+   },
+   {
+    "ci": 0,
+    "cmd": [
+     0.1,
+     0.0,
+     0.0
+    ],
+    "clipped": [
+     0.1,
+     0.0,
+     0.0
+    ],
+    "seed": 1,
+    "stop_s": 0.2199999999999953,
+    "drift_m": 0.0004332559665372947,
+    "fell": false,
+    "pass": true
+   },
+   {
+    "ci": 0,
+    "cmd": [
+     0.1,
+     0.0,
+     0.0
+    ],
+    "clipped": [
+     0.1,
+     0.0,
+     0.0
+    ],
+    "seed": 2,
+    "stop_s": 0.2199999999999953,
+    "drift_m": 0.00027881271807598965,
+    "fell": false,
+    "pass": true
+   },
+   {
+    "ci": 1,
+    "cmd": [
+     0.2,
+     0.0,
+     0.0
+    ],
+    "clipped": [
+     0.2,
+     0.0,
+     0.0
+    ],
+    "seed": 0,
+    "stop_s": 0.7399999999999842,
+    "drift_m": 0.0017594658080461113,
+    "fell": false,
+    "pass": false
+   },
+   {
+    "ci": 1,
+    "cmd": [
+     0.2,
+     0.0,
+     0.0
+    ],
+    "clipped": [
+     0.2,
+     0.0,
+     0.0
+    ],
+    "seed": 1,
+    "stop_s": 0.9999999999999787,
+    "drift_m": 0.00019996409147031563,
+    "fell": false,
+    "pass": false
+   },
+   {
+    "ci": 1,
+    "cmd": [
+     0.2,
+     0.0,
+     0.0
+    ],
+    "clipped": [
+     0.2,
+     0.0,
+     0.0
+    ],
+    "seed": 2,
+    "stop_s": 0.7799999999999834,
+    "drift_m": 0.0017451429092216963,
+    "fell": false,
+    "pass": false
+   },
+   {
+    "ci": 2,
+    "cmd": [
+     0.25,
+     0.0,
+     0.0
+    ],
+    "clipped": [
+     0.25,
+     0.0,
+     0.0
+    ],
+    "seed": 0,
+    "stop_s": 0.7799999999999834,
+    "drift_m": 0.0008731234243918286,
+    "fell": false,
+    "pass": false
+   },
+   {
+    "ci": 2,
+    "cmd": [
+     0.25,
+     0.0,
+     0.0
+    ],
+    "clipped": [
+     0.25,
+     0.0,
+     0.0
+    ],
+    "seed": 1,
+    "stop_s": 0.7599999999999838,
+    "drift_m": 0.00022198544616737953,
+    "fell": false,
+    "pass": false
+   },
+   {
+    "ci": 2,
+    "cmd": [
+     0.25,
+     0.0,
+     0.0
+    ],
+    "clipped": [
+     0.25,
+     0.0,
+     0.0
+    ],
+    "seed": 2,
+    "stop_s": 1.0399999999999778,
+    "drift_m": 0.0007627852367024071,
+    "fell": false,
+    "pass": false
+   },
+   {
+    "ci": 3,
+    "cmd": [
+     0.0,
+     0.0,
+     0.5
+    ],
+    "clipped": [
+     0.0,
+     0.0,
+     0.5
+    ],
+    "seed": 0,
+    "stop_s": 0.41999999999999105,
+    "drift_m": 0.0015091022600065747,
+    "fell": false,
+    "pass": true
+   },
+   {
+    "ci": 3,
+    "cmd": [
+     0.0,
+     0.0,
+     0.5
+    ],
+    "clipped": [
+     0.0,
+     0.0,
+     0.5
+    ],
+    "seed": 1,
+    "stop_s": 0.41999999999999105,
+    "drift_m": 0.000704785921510642,
+    "fell": false,
+    "pass": true
+   },
+   {
+    "ci": 3,
+    "cmd": [
+     0.0,
+     0.0,
+     0.5
+    ],
+    "clipped": [
+     0.0,
+     0.0,
+     0.5
+    ],
+    "seed": 2,
+    "stop_s": 0.47999999999998977,
+    "drift_m": 0.0008717273697678601,
+    "fell": false,
+    "pass": true
+   },
+   {
+    "ci": 4,
+    "cmd": [
+     0.0,
+     0.0,
+     -0.5
+    ],
+    "clipped": [
+     0.0,
+     0.0,
+     -0.5
+    ],
+    "seed": 0,
+    "stop_s": 0.5399999999999885,
+    "drift_m": 0.0006563371450077662,
+    "fell": false,
+    "pass": true
+   },
+   {
+    "ci": 4,
+    "cmd": [
+     0.0,
+     0.0,
+     -0.5
+    ],
+    "clipped": [
+     0.0,
+     0.0,
+     -0.5
+    ],
+    "seed": 1,
+    "stop_s": 1.0199999999999783,
+    "drift_m": 0.0005389352584688254,
+    "fell": false,
+    "pass": false
+   },
+   {
+    "ci": 4,
+    "cmd": [
+     0.0,
+     0.0,
+     -0.5
+    ],
+    "clipped": [
+     0.0,
+     0.0,
+     -0.5
+    ],
+    "seed": 2,
+    "stop_s": 1.2599999999999731,
+    "drift_m": 0.00024457882562848676,
+    "fell": false,
+    "pass": false
+   },
+   {
+    "ci": 5,
+    "cmd": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "clipped": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "seed": 0,
+    "stop_s": 0.6999999999999851,
+    "drift_m": 0.0016499262611151947,
+    "fell": false,
+    "pass": false
+   },
+   {
+    "ci": 5,
+    "cmd": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "clipped": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "seed": 1,
+    "stop_s": 0.9799999999999791,
+    "drift_m": 5.5098570995526746e-05,
+    "fell": false,
+    "pass": false
+   },
+   {
+    "ci": 5,
+    "cmd": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "clipped": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "seed": 2,
+    "stop_s": 0.6399999999999864,
+    "drift_m": 0.0006160361227707495,
+    "fell": false,
+    "pass": false
+   },
+   {
+    "ci": 6,
+    "cmd": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "clipped": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "seed": 0,
+    "stop_s": 0.8399999999999821,
+    "drift_m": 0.00044563380635055373,
+    "fell": false,
+    "pass": false
+   },
+   {
+    "ci": 6,
+    "cmd": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "clipped": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "seed": 1,
+    "stop_s": 0.49999999999998934,
+    "drift_m": 0.00044437781989328513,
+    "fell": false,
+    "pass": true
+   },
+   {
+    "ci": 6,
+    "cmd": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "clipped": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "seed": 2,
+    "stop_s": 0.8799999999999812,
+    "drift_m": 0.0004365505336768994,
+    "fell": false,
+    "pass": false
+   },
+   {
+    "ci": 7,
+    "cmd": [
+     0.2,
+     0.0,
+     0.3
+    ],
+    "clipped": [
+     0.2,
+     0.0,
+     0.3
+    ],
+    "seed": 0,
+    "stop_s": 0.7399999999999842,
+    "drift_m": 0.0018114595370005266,
+    "fell": false,
+    "pass": false
+   },
+   {
+    "ci": 7,
+    "cmd": [
+     0.2,
+     0.0,
+     0.3
+    ],
+    "clipped": [
+     0.2,
+     0.0,
+     0.3
+    ],
+    "seed": 1,
+    "stop_s": 0.6999999999999851,
+    "drift_m": 0.001244256718562254,
+    "fell": false,
+    "pass": false
+   },
+   {
+    "ci": 7,
+    "cmd": [
+     0.2,
+     0.0,
+     0.3
+    ],
+    "clipped": [
+     0.2,
+     0.0,
+     0.3
+    ],
+    "seed": 2,
+    "stop_s": 0.7399999999999842,
+    "drift_m": 0.0010807772104717366,
+    "fell": false,
+    "pass": false
+   },
+   {
+    "ci": 8,
+    "cmd": [
+     0.2,
+     0.0,
+     -0.3
+    ],
+    "clipped": [
+     0.2,
+     0.0,
+     -0.3
+    ],
+    "seed": 0,
+    "stop_s": 0.8599999999999817,
+    "drift_m": 0.00047172658255591014,
+    "fell": false,
+    "pass": false
+   },
+   {
+    "ci": 8,
+    "cmd": [
+     0.2,
+     0.0,
+     -0.3
+    ],
+    "clipped": [
+     0.2,
+     0.0,
+     -0.3
+    ],
+    "seed": 1,
+    "stop_s": 0.9799999999999791,
+    "drift_m": 0.0008073164316148178,
+    "fell": false,
+    "pass": false
+   },
+   {
+    "ci": 8,
+    "cmd": [
+     0.2,
+     0.0,
+     -0.3
+    ],
+    "clipped": [
+     0.2,
+     0.0,
+     -0.3
+    ],
+    "seed": 2,
+    "stop_s": 0.5799999999999876,
+    "drift_m": 0.00036159762321044133,
+    "fell": false,
+    "pass": true
+   },
+   {
+    "ci": 9,
+    "cmd": [
+     0.15,
+     0.1,
+     0.0
+    ],
+    "clipped": [
+     0.15,
+     0.1,
+     0.0
+    ],
+    "seed": 0,
+    "stop_s": 0.6399999999999864,
+    "drift_m": 0.0006478611442340447,
+    "fell": false,
+    "pass": false
+   },
+   {
+    "ci": 9,
+    "cmd": [
+     0.15,
+     0.1,
+     0.0
+    ],
+    "clipped": [
+     0.15,
+     0.1,
+     0.0
+    ],
+    "seed": 1,
+    "stop_s": 0.6599999999999859,
+    "drift_m": 0.0004565691920762348,
+    "fell": false,
+    "pass": false
+   },
+   {
+    "ci": 9,
+    "cmd": [
+     0.15,
+     0.1,
+     0.0
+    ],
+    "clipped": [
+     0.15,
+     0.1,
+     0.0
+    ],
+    "seed": 2,
+    "stop_s": 0.5399999999999885,
+    "drift_m": 0.001572374323720103,
+    "fell": false,
+    "pass": true
+   },
+   {
+    "ci": 10,
+    "cmd": [
+     0.15,
+     -0.1,
+     0.0
+    ],
+    "clipped": [
+     0.15,
+     -0.1,
+     0.0
+    ],
+    "seed": 0,
+    "stop_s": 0.5399999999999885,
+    "drift_m": 0.0010698620751854549,
+    "fell": false,
+    "pass": true
+   },
+   {
+    "ci": 10,
+    "cmd": [
+     0.15,
+     -0.1,
+     0.0
+    ],
+    "clipped": [
+     0.15,
+     -0.1,
+     0.0
+    ],
+    "seed": 1,
+    "stop_s": 1.359999999999971,
+    "drift_m": 0.0004389097835829181,
+    "fell": false,
+    "pass": false
+   },
+   {
+    "ci": 10,
+    "cmd": [
+     0.15,
+     -0.1,
+     0.0
+    ],
+    "clipped": [
+     0.15,
+     -0.1,
+     0.0
+    ],
+    "seed": 2,
+    "stop_s": 0.6999999999999851,
+    "drift_m": 0.00042941637216613684,
+    "fell": false,
+    "pass": false
+   },
+   {
+    "ci": 11,
+    "cmd": [
+     0.25,
+     0.0,
+     0.3
+    ],
+    "clipped": [
+     0.25,
+     0.0,
+     0.3
+    ],
+    "seed": 0,
+    "stop_s": 0.799999999999983,
+    "drift_m": 0.0012887285889106072,
+    "fell": false,
+    "pass": false
+   },
+   {
+    "ci": 11,
+    "cmd": [
+     0.25,
+     0.0,
+     0.3
+    ],
+    "clipped": [
+     0.25,
+     0.0,
+     0.3
+    ],
+    "seed": 1,
+    "stop_s": 0.7399999999999842,
+    "drift_m": 0.0004343426966107868,
+    "fell": false,
+    "pass": false
+   },
+   {
+    "ci": 11,
+    "cmd": [
+     0.25,
+     0.0,
+     0.3
+    ],
+    "clipped": [
+     0.25,
+     0.0,
+     0.3
+    ],
+    "seed": 2,
+    "stop_s": 0.7599999999999838,
+    "drift_m": 0.0007813315346085412,
+    "fell": false,
+    "pass": false
+   },
+   {
+    "ci": 12,
+    "cmd": [
+     0.25,
+     0.0,
+     -0.3
+    ],
+    "clipped": [
+     0.25,
+     0.0,
+     -0.3
+    ],
+    "seed": 0,
+    "stop_s": 0.6799999999999855,
+    "drift_m": 0.001102194237062113,
+    "fell": false,
+    "pass": false
+   },
+   {
+    "ci": 12,
+    "cmd": [
+     0.25,
+     0.0,
+     -0.3
+    ],
+    "clipped": [
+     0.25,
+     0.0,
+     -0.3
+    ],
+    "seed": 1,
+    "stop_s": 0.6799999999999855,
+    "drift_m": 0.0016172743852478223,
+    "fell": false,
+    "pass": false
+   },
+   {
+    "ci": 12,
+    "cmd": [
+     0.25,
+     0.0,
+     -0.3
+    ],
+    "clipped": [
+     0.25,
+     0.0,
+     -0.3
+    ],
+    "seed": 2,
+    "stop_s": 0.8199999999999825,
+    "drift_m": 0.0007207125405473634,
+    "fell": false,
+    "pass": false
+   }
+  ],
+  "max_stop_s": 1.359999999999971,
+  "max_drift_m": 0.0018114595370005266,
+  "n_pass": 11,
+  "n": 39,
+  "pass": false
+ },
+ "symmetry": {
+  "straight_yaw_rates": [
+   -0.1422366765466083,
+   -0.16584986058755868,
+   -0.13822270730824715,
+   -0.12661243251951643,
+   -0.1274417413630973
+  ],
+  "straight_pass": false,
+  "turns": [
+   {
+    "cmd": [
+     0.0,
+     0.0,
+     0.5
+    ],
+    "w_pos": 0.16879300436619135,
+    "w_neg": -0.4644303919599522,
+    "ratio": 0.36344091017356667,
+    "pass": false
+   },
+   {
+    "cmd": [
+     0.15,
+     0.0,
+     0.3
+    ],
+    "w_pos": 0.18430673487233265,
+    "w_neg": -0.16879013722117317,
+    "ratio": 1.0919283431284104,
+    "pass": true
+   }
+  ],
+  "lateral": {
+   "v_pos": 0.03510417642431149,
+   "v_neg": -0.04696213202183799,
+   "ratio": 0.747499632426986
+  },
+  "pass": false
+ },
+ "ramp": [
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 0,
+   "steer": false,
+   "success": true,
+   "fall": null,
+   "time_s": 11.440000000000389,
+   "slope_time_s": 5.46,
+   "pitch_on_slope_mean_deg": 1.4446274827171823,
+   "pitch_max_abs_deg": 11.009463669108802,
+   "torque_peak_nm": {
+    "hip_yaw": 0.3690369948615986,
+    "hip_roll": 0.4283407160165727,
+    "hip_pitch": 0.8352911278430075,
+    "knee": 0.8466598111777284,
+    "ankle": 0.6662658503342066
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.18112294847634272,
+   "angle_deg": 0.0,
+   "ramp_height_m": 0.0
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 1,
+   "steer": false,
+   "success": true,
+   "fall": null,
+   "time_s": 11.160000000000345,
+   "slope_time_s": 5.68,
+   "pitch_on_slope_mean_deg": 3.7337114201272237,
+   "pitch_max_abs_deg": 59.03219471247185,
+   "torque_peak_nm": {
+    "hip_yaw": 0.8628410587454892,
+    "hip_roll": 0.8606199181273841,
+    "hip_pitch": 1.016271752963454,
+    "knee": 1.016271752963454,
+    "ankle": 0.9715306237498805
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.21391632683555975,
+   "angle_deg": 0.0,
+   "ramp_height_m": 0.0
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 2,
+   "steer": false,
+   "success": true,
+   "fall": null,
+   "time_s": 10.660000000000267,
+   "slope_time_s": 4.98,
+   "pitch_on_slope_mean_deg": 1.2198256535203027,
+   "pitch_max_abs_deg": 10.454391388397427,
+   "torque_peak_nm": {
+    "hip_yaw": 0.274369895369896,
+    "hip_roll": 0.424350450886906,
+    "hip_pitch": 0.6951214217628047,
+    "knee": 0.8599608240833341,
+    "ankle": 0.5547847082818842
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.23062786605280336,
+   "angle_deg": 0.0,
+   "ramp_height_m": 0.0
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 3,
+   "steer": false,
+   "success": false,
+   "fall": null,
+   "time_s": null,
+   "slope_time_s": 36.5,
+   "pitch_on_slope_mean_deg": 37.64150737738799,
+   "pitch_max_abs_deg": 62.31834327941003,
+   "torque_peak_nm": {
+    "hip_yaw": 0.9712661891203389,
+    "hip_roll": 0.8446652609393741,
+    "hip_pitch": 1.016271752963454,
+    "knee": 1.016271752963454,
+    "ankle": 1.016271752963454
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.22910254747523234,
+   "angle_deg": 0.0,
+   "ramp_height_m": 0.0
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 4,
+   "steer": false,
+   "success": false,
+   "fall": null,
+   "time_s": null,
+   "slope_time_s": 36.78,
+   "pitch_on_slope_mean_deg": 41.472034465309484,
+   "pitch_max_abs_deg": 53.71283200654392,
+   "torque_peak_nm": {
+    "hip_yaw": 0.89986857402919,
+    "hip_roll": 0.7289199412968678,
+    "hip_pitch": 1.016271752963454,
+    "knee": 0.9009017203746479,
+    "ankle": 1.016271752963454
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.16540808188409264,
+   "angle_deg": 0.0,
+   "ramp_height_m": 0.0
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 5,
+   "steer": false,
+   "success": false,
+   "fall": {
+    "t": 4.219999999999932,
+    "u_m": -0.03778539790733715,
+    "xy": [
+     -0.838,
+     -0.203
+    ]
+   },
+   "time_s": null,
+   "slope_time_s": 0.48,
+   "pitch_on_slope_mean_deg": 9.488082269399522,
+   "pitch_max_abs_deg": 54.87732950996113,
+   "torque_peak_nm": {
+    "hip_yaw": 0.8837698329843536,
+    "hip_roll": 0.7711780967901858,
+    "hip_pitch": 1.016271752963454,
+    "knee": 0.8935991611397022,
+    "ankle": 0.5861205796982183
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.19625658552172667,
+   "angle_deg": 0.0,
+   "ramp_height_m": 0.0
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 6,
+   "steer": false,
+   "success": false,
+   "fall": {
+    "t": 11.720000000000432,
+    "u_m": 0.018801228998538644,
+    "xy": [
+     -0.781,
+     -1.217
+    ]
+   },
+   "time_s": null,
+   "slope_time_s": 7.08,
+   "pitch_on_slope_mean_deg": 2.75324203168028,
+   "pitch_max_abs_deg": 58.516859317265606,
+   "torque_peak_nm": {
+    "hip_yaw": 0.8043722067504535,
+    "hip_roll": 0.917069526314886,
+    "hip_pitch": 0.9546059248410347,
+    "knee": 0.9356701729345883,
+    "ankle": 0.6967239845905355
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -1.2259649336565848,
+   "angle_deg": 0.0,
+   "ramp_height_m": 0.0
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 7,
+   "steer": false,
+   "success": true,
+   "fall": null,
+   "time_s": 11.100000000000335,
+   "slope_time_s": 5.3,
+   "pitch_on_slope_mean_deg": 1.5659831353992342,
+   "pitch_max_abs_deg": 15.546687846401497,
+   "torque_peak_nm": {
+    "hip_yaw": 0.4685186311527939,
+    "hip_roll": 0.4315485545655144,
+    "hip_pitch": 0.9769571172666986,
+    "knee": 0.8691766978102983,
+    "ankle": 0.676728172258672
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.18329625660156101,
+   "angle_deg": 0.0,
+   "ramp_height_m": 0.0
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 8,
+   "steer": false,
+   "success": false,
+   "fall": {
+    "t": 4.31999999999993,
+    "u_m": 0.01652669163160214,
+    "xy": [
+     -0.783,
+     -0.157
+    ]
+   },
+   "time_s": null,
+   "slope_time_s": 0.66,
+   "pitch_on_slope_mean_deg": 14.925769103180896,
+   "pitch_max_abs_deg": 52.79560988880486,
+   "torque_peak_nm": {
+    "hip_yaw": 0.8468000564932132,
+    "hip_roll": 0.8887511771421438,
+    "hip_pitch": 1.016271752963454,
+    "knee": 1.016271752963454,
+    "ankle": 0.8158783711351456
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.1545996324391186,
+   "angle_deg": 0.0,
+   "ramp_height_m": 0.0
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 9,
+   "steer": false,
+   "success": true,
+   "fall": null,
+   "time_s": 12.34000000000053,
+   "slope_time_s": 6.74,
+   "pitch_on_slope_mean_deg": 7.177800472689907,
+   "pitch_max_abs_deg": 59.86306182024786,
+   "torque_peak_nm": {
+    "hip_yaw": 1.007726940276151,
+    "hip_roll": 0.7499333055868342,
+    "hip_pitch": 0.9555557117881733,
+    "knee": 1.016271752963454,
+    "ankle": 0.9340205132341426
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.20868127208048898,
+   "angle_deg": 0.0,
+   "ramp_height_m": 0.0
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.4,
+   "seed": 10,
+   "steer": false,
+   "success": false,
+   "fall": {
+    "t": 10.62000000000026,
+    "u_m": -1.0018676600970953,
+    "xy": [
+     -1.802,
+     0.184
+    ]
+   },
+   "time_s": null,
+   "slope_time_s": 4.0,
+   "pitch_on_slope_mean_deg": 8.336965013241414,
+   "pitch_max_abs_deg": 63.89543316499185,
+   "torque_peak_nm": {
+    "hip_yaw": 0.9045932803984185,
+    "hip_roll": 0.6900259236282452,
+    "hip_pitch": 1.016271752963454,
+    "knee": 1.016271752963454,
+    "ankle": 1.0147884548823212
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": 0.2022921547949782,
+   "angle_deg": 0.0,
+   "ramp_height_m": 0.0
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 0,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 10.320000000000213,
+   "slope_time_s": 5.0600000000000005,
+   "pitch_on_slope_mean_deg": 0.2099122672017073,
+   "pitch_max_abs_deg": 1.7005032271932503,
+   "torque_peak_nm": {
+    "hip_yaw": 0.20278792203017842,
+    "hip_roll": 0.43463779359148697,
+    "hip_pitch": 0.29337879041626924,
+    "knee": 0.5125884710729831,
+    "ankle": 0.35982364789184956
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.06302895980836808,
+   "angle_deg": 0.0,
+   "ramp_height_m": 0.0
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 1,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 10.220000000000198,
+   "slope_time_s": 5.04,
+   "pitch_on_slope_mean_deg": 0.1685596403443489,
+   "pitch_max_abs_deg": 1.6881981741308751,
+   "torque_peak_nm": {
+    "hip_yaw": 0.20278792201970297,
+    "hip_roll": 0.41084810304639247,
+    "hip_pitch": 0.32886143980364263,
+    "knee": 0.47703615539255334,
+    "ankle": 0.3661006732678011
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.061671572333304836,
+   "angle_deg": 0.0,
+   "ramp_height_m": 0.0
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 2,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 10.220000000000198,
+   "slope_time_s": 4.94,
+   "pitch_on_slope_mean_deg": 0.24319584552852436,
+   "pitch_max_abs_deg": 2.4054506131393785,
+   "torque_peak_nm": {
+    "hip_yaw": 0.2016260727245803,
+    "hip_roll": 0.4363547875916562,
+    "hip_pitch": 0.29070236256748444,
+    "knee": 0.5017572565823657,
+    "ankle": 0.3535649983663985
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.016054482639976254,
+   "angle_deg": 0.0,
+   "ramp_height_m": 0.0
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 3,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 10.200000000000195,
+   "slope_time_s": 5.14,
+   "pitch_on_slope_mean_deg": 0.19233573532662102,
+   "pitch_max_abs_deg": 1.656819291936877,
+   "torque_peak_nm": {
+    "hip_yaw": 0.20823802817333759,
+    "hip_roll": 0.44343961802575815,
+    "hip_pitch": 0.3040152682805945,
+    "knee": 0.505428670612057,
+    "ankle": 0.372982037362622
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.03926057389364677,
+   "angle_deg": 0.0,
+   "ramp_height_m": 0.0
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 4,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 10.200000000000195,
+   "slope_time_s": 4.94,
+   "pitch_on_slope_mean_deg": 0.21523683441121977,
+   "pitch_max_abs_deg": 2.00748876473891,
+   "torque_peak_nm": {
+    "hip_yaw": 0.20154150998932896,
+    "hip_roll": 0.44024014765806674,
+    "hip_pitch": 0.31980976867190997,
+    "knee": 0.48467105786777986,
+    "ankle": 0.36076972313176675
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.02672630574309702,
+   "angle_deg": 0.0,
+   "ramp_height_m": 0.0
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 5,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 10.36000000000022,
+   "slope_time_s": 5.1000000000000005,
+   "pitch_on_slope_mean_deg": 0.26543232382602633,
+   "pitch_max_abs_deg": 1.788878648451511,
+   "torque_peak_nm": {
+    "hip_yaw": 0.2046087602068197,
+    "hip_roll": 0.47381615166272895,
+    "hip_pitch": 0.28806304055081944,
+    "knee": 0.4759801414091154,
+    "ankle": 0.3851917346842267
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.06670917209098254,
+   "angle_deg": 0.0,
+   "ramp_height_m": 0.0
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 6,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 10.280000000000207,
+   "slope_time_s": 5.04,
+   "pitch_on_slope_mean_deg": 0.12558401988923712,
+   "pitch_max_abs_deg": 1.5316900303418701,
+   "torque_peak_nm": {
+    "hip_yaw": 0.2038299086261917,
+    "hip_roll": 0.4063566336389479,
+    "hip_pitch": 0.298023624740546,
+    "knee": 0.5010742461080684,
+    "ankle": 0.36093606385725874
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.08248659541560356,
+   "angle_deg": 0.0,
+   "ramp_height_m": 0.0
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 7,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 10.200000000000195,
+   "slope_time_s": 5.1000000000000005,
+   "pitch_on_slope_mean_deg": 0.1460388605536216,
+   "pitch_max_abs_deg": 2.0421320643224345,
+   "torque_peak_nm": {
+    "hip_yaw": 0.19958354332570669,
+    "hip_roll": 0.4284832250842382,
+    "hip_pitch": 0.3357355512323037,
+    "knee": 0.42656626326202235,
+    "ankle": 0.36072244623249144
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.020139726576078827,
+   "angle_deg": 0.0,
+   "ramp_height_m": 0.0
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 8,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 10.280000000000207,
+   "slope_time_s": 5.12,
+   "pitch_on_slope_mean_deg": 0.19497863559316275,
+   "pitch_max_abs_deg": 1.573056345458511,
+   "torque_peak_nm": {
+    "hip_yaw": 0.2033321651048249,
+    "hip_roll": 0.4355024438378916,
+    "hip_pitch": 0.2985718006675415,
+    "knee": 0.4778456594156876,
+    "ankle": 0.35164581668554556
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.0726501279429869,
+   "angle_deg": 0.0,
+   "ramp_height_m": 0.0
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 9,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 10.30000000000021,
+   "slope_time_s": 5.08,
+   "pitch_on_slope_mean_deg": 0.21053132311647418,
+   "pitch_max_abs_deg": 1.8103427117442723,
+   "torque_peak_nm": {
+    "hip_yaw": 0.20391433698832417,
+    "hip_roll": 0.4227767499868369,
+    "hip_pitch": 0.3136722466806937,
+    "knee": 0.45262165672948895,
+    "ankle": 0.374685741148552
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.08739810368766476,
+   "angle_deg": 0.0,
+   "ramp_height_m": 0.0
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.4,
+   "seed": 10,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 6.359999999999887,
+   "slope_time_s": 3.0,
+   "pitch_on_slope_mean_deg": 0.5692065515688828,
+   "pitch_max_abs_deg": 2.6032476950546433,
+   "torque_peak_nm": {
+    "hip_yaw": 0.2906182919173563,
+    "hip_roll": 0.4273808286155537,
+    "hip_pitch": 0.32591660716505827,
+    "knee": 0.501052855270293,
+    "ankle": 0.6062419580939457
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.02235420982486772,
+   "angle_deg": 0.0,
+   "ramp_height_m": 0.0
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 0,
+   "steer": false,
+   "success": false,
+   "fall": null,
+   "time_s": null,
+   "slope_time_s": 38.300000000000004,
+   "pitch_on_slope_mean_deg": 40.8470039371668,
+   "pitch_max_abs_deg": 56.67956581759955,
+   "torque_peak_nm": {
+    "hip_yaw": 0.8360269289913199,
+    "hip_roll": 0.9061818290591223,
+    "hip_pitch": 1.016271752963454,
+    "knee": 0.8979099776871616,
+    "ankle": 0.6751224930704524
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.16871882750476347,
+   "angle_deg": 0.0,
+   "ramp_height_m": 0.0
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 1,
+   "steer": false,
+   "success": false,
+   "fall": null,
+   "time_s": null,
+   "slope_time_s": 38.28,
+   "pitch_on_slope_mean_deg": 39.84538535616845,
+   "pitch_max_abs_deg": 64.87377534330786,
+   "torque_peak_nm": {
+    "hip_yaw": 0.8788710093117895,
+    "hip_roll": 0.8670072683741925,
+    "hip_pitch": 1.016271752963454,
+    "knee": 0.9055933773200381,
+    "ankle": 0.765423373317234
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.18084632523537156,
+   "angle_deg": 0.0,
+   "ramp_height_m": 0.0
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 2,
+   "steer": false,
+   "success": false,
+   "fall": null,
+   "time_s": null,
+   "slope_time_s": 38.32,
+   "pitch_on_slope_mean_deg": 39.66904452833028,
+   "pitch_max_abs_deg": 60.375703056772245,
+   "torque_peak_nm": {
+    "hip_yaw": 0.8964522251199053,
+    "hip_roll": 0.9125187899578237,
+    "hip_pitch": 0.9965681990077198,
+    "knee": 1.016271752963454,
+    "ankle": 0.7096747868223439
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.16273924836749437,
+   "angle_deg": 0.0,
+   "ramp_height_m": 0.0
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 3,
+   "steer": false,
+   "success": false,
+   "fall": null,
+   "time_s": null,
+   "slope_time_s": 38.4,
+   "pitch_on_slope_mean_deg": 38.22733242079538,
+   "pitch_max_abs_deg": 54.82267690214305,
+   "torque_peak_nm": {
+    "hip_yaw": 0.5635603657878789,
+    "hip_roll": 0.5893841797164308,
+    "hip_pitch": 0.895586181694395,
+    "knee": 0.9024441548340348,
+    "ankle": 0.655062882780984
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.20682301829885744,
+   "angle_deg": 0.0,
+   "ramp_height_m": 0.0
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 4,
+   "steer": false,
+   "success": false,
+   "fall": {
+    "t": 6.1799999999998905,
+    "u_m": 0.35065089412939426,
+    "xy": [
+     0.449,
+     -0.235
+    ]
+   },
+   "time_s": null,
+   "slope_time_s": 4.66,
+   "pitch_on_slope_mean_deg": 5.33117257608416,
+   "pitch_max_abs_deg": 55.088312397162476,
+   "torque_peak_nm": {
+    "hip_yaw": 0.9195335723985675,
+    "hip_roll": 0.9147909487589088,
+    "hip_pitch": 1.0004432046699643,
+    "knee": 0.8809133163432661,
+    "ankle": 0.7226154132948416
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.2274920063173214,
+   "angle_deg": 0.0,
+   "ramp_height_m": 0.0
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 5,
+   "steer": false,
+   "success": false,
+   "fall": null,
+   "time_s": null,
+   "slope_time_s": 38.2,
+   "pitch_on_slope_mean_deg": 40.92289739951636,
+   "pitch_max_abs_deg": 65.46392006000049,
+   "torque_peak_nm": {
+    "hip_yaw": 0.8493584035236329,
+    "hip_roll": 0.8379875209009978,
+    "hip_pitch": 1.016271752963454,
+    "knee": 0.9330026704961949,
+    "ankle": 0.9480934289794996
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.16810571137385108,
+   "angle_deg": 0.0,
+   "ramp_height_m": 0.0
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 6,
+   "steer": false,
+   "success": false,
+   "fall": null,
+   "time_s": null,
+   "slope_time_s": 38.160000000000004,
+   "pitch_on_slope_mean_deg": 42.01301964704759,
+   "pitch_max_abs_deg": 57.77615811188282,
+   "torque_peak_nm": {
+    "hip_yaw": 0.8555877691819066,
+    "hip_roll": 0.7823660788404343,
+    "hip_pitch": 0.9020403977058763,
+    "knee": 1.016271752963454,
+    "ankle": 0.8540398165462768
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.18318134077905684,
+   "angle_deg": 0.0,
+   "ramp_height_m": 0.0
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 7,
+   "steer": false,
+   "success": false,
+   "fall": null,
+   "time_s": null,
+   "slope_time_s": 38.36,
+   "pitch_on_slope_mean_deg": 39.944459050142775,
+   "pitch_max_abs_deg": 60.347283954696536,
+   "torque_peak_nm": {
+    "hip_yaw": 0.8823937540599676,
+    "hip_roll": 0.9150322527701206,
+    "hip_pitch": 1.016271752963454,
+    "knee": 1.016271752963454,
+    "ankle": 1.016271752963454
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.15345530677740865,
+   "angle_deg": 0.0,
+   "ramp_height_m": 0.0
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 8,
+   "steer": false,
+   "success": false,
+   "fall": null,
+   "time_s": null,
+   "slope_time_s": 38.26,
+   "pitch_on_slope_mean_deg": 40.06771420375911,
+   "pitch_max_abs_deg": 61.083729013341525,
+   "torque_peak_nm": {
+    "hip_yaw": 0.8275802937385042,
+    "hip_roll": 0.8170438609060856,
+    "hip_pitch": 1.016271752963454,
+    "knee": 0.965050489821299,
+    "ankle": 0.9109691112572503
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.17206650637494764,
+   "angle_deg": 0.0,
+   "ramp_height_m": 0.0
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 9,
+   "steer": false,
+   "success": false,
+   "fall": null,
+   "time_s": null,
+   "slope_time_s": 38.2,
+   "pitch_on_slope_mean_deg": 38.50871407259533,
+   "pitch_max_abs_deg": 55.09602893486061,
+   "torque_peak_nm": {
+    "hip_yaw": 0.7498766840308863,
+    "hip_roll": 0.8016340601342188,
+    "hip_pitch": 1.016271752963454,
+    "knee": 0.9409111647332294,
+    "ankle": 1.016271752963454
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.17739827955628448,
+   "angle_deg": 0.0,
+   "ramp_height_m": 0.0
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.4,
+   "seed": 10,
+   "steer": false,
+   "success": false,
+   "fall": null,
+   "time_s": null,
+   "slope_time_s": 38.88,
+   "pitch_on_slope_mean_deg": 39.802570151477845,
+   "pitch_max_abs_deg": 57.636842657995615,
+   "torque_peak_nm": {
+    "hip_yaw": 0.7805484591794708,
+    "hip_roll": 1.016271752963454,
+    "hip_pitch": 1.016271752963454,
+    "knee": 1.016271752963454,
+    "ankle": 0.7686388610868315
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.15034940541653827,
+   "angle_deg": 0.0,
+   "ramp_height_m": 0.0
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 0,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 8.219999999999885,
+   "slope_time_s": 4.96,
+   "pitch_on_slope_mean_deg": 0.2996344375022581,
+   "pitch_max_abs_deg": 1.7127632879045391,
+   "torque_peak_nm": {
+    "hip_yaw": 0.20278792201183146,
+    "hip_roll": 0.4336466356279675,
+    "hip_pitch": 0.30184698914521446,
+    "knee": 0.5139841264958349,
+    "ankle": 0.35128061571295033
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.053169966758613324,
+   "angle_deg": 0.0,
+   "ramp_height_m": 0.0
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 1,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 8.299999999999898,
+   "slope_time_s": 5.04,
+   "pitch_on_slope_mean_deg": 0.3047407924174042,
+   "pitch_max_abs_deg": 1.3606468333620028,
+   "torque_peak_nm": {
+    "hip_yaw": 0.2027879220197793,
+    "hip_roll": 0.41132202009640123,
+    "hip_pitch": 0.33034519749206015,
+    "knee": 0.4771834138797191,
+    "ankle": 0.36580625085966056
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.040082074632812624,
+   "angle_deg": 0.0,
+   "ramp_height_m": 0.0
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 2,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 8.339999999999904,
+   "slope_time_s": 5.08,
+   "pitch_on_slope_mean_deg": 0.2827723193495131,
+   "pitch_max_abs_deg": 1.4151131810412987,
+   "torque_peak_nm": {
+    "hip_yaw": 0.2016260727254444,
+    "hip_roll": 0.43513810895700034,
+    "hip_pitch": 0.3281642399962398,
+    "knee": 0.502026730333785,
+    "ankle": 0.3570729633950355
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.031018396907864752,
+   "angle_deg": 0.0,
+   "ramp_height_m": 0.0
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 3,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 8.419999999999916,
+   "slope_time_s": 5.14,
+   "pitch_on_slope_mean_deg": 0.2604438609526003,
+   "pitch_max_abs_deg": 1.5523194277527843,
+   "torque_peak_nm": {
+    "hip_yaw": 0.20823802817341708,
+    "hip_roll": 0.40164845041400177,
+    "hip_pitch": 0.32408187215837203,
+    "knee": 0.5096175000871442,
+    "ankle": 0.3579620534236221
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.04810680458011478,
+   "angle_deg": 0.0,
+   "ramp_height_m": 0.0
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 4,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 8.159999999999876,
+   "slope_time_s": 5.0600000000000005,
+   "pitch_on_slope_mean_deg": 0.19860146106158955,
+   "pitch_max_abs_deg": 1.7275471538291458,
+   "torque_peak_nm": {
+    "hip_yaw": 0.20709918442162492,
+    "hip_roll": 0.4552485032862389,
+    "hip_pitch": 0.32875045113004453,
+    "knee": 0.48181297414038704,
+    "ankle": 0.378206055384671
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.07091216232806047,
+   "angle_deg": 0.0,
+   "ramp_height_m": 0.0
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 5,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 8.419999999999916,
+   "slope_time_s": 4.96,
+   "pitch_on_slope_mean_deg": 0.42904003608863045,
+   "pitch_max_abs_deg": 1.9467686199799048,
+   "torque_peak_nm": {
+    "hip_yaw": 0.20460876020666155,
+    "hip_roll": 0.4667993959359438,
+    "hip_pitch": 0.2947282198485006,
+    "knee": 0.4768460162384169,
+    "ankle": 0.37376304225578716
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.04477841269625904,
+   "angle_deg": 0.0,
+   "ramp_height_m": 0.0
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 6,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 8.219999999999885,
+   "slope_time_s": 4.9,
+   "pitch_on_slope_mean_deg": 0.32534183747899736,
+   "pitch_max_abs_deg": 1.5317304848072617,
+   "torque_peak_nm": {
+    "hip_yaw": 0.20382990863487893,
+    "hip_roll": 0.40596659836789784,
+    "hip_pitch": 0.29213807954945503,
+    "knee": 0.5017456068093182,
+    "ankle": 0.35856826835119726
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.07096545591647321,
+   "angle_deg": 0.0,
+   "ramp_height_m": 0.0
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 7,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 8.179999999999879,
+   "slope_time_s": 5.04,
+   "pitch_on_slope_mean_deg": 0.22854256740880294,
+   "pitch_max_abs_deg": 2.2790853627345635,
+   "torque_peak_nm": {
+    "hip_yaw": 0.1995730594510385,
+    "hip_roll": 0.42719372607704387,
+    "hip_pitch": 0.3067697859728103,
+    "knee": 0.42676339289109344,
+    "ankle": 0.36282261201820126
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.04250379560173954,
+   "angle_deg": 0.0,
+   "ramp_height_m": 0.0
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 8,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 8.139999999999873,
+   "slope_time_s": 4.86,
+   "pitch_on_slope_mean_deg": 0.25321688706432105,
+   "pitch_max_abs_deg": 1.6408897613839484,
+   "torque_peak_nm": {
+    "hip_yaw": 0.20333216510474186,
+    "hip_roll": 0.43736566489232487,
+    "hip_pitch": 0.27906826402100304,
+    "knee": 0.48155921327193835,
+    "ankle": 0.35782368497548883
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.08508618681001265,
+   "angle_deg": 0.0,
+   "ramp_height_m": 0.0
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 9,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 8.3199999999999,
+   "slope_time_s": 5.0200000000000005,
+   "pitch_on_slope_mean_deg": 0.20991111740841015,
+   "pitch_max_abs_deg": 1.568347340327904,
+   "torque_peak_nm": {
+    "hip_yaw": 0.2039143369884196,
+    "hip_roll": 0.43113033330744244,
+    "hip_pitch": 0.28178519343536373,
+    "knee": 0.45270784956727844,
+    "ankle": 0.3746574532385308
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.04899682512941023,
+   "angle_deg": 0.0,
+   "ramp_height_m": 0.0
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.4,
+   "seed": 10,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 5.039999999999915,
+   "slope_time_s": 3.0,
+   "pitch_on_slope_mean_deg": 0.7056909444901842,
+   "pitch_max_abs_deg": 1.9632502550708082,
+   "torque_peak_nm": {
+    "hip_yaw": 0.2906182919186413,
+    "hip_roll": 0.4288764365829977,
+    "hip_pitch": 0.35131735765454747,
+    "knee": 0.5096095621743707,
+    "ankle": 0.6055379924956054
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.059509081493174396,
+   "angle_deg": 0.0,
+   "ramp_height_m": 0.0
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 0,
+   "steer": false,
+   "success": false,
+   "fall": {
+    "t": 10.060000000000173,
+    "u_m": 0.7719207645984442,
+    "xy": [
+     -0.028,
+     -0.302
+    ]
+   },
+   "time_s": null,
+   "slope_time_s": 6.4,
+   "pitch_on_slope_mean_deg": 2.1799783562707806,
+   "pitch_max_abs_deg": 11.469205602063504,
+   "torque_peak_nm": {
+    "hip_yaw": 0.9077205666334104,
+    "hip_roll": 0.6100102558501789,
+    "hip_pitch": 1.016271752963454,
+    "knee": 0.9242417472345049,
+    "ankle": 0.907187355836379
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.2991956770051106,
+   "angle_deg": 3.0,
+   "ramp_height_m": 0.04192622342643297
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 1,
+   "steer": false,
+   "success": false,
+   "fall": {
+    "t": 9.780000000000129,
+    "u_m": 0.7179347784461921,
+    "xy": [
+     -0.082,
+     -0.342
+    ]
+   },
+   "time_s": null,
+   "slope_time_s": 5.92,
+   "pitch_on_slope_mean_deg": 2.071423901692959,
+   "pitch_max_abs_deg": 71.31100914695466,
+   "torque_peak_nm": {
+    "hip_yaw": 0.9270015075725895,
+    "hip_roll": 0.7731206690485782,
+    "hip_pitch": 1.016271752963454,
+    "knee": 0.9066296864664222,
+    "ankle": 0.6999838488284109
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.34669286115776793,
+   "angle_deg": 3.0,
+   "ramp_height_m": 0.04192622342643297
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 2,
+   "steer": false,
+   "success": false,
+   "fall": {
+    "t": 9.220000000000041,
+    "u_m": 0.653118049930321,
+    "xy": [
+     -0.147,
+     -0.283
+    ]
+   },
+   "time_s": null,
+   "slope_time_s": 5.6000000000000005,
+   "pitch_on_slope_mean_deg": 2.78237755260051,
+   "pitch_max_abs_deg": 8.709661720322021,
+   "torque_peak_nm": {
+    "hip_yaw": 0.5796656053255663,
+    "hip_roll": 0.5853042707193208,
+    "hip_pitch": 1.010251123219991,
+    "knee": 0.7398479166878387,
+    "ankle": 0.6233981189339279
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.2730041962367569,
+   "angle_deg": 3.0,
+   "ramp_height_m": 0.04192622342643297
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 3,
+   "steer": false,
+   "success": false,
+   "fall": {
+    "t": 10.500000000000242,
+    "u_m": 0.6318661139378355,
+    "xy": [
+     -0.168,
+     -0.29
+    ]
+   },
+   "time_s": null,
+   "slope_time_s": 7.0,
+   "pitch_on_slope_mean_deg": 3.329259298850248,
+   "pitch_max_abs_deg": 52.31412165227578,
+   "torque_peak_nm": {
+    "hip_yaw": 0.6871469675503642,
+    "hip_roll": 0.7685243422933827,
+    "hip_pitch": 0.9125927071219937,
+    "knee": 1.016271752963454,
+    "ankle": 0.8079306240024382
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.2997970654085919,
+   "angle_deg": 3.0,
+   "ramp_height_m": 0.04192622342643297
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 4,
+   "steer": false,
+   "success": false,
+   "fall": null,
+   "time_s": null,
+   "slope_time_s": 36.56,
+   "pitch_on_slope_mean_deg": 43.7548786503275,
+   "pitch_max_abs_deg": 53.08473669370737,
+   "torque_peak_nm": {
+    "hip_yaw": 0.7931671562362278,
+    "hip_roll": 0.8601310559985083,
+    "hip_pitch": 1.016271752963454,
+    "knee": 0.8884445014611995,
+    "ankle": 0.6145961596465117
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.16802422717149235,
+   "angle_deg": 3.0,
+   "ramp_height_m": 0.04192622342643297
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 5,
+   "steer": false,
+   "success": false,
+   "fall": {
+    "t": 4.179999999999933,
+    "u_m": -0.014904286599366712,
+    "xy": [
+     -0.815,
+     -0.194
+    ]
+   },
+   "time_s": null,
+   "slope_time_s": 0.4,
+   "pitch_on_slope_mean_deg": 6.28466069796041,
+   "pitch_max_abs_deg": 52.016248534846014,
+   "torque_peak_nm": {
+    "hip_yaw": 0.7924568182140288,
+    "hip_roll": 0.8621051406988727,
+    "hip_pitch": 1.016271752963454,
+    "knee": 1.016271752963454,
+    "ankle": 0.8444463766741523
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.1873897637203606,
+   "angle_deg": 3.0,
+   "ramp_height_m": 0.04192622342643297
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 6,
+   "steer": false,
+   "success": false,
+   "fall": {
+    "t": 10.960000000000313,
+    "u_m": -0.019124399352322574,
+    "xy": [
+     -0.819,
+     -1.203
+    ]
+   },
+   "time_s": null,
+   "slope_time_s": 5.98,
+   "pitch_on_slope_mean_deg": 0.032295702653660906,
+   "pitch_max_abs_deg": 38.53516447005045,
+   "torque_peak_nm": {
+    "hip_yaw": 0.5559749148650811,
+    "hip_roll": 0.4143471675886474,
+    "hip_pitch": 0.895126399145251,
+    "knee": 0.8963012770235385,
+    "ankle": 0.604624013906891
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -1.2117952192883925,
+   "angle_deg": 3.0,
+   "ramp_height_m": 0.04192622342643297
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 7,
+   "steer": false,
+   "success": false,
+   "fall": {
+    "t": 10.560000000000251,
+    "u_m": 0.7819289821099383,
+    "xy": [
+     -0.018,
+     -0.283
+    ]
+   },
+   "time_s": null,
+   "slope_time_s": 6.74,
+   "pitch_on_slope_mean_deg": 1.6483400438605584,
+   "pitch_max_abs_deg": 13.196830734034645,
+   "torque_peak_nm": {
+    "hip_yaw": 0.8220395704472584,
+    "hip_roll": 0.5626784870988657,
+    "hip_pitch": 1.016271752963454,
+    "knee": 0.8623042470998963,
+    "ankle": 0.895756999218023
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.26478243143906954,
+   "angle_deg": 3.0,
+   "ramp_height_m": 0.04192622342643297
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 8,
+   "steer": false,
+   "success": false,
+   "fall": {
+    "t": 8.259999999999891,
+    "u_m": 0.3349530670813025,
+    "xy": [
+     -0.465,
+     -0.306
+    ]
+   },
+   "time_s": null,
+   "slope_time_s": 4.66,
+   "pitch_on_slope_mean_deg": 6.4918854271106925,
+   "pitch_max_abs_deg": 58.97447326646318,
+   "torque_peak_nm": {
+    "hip_yaw": 0.9297970047146167,
+    "hip_roll": 0.7135777388887611,
+    "hip_pitch": 0.9818104066322129,
+    "knee": 0.9016615554929774,
+    "ankle": 0.7436581646871394
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.3035917304701201,
+   "angle_deg": 3.0,
+   "ramp_height_m": 0.04192622342643297
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 9,
+   "steer": false,
+   "success": false,
+   "fall": {
+    "t": 8.839999999999982,
+    "u_m": 0.5399048402727241,
+    "xy": [
+     -0.26,
+     -0.309
+    ]
+   },
+   "time_s": null,
+   "slope_time_s": 4.9,
+   "pitch_on_slope_mean_deg": 1.5200997227296065,
+   "pitch_max_abs_deg": 20.454152174582575,
+   "torque_peak_nm": {
+    "hip_yaw": 0.586500558115957,
+    "hip_roll": 0.6893535021310769,
+    "hip_pitch": 0.9657747881219144,
+    "knee": 0.9720291066042039,
+    "ankle": 0.6168984569228699
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.3110803501464853,
+   "angle_deg": 3.0,
+   "ramp_height_m": 0.04192622342643297
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.4,
+   "seed": 10,
+   "steer": false,
+   "success": false,
+   "fall": {
+    "t": 11.160000000000345,
+    "u_m": 0.9573640178951227,
+    "xy": [
+     0.157,
+     -0.271
+    ]
+   },
+   "time_s": null,
+   "slope_time_s": 7.38,
+   "pitch_on_slope_mean_deg": 9.544107861645934,
+   "pitch_max_abs_deg": 70.7361345751199,
+   "torque_peak_nm": {
+    "hip_yaw": 0.9310203354255109,
+    "hip_roll": 0.8180979507609862,
+    "hip_pitch": 1.016271752963454,
+    "knee": 1.0126709348775653,
+    "ankle": 0.8988690550995597
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.2528034928090229,
+   "angle_deg": 3.0,
+   "ramp_height_m": 0.04192622342643297
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 0,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 12.100000000000492,
+   "slope_time_s": 6.76,
+   "pitch_on_slope_mean_deg": -0.8330572930059681,
+   "pitch_max_abs_deg": 2.131174759457555,
+   "torque_peak_nm": {
+    "hip_yaw": 0.20278792203017842,
+    "hip_roll": 0.43463779359148697,
+    "hip_pitch": 0.29337879041626924,
+    "knee": 0.5125884710729831,
+    "ankle": 0.3800424383528867
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.055753712087535684,
+   "angle_deg": 3.0,
+   "ramp_height_m": 0.04192622342643297
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 1,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 12.140000000000498,
+   "slope_time_s": 6.9,
+   "pitch_on_slope_mean_deg": -0.8772051491134064,
+   "pitch_max_abs_deg": 2.587243838384082,
+   "torque_peak_nm": {
+    "hip_yaw": 0.20278792201970297,
+    "hip_roll": 0.41084810304639247,
+    "hip_pitch": 0.32886143980364263,
+    "knee": 0.47703615539255334,
+    "ankle": 0.38429607467179083
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.05109414286405797,
+   "angle_deg": 3.0,
+   "ramp_height_m": 0.04192622342643297
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 2,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 12.160000000000501,
+   "slope_time_s": 7.0200000000000005,
+   "pitch_on_slope_mean_deg": -0.850221547877274,
+   "pitch_max_abs_deg": 2.8829290254179845,
+   "torque_peak_nm": {
+    "hip_yaw": 0.2016260727245803,
+    "hip_roll": 0.4363547875916562,
+    "hip_pitch": 0.2998572125969224,
+    "knee": 0.5017572565823657,
+    "ankle": 0.38015853028546265
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.015407111017887984,
+   "angle_deg": 3.0,
+   "ramp_height_m": 0.04192622342643297
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 3,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 12.02000000000048,
+   "slope_time_s": 6.88,
+   "pitch_on_slope_mean_deg": -0.872799758705861,
+   "pitch_max_abs_deg": 2.6118198273532247,
+   "torque_peak_nm": {
+    "hip_yaw": 0.20823802817333759,
+    "hip_roll": 0.44343961802575815,
+    "hip_pitch": 0.3056184362908031,
+    "knee": 0.505428670612057,
+    "ankle": 0.37538451668720746
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.05565609647080318,
+   "angle_deg": 3.0,
+   "ramp_height_m": 0.04192622342643297
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 4,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 12.080000000000489,
+   "slope_time_s": 6.94,
+   "pitch_on_slope_mean_deg": -0.8609255385824729,
+   "pitch_max_abs_deg": 2.5971436147121034,
+   "torque_peak_nm": {
+    "hip_yaw": 0.20154150998932896,
+    "hip_roll": 0.44024014765806674,
+    "hip_pitch": 0.31980976867190997,
+    "knee": 0.48467105786777986,
+    "ankle": 0.3699927539080639
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.03574039497210109,
+   "angle_deg": 3.0,
+   "ramp_height_m": 0.04192622342643297
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 5,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 12.120000000000495,
+   "slope_time_s": 6.88,
+   "pitch_on_slope_mean_deg": -0.8329449056399297,
+   "pitch_max_abs_deg": 2.53030309397831,
+   "torque_peak_nm": {
+    "hip_yaw": 0.2046087602068197,
+    "hip_roll": 0.47381615166272895,
+    "hip_pitch": 0.3096309494300057,
+    "knee": 0.4759801414091154,
+    "ankle": 0.3868509074537359
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.03206267200729325,
+   "angle_deg": 3.0,
+   "ramp_height_m": 0.04192622342643297
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 6,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 12.28000000000052,
+   "slope_time_s": 7.0200000000000005,
+   "pitch_on_slope_mean_deg": -0.8598451590760182,
+   "pitch_max_abs_deg": 2.0450854433409718,
+   "torque_peak_nm": {
+    "hip_yaw": 0.2038299086261917,
+    "hip_roll": 0.4063566336389479,
+    "hip_pitch": 0.3228879491810179,
+    "knee": 0.5010742461080684,
+    "ankle": 0.3849799993453524
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.03859811761964115,
+   "angle_deg": 3.0,
+   "ramp_height_m": 0.04192622342643297
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 7,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 11.860000000000454,
+   "slope_time_s": 6.82,
+   "pitch_on_slope_mean_deg": -0.8607922092891468,
+   "pitch_max_abs_deg": 2.636463054663061,
+   "torque_peak_nm": {
+    "hip_yaw": 0.19958354332570669,
+    "hip_roll": 0.4284832250842382,
+    "hip_pitch": 0.3357355512323037,
+    "knee": 0.42656626326202235,
+    "ankle": 0.38274619013975575
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.06330872452244353,
+   "angle_deg": 3.0,
+   "ramp_height_m": 0.04192622342643297
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 8,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 12.100000000000492,
+   "slope_time_s": 6.9,
+   "pitch_on_slope_mean_deg": -0.8935952037258281,
+   "pitch_max_abs_deg": 2.760308490553271,
+   "torque_peak_nm": {
+    "hip_yaw": 0.2033321651048249,
+    "hip_roll": 0.4355024438378916,
+    "hip_pitch": 0.29135813867511096,
+    "knee": 0.4778456594156876,
+    "ankle": 0.36811288432871603
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.04457029557813329,
+   "angle_deg": 3.0,
+   "ramp_height_m": 0.04192622342643297
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 9,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 12.040000000000482,
+   "slope_time_s": 6.7,
+   "pitch_on_slope_mean_deg": -0.90922093034265,
+   "pitch_max_abs_deg": 2.1378426289193513,
+   "torque_peak_nm": {
+    "hip_yaw": 0.20391433698832417,
+    "hip_roll": 0.4227767499868369,
+    "hip_pitch": 0.30552297550569024,
+    "knee": 0.45262165672948895,
+    "ankle": 0.35816521530451606
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.056613022198396035,
+   "angle_deg": 3.0,
+   "ramp_height_m": 0.04192622342643297
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.4,
+   "seed": 10,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 7.379999999999865,
+   "slope_time_s": 4.14,
+   "pitch_on_slope_mean_deg": -0.670127030480289,
+   "pitch_max_abs_deg": 2.5761812629738325,
+   "torque_peak_nm": {
+    "hip_yaw": 0.2906182919173563,
+    "hip_roll": 0.44089769189765804,
+    "hip_pitch": 0.3342246679798122,
+    "knee": 0.5120133832739857,
+    "ankle": 0.6062419580939457
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.06587358254544183,
+   "angle_deg": 3.0,
+   "ramp_height_m": 0.04192622342643297
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 0,
+   "steer": false,
+   "success": false,
+   "fall": {
+    "t": 5.019999999999915,
+    "u_m": 0.3847541595829412,
+    "xy": [
+     0.415,
+     -0.041
+    ]
+   },
+   "time_s": null,
+   "slope_time_s": 3.3000000000000003,
+   "pitch_on_slope_mean_deg": 3.385051766546576,
+   "pitch_max_abs_deg": 44.63921520963426,
+   "torque_peak_nm": {
+    "hip_yaw": 0.6283095799811383,
+    "hip_roll": 0.8168308083295153,
+    "hip_pitch": 1.016271752963454,
+    "knee": 0.8207461678443513,
+    "ankle": 0.8398514643641934
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.037600750352587045,
+   "angle_deg": 3.0,
+   "ramp_height_m": 0.04192622342643297
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 1,
+   "steer": false,
+   "success": false,
+   "fall": {
+    "t": 4.839999999999919,
+    "u_m": 0.5333217647680342,
+    "xy": [
+     0.267,
+     -0.243
+    ]
+   },
+   "time_s": null,
+   "slope_time_s": 3.14,
+   "pitch_on_slope_mean_deg": 9.741336399997433,
+   "pitch_max_abs_deg": 75.71198098702749,
+   "torque_peak_nm": {
+    "hip_yaw": 0.675240021371067,
+    "hip_roll": 0.8538590734687159,
+    "hip_pitch": 1.016271752963454,
+    "knee": 0.9014371386803016,
+    "ankle": 0.6205696174686555
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.24821613597046213,
+   "angle_deg": 3.0,
+   "ramp_height_m": 0.04192622342643297
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 2,
+   "steer": false,
+   "success": false,
+   "fall": {
+    "t": 5.339999999999908,
+    "u_m": 0.3245972927267953,
+    "xy": [
+     0.475,
+     -0.215
+    ]
+   },
+   "time_s": null,
+   "slope_time_s": 3.66,
+   "pitch_on_slope_mean_deg": 8.618657427786443,
+   "pitch_max_abs_deg": 67.80254188289581,
+   "torque_peak_nm": {
+    "hip_yaw": 0.7959938039437787,
+    "hip_roll": 0.7508830509312829,
+    "hip_pitch": 0.9782354840392887,
+    "knee": 1.016271752963454,
+    "ankle": 0.8271160873632317
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.2046248900610079,
+   "angle_deg": 3.0,
+   "ramp_height_m": 0.04192622342643297
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 3,
+   "steer": false,
+   "success": false,
+   "fall": {
+    "t": 5.979999999999895,
+    "u_m": 0.2999508807710093,
+    "xy": [
+     0.5,
+     -0.226
+    ]
+   },
+   "time_s": null,
+   "slope_time_s": 4.4,
+   "pitch_on_slope_mean_deg": 8.413760143423103,
+   "pitch_max_abs_deg": 66.80001640171001,
+   "torque_peak_nm": {
+    "hip_yaw": 0.6782523678633587,
+    "hip_roll": 0.6333458297151987,
+    "hip_pitch": 1.016271752963454,
+    "knee": 0.8889584130449832,
+    "ankle": 0.5639528514374903
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.23511411044810132,
+   "angle_deg": 3.0,
+   "ramp_height_m": 0.04192622342643297
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 4,
+   "steer": false,
+   "success": false,
+   "fall": {
+    "t": 6.21999999999989,
+    "u_m": 0.13226966774958257,
+    "xy": [
+     0.668,
+     -0.262
+    ]
+   },
+   "time_s": null,
+   "slope_time_s": 4.7,
+   "pitch_on_slope_mean_deg": 5.076055041379627,
+   "pitch_max_abs_deg": 54.10854931080147,
+   "torque_peak_nm": {
+    "hip_yaw": 0.745856605289844,
+    "hip_roll": 0.7371336179379293,
+    "hip_pitch": 0.9289184982510843,
+    "knee": 0.8706225051695068,
+    "ankle": 0.75607634879762
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.2540888696909539,
+   "angle_deg": 3.0,
+   "ramp_height_m": 0.04192622342643297
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 5,
+   "steer": false,
+   "success": false,
+   "fall": {
+    "t": 4.859999999999919,
+    "u_m": 0.48207517806215244,
+    "xy": [
+     0.318,
+     -0.238
+    ]
+   },
+   "time_s": null,
+   "slope_time_s": 3.06,
+   "pitch_on_slope_mean_deg": 10.15755648484959,
+   "pitch_max_abs_deg": 75.29120211181603,
+   "torque_peak_nm": {
+    "hip_yaw": 0.6750614265976542,
+    "hip_roll": 0.7602360453274135,
+    "hip_pitch": 1.016271752963454,
+    "knee": 0.8867144587480874,
+    "ankle": 0.5669751889325992
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.2312231149101397,
+   "angle_deg": 3.0,
+   "ramp_height_m": 0.04192622342643297
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 6,
+   "steer": false,
+   "success": false,
+   "fall": {
+    "t": 4.899999999999918,
+    "u_m": 0.4384791746203143,
+    "xy": [
+     0.362,
+     -0.248
+    ]
+   },
+   "time_s": null,
+   "slope_time_s": 3.06,
+   "pitch_on_slope_mean_deg": 9.522165863342842,
+   "pitch_max_abs_deg": 62.83246246502859,
+   "torque_peak_nm": {
+    "hip_yaw": 0.954981174800028,
+    "hip_roll": 0.8365633196224567,
+    "hip_pitch": 0.8373076772515515,
+    "knee": 1.016271752963454,
+    "ankle": 0.9578200942314989
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.25688560885912304,
+   "angle_deg": 3.0,
+   "ramp_height_m": 0.04192622342643297
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 7,
+   "steer": false,
+   "success": false,
+   "fall": null,
+   "time_s": null,
+   "slope_time_s": 38.34,
+   "pitch_on_slope_mean_deg": 52.99301237497304,
+   "pitch_max_abs_deg": 60.33232803584512,
+   "torque_peak_nm": {
+    "hip_yaw": 0.5232671105126608,
+    "hip_roll": 0.6776020566116283,
+    "hip_pitch": 0.9833285480964029,
+    "knee": 0.9615697228078217,
+    "ankle": 0.6979119178233256
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.1937421938077556,
+   "angle_deg": 3.0,
+   "ramp_height_m": 0.04192622342643297
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 8,
+   "steer": false,
+   "success": false,
+   "fall": {
+    "t": 4.6799999999999224,
+    "u_m": 0.47845986422194936,
+    "xy": [
+     0.322,
+     -0.295
+    ]
+   },
+   "time_s": null,
+   "slope_time_s": 2.9,
+   "pitch_on_slope_mean_deg": 10.223248866424445,
+   "pitch_max_abs_deg": 82.1924380139281,
+   "torque_peak_nm": {
+    "hip_yaw": 0.8535114185639028,
+    "hip_roll": 0.6628489484182476,
+    "hip_pitch": 1.016271752963454,
+    "knee": 1.016271752963454,
+    "ankle": 0.8940363088952213
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.29287057927751814,
+   "angle_deg": 3.0,
+   "ramp_height_m": 0.04192622342643297
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 9,
+   "steer": false,
+   "success": false,
+   "fall": {
+    "t": 4.919999999999917,
+    "u_m": 0.4555639127918866,
+    "xy": [
+     0.344,
+     -0.224
+    ]
+   },
+   "time_s": null,
+   "slope_time_s": 3.14,
+   "pitch_on_slope_mean_deg": 9.571624792527398,
+   "pitch_max_abs_deg": 74.33574694004626,
+   "torque_peak_nm": {
+    "hip_yaw": 0.7951967384104295,
+    "hip_roll": 0.8623669313118675,
+    "hip_pitch": 1.016271752963454,
+    "knee": 0.8884117926285269,
+    "ankle": 0.5264872880412722
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.2265060008977108,
+   "angle_deg": 3.0,
+   "ramp_height_m": 0.04192622342643297
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.4,
+   "seed": 10,
+   "steer": false,
+   "success": true,
+   "fall": null,
+   "time_s": 4.979999999999916,
+   "slope_time_s": 2.7,
+   "pitch_on_slope_mean_deg": 1.3792912279235574,
+   "pitch_max_abs_deg": 8.14249430909281,
+   "torque_peak_nm": {
+    "hip_yaw": 0.32117125757094417,
+    "hip_roll": 0.46059522163020317,
+    "hip_pitch": 0.7199248469965073,
+    "knee": 0.635087558761984,
+    "ankle": 0.5718858073379314
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.1856858574742822,
+   "angle_deg": 3.0,
+   "ramp_height_m": 0.04192622342643297
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 0,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 6.919999999999875,
+   "slope_time_s": 3.7,
+   "pitch_on_slope_mean_deg": 1.295761772426715,
+   "pitch_max_abs_deg": 2.3783227335098354,
+   "torque_peak_nm": {
+    "hip_yaw": 0.20278792201898205,
+    "hip_roll": 0.4337027254360291,
+    "hip_pitch": 0.3436348071514505,
+    "knee": 0.5140038216917329,
+    "ankle": 0.36637279215635943
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.05495032961857027,
+   "angle_deg": 3.0,
+   "ramp_height_m": 0.04192622342643297
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 1,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 6.939999999999874,
+   "slope_time_s": 3.74,
+   "pitch_on_slope_mean_deg": 1.3154550343035225,
+   "pitch_max_abs_deg": 2.5251734469356197,
+   "torque_peak_nm": {
+    "hip_yaw": 0.20278792201977383,
+    "hip_roll": 0.4108887291323832,
+    "hip_pitch": 0.35301033155733286,
+    "knee": 0.4773881833901248,
+    "ankle": 0.36575899943447354
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.06677440740140365,
+   "angle_deg": 3.0,
+   "ramp_height_m": 0.04192622342643297
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 2,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 6.979999999999873,
+   "slope_time_s": 3.72,
+   "pitch_on_slope_mean_deg": 1.3132124315207472,
+   "pitch_max_abs_deg": 2.3732532420875034,
+   "torque_peak_nm": {
+    "hip_yaw": 0.2016260727261127,
+    "hip_roll": 0.4352000392989679,
+    "hip_pitch": 0.4310299281444675,
+    "knee": 0.5020396642204124,
+    "ankle": 0.35418342809754455
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.035214607244207906,
+   "angle_deg": 3.0,
+   "ramp_height_m": 0.04192622342643297
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 3,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 6.979999999999873,
+   "slope_time_s": 3.7,
+   "pitch_on_slope_mean_deg": 1.3236564928482335,
+   "pitch_max_abs_deg": 3.0381661890774256,
+   "torque_peak_nm": {
+    "hip_yaw": 0.20823802817348513,
+    "hip_roll": 0.378171832781766,
+    "hip_pitch": 0.33038407072648607,
+    "knee": 0.5097119190362834,
+    "ankle": 0.35957220375296084
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.053282024761197165,
+   "angle_deg": 3.0,
+   "ramp_height_m": 0.04192622342643297
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 4,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 6.779999999999878,
+   "slope_time_s": 3.72,
+   "pitch_on_slope_mean_deg": 1.363005883425075,
+   "pitch_max_abs_deg": 2.503156588601768,
+   "torque_peak_nm": {
+    "hip_yaw": 0.207082425370271,
+    "hip_roll": 0.4552573438171439,
+    "hip_pitch": 0.36642944703316416,
+    "knee": 0.48182188982817054,
+    "ankle": 0.3593862137284397
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.04263051649821589,
+   "angle_deg": 3.0,
+   "ramp_height_m": 0.04192622342643297
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 5,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 7.13999999999987,
+   "slope_time_s": 3.68,
+   "pitch_on_slope_mean_deg": 1.3656148554146972,
+   "pitch_max_abs_deg": 2.5215499256669323,
+   "torque_peak_nm": {
+    "hip_yaw": 0.20460876020583293,
+    "hip_roll": 0.46748895788064815,
+    "hip_pitch": 0.42091213820955276,
+    "knee": 0.4769721282318784,
+    "ankle": 0.3738021001573992
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.01487344697743325,
+   "angle_deg": 3.0,
+   "ramp_height_m": 0.04192622342643297
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 6,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 7.059999999999872,
+   "slope_time_s": 3.66,
+   "pitch_on_slope_mean_deg": 1.3683131977986773,
+   "pitch_max_abs_deg": 2.3546682056930677,
+   "torque_peak_nm": {
+    "hip_yaw": 0.20382990863318012,
+    "hip_roll": 0.423113490727431,
+    "hip_pitch": 0.32162979531028135,
+    "knee": 0.5017807617168117,
+    "ankle": 0.356653157566887
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.049289392965913774,
+   "angle_deg": 3.0,
+   "ramp_height_m": 0.04192622342643297
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 7,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 6.799999999999877,
+   "slope_time_s": 3.66,
+   "pitch_on_slope_mean_deg": 1.3960554716931002,
+   "pitch_max_abs_deg": 2.829610458230686,
+   "torque_peak_nm": {
+    "hip_yaw": 0.20162947999905995,
+    "hip_roll": 0.4274890545367628,
+    "hip_pitch": 0.42125288752327916,
+    "knee": 0.42659876892868687,
+    "ankle": 0.35841304980672495
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.04594656923397575,
+   "angle_deg": 3.0,
+   "ramp_height_m": 0.04192622342643297
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 8,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 6.899999999999875,
+   "slope_time_s": 3.62,
+   "pitch_on_slope_mean_deg": 1.3598701558913702,
+   "pitch_max_abs_deg": 2.6120911806466247,
+   "torque_peak_nm": {
+    "hip_yaw": 0.2033321651047791,
+    "hip_roll": 0.43151161115635195,
+    "hip_pitch": 0.3480272863890952,
+    "knee": 0.47825546304169636,
+    "ankle": 0.36242896342148334
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.06890987851698797,
+   "angle_deg": 3.0,
+   "ramp_height_m": 0.04192622342643297
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 9,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 6.959999999999874,
+   "slope_time_s": 3.68,
+   "pitch_on_slope_mean_deg": 1.2961895147795526,
+   "pitch_max_abs_deg": 2.641692121038164,
+   "torque_peak_nm": {
+    "hip_yaw": 0.20391433698837239,
+    "hip_roll": 0.43124298740797723,
+    "hip_pitch": 0.3467943105377148,
+    "knee": 0.4527277914033641,
+    "ankle": 0.3530932856599329
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.06710329176982716,
+   "angle_deg": 3.0,
+   "ramp_height_m": 0.04192622342643297
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.4,
+   "seed": 10,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 4.6799999999999224,
+   "slope_time_s": 2.54,
+   "pitch_on_slope_mean_deg": 1.2464446765735477,
+   "pitch_max_abs_deg": 2.4096427685828776,
+   "torque_peak_nm": {
+    "hip_yaw": 0.2906182919183191,
+    "hip_roll": 0.4276759481021489,
+    "hip_pitch": 0.45066661774724825,
+    "knee": 0.49958533096545943,
+    "ankle": 0.6074637804208736
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.06885015872894223,
+   "angle_deg": 3.0,
+   "ramp_height_m": 0.04192622342643297
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 0,
+   "steer": false,
+   "success": false,
+   "fall": {
+    "t": 9.040000000000013,
+    "u_m": 0.3669323691195042,
+    "xy": [
+     -0.433,
+     -0.346
+    ]
+   },
+   "time_s": null,
+   "slope_time_s": 5.14,
+   "pitch_on_slope_mean_deg": 1.1581875097338836,
+   "pitch_max_abs_deg": 39.10000187624562,
+   "torque_peak_nm": {
+    "hip_yaw": 0.7236573457479097,
+    "hip_roll": 0.6117811807044267,
+    "hip_pitch": 1.016271752963454,
+    "knee": 0.9104474090953941,
+    "ankle": 0.5246478892585722
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.3430075471214052,
+   "angle_deg": 5.0,
+   "ramp_height_m": 0.0699909308207392
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 1,
+   "steer": false,
+   "success": false,
+   "fall": {
+    "t": 9.220000000000041,
+    "u_m": 0.5069449554160357,
+    "xy": [
+     -0.293,
+     -0.383
+    ]
+   },
+   "time_s": null,
+   "slope_time_s": 5.3,
+   "pitch_on_slope_mean_deg": -1.7170000840705235,
+   "pitch_max_abs_deg": 85.28563266512299,
+   "torque_peak_nm": {
+    "hip_yaw": 1.016271752963454,
+    "hip_roll": 0.6284736308873611,
+    "hip_pitch": 1.016271752963454,
+    "knee": 0.851181174206202,
+    "ankle": 0.6981122612033138
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.3883710473973134,
+   "angle_deg": 5.0,
+   "ramp_height_m": 0.0699909308207392
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 2,
+   "steer": false,
+   "success": false,
+   "fall": {
+    "t": 9.460000000000079,
+    "u_m": 0.3268855790357225,
+    "xy": [
+     -0.473,
+     -0.325
+    ]
+   },
+   "time_s": null,
+   "slope_time_s": 5.68,
+   "pitch_on_slope_mean_deg": 0.6973853467806838,
+   "pitch_max_abs_deg": 45.11989683445458,
+   "torque_peak_nm": {
+    "hip_yaw": 0.6491749779063398,
+    "hip_roll": 0.7076625008292795,
+    "hip_pitch": 0.8500875522093602,
+    "knee": 0.9050691284875098,
+    "ankle": 0.6274817267923695
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.31457322614420297,
+   "angle_deg": 5.0,
+   "ramp_height_m": 0.0699909308207392
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 3,
+   "steer": false,
+   "success": true,
+   "fall": null,
+   "time_s": 19.500000000000405,
+   "slope_time_s": 13.98,
+   "pitch_on_slope_mean_deg": -1.3376711743600762,
+   "pitch_max_abs_deg": 4.80930478528276,
+   "torque_peak_nm": {
+    "hip_yaw": 0.2578651927945983,
+    "hip_roll": 0.39025206115614114,
+    "hip_pitch": 0.5221254842082932,
+    "knee": 0.7094809352706136,
+    "ankle": 0.4873825093155266
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.13617498312336596,
+   "angle_deg": 5.0,
+   "ramp_height_m": 0.0699909308207392
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 4,
+   "steer": false,
+   "success": false,
+   "fall": null,
+   "time_s": null,
+   "slope_time_s": 36.5,
+   "pitch_on_slope_mean_deg": 44.960695489748424,
+   "pitch_max_abs_deg": 64.10584056026757,
+   "torque_peak_nm": {
+    "hip_yaw": 0.8078107727370574,
+    "hip_roll": 0.8455563703375842,
+    "hip_pitch": 1.016271752963454,
+    "knee": 0.9119370812309381,
+    "ankle": 0.9450765231664469
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.16845304523444193,
+   "angle_deg": 5.0,
+   "ramp_height_m": 0.0699909308207392
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 5,
+   "steer": false,
+   "success": false,
+   "fall": null,
+   "time_s": null,
+   "slope_time_s": 36.18,
+   "pitch_on_slope_mean_deg": 43.109353505697385,
+   "pitch_max_abs_deg": 59.335893432029415,
+   "torque_peak_nm": {
+    "hip_yaw": 0.8939065391854465,
+    "hip_roll": 0.7665713581658846,
+    "hip_pitch": 1.016271752963454,
+    "knee": 1.016271752963454,
+    "ankle": 0.9085448487292782
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.2152392207959059,
+   "angle_deg": 5.0,
+   "ramp_height_m": 0.0699909308207392
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 6,
+   "steer": false,
+   "success": false,
+   "fall": {
+    "t": 10.880000000000301,
+    "u_m": -0.05662509013532502,
+    "xy": [
+     -0.857,
+     -1.204
+    ]
+   },
+   "time_s": null,
+   "slope_time_s": 5.96,
+   "pitch_on_slope_mean_deg": 0.06945964018845942,
+   "pitch_max_abs_deg": 35.762490155692085,
+   "torque_peak_nm": {
+    "hip_yaw": 0.6848358203523668,
+    "hip_roll": 0.42940674741746393,
+    "hip_pitch": 0.9749035697772275,
+    "knee": 0.9017226940125198,
+    "ankle": 0.630881080727522
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -1.2129095107001076,
+   "angle_deg": 5.0,
+   "ramp_height_m": 0.0699909308207392
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 7,
+   "steer": false,
+   "success": false,
+   "fall": {
+    "t": 8.219999999999885,
+    "u_m": 0.5029214698548032,
+    "xy": [
+     -0.297,
+     -0.348
+    ]
+   },
+   "time_s": null,
+   "slope_time_s": 4.4,
+   "pitch_on_slope_mean_deg": -0.8865786290736318,
+   "pitch_max_abs_deg": 84.60789311008925,
+   "torque_peak_nm": {
+    "hip_yaw": 0.7844795249294949,
+    "hip_roll": 0.5650052800228915,
+    "hip_pitch": 1.016271752963454,
+    "knee": 0.872181241220942,
+    "ankle": 0.8529418999273527
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.32978868801206473,
+   "angle_deg": 5.0,
+   "ramp_height_m": 0.0699909308207392
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 8,
+   "steer": false,
+   "success": false,
+   "fall": {
+    "t": 4.559999999999925,
+    "u_m": 0.02113025121292056,
+    "xy": [
+     -0.779,
+     -0.257
+    ]
+   },
+   "time_s": null,
+   "slope_time_s": 0.98,
+   "pitch_on_slope_mean_deg": 14.829264465900133,
+   "pitch_max_abs_deg": 60.196060817970285,
+   "torque_peak_nm": {
+    "hip_yaw": 0.8488195943660067,
+    "hip_roll": 0.7330998105637125,
+    "hip_pitch": 1.0049018790135016,
+    "knee": 0.9028364783089832,
+    "ankle": 0.6484716196478123
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.2553499605748692,
+   "angle_deg": 5.0,
+   "ramp_height_m": 0.0699909308207392
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 9,
+   "steer": false,
+   "success": false,
+   "fall": {
+    "t": 5.639999999999902,
+    "u_m": 0.005158298269137052,
+    "xy": [
+     -0.795,
+     -0.265
+    ]
+   },
+   "time_s": null,
+   "slope_time_s": 1.58,
+   "pitch_on_slope_mean_deg": -2.9743745045411147,
+   "pitch_max_abs_deg": 44.17674270754911,
+   "torque_peak_nm": {
+    "hip_yaw": 0.5837779291078729,
+    "hip_roll": 0.6601924684271021,
+    "hip_pitch": 0.8401717014980129,
+    "knee": 0.7968750634286849,
+    "ankle": 0.7249050086400791
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.2672573182022062,
+   "angle_deg": 5.0,
+   "ramp_height_m": 0.0699909308207392
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.4,
+   "seed": 10,
+   "steer": false,
+   "success": false,
+   "fall": {
+    "t": 4.559999999999925,
+    "u_m": 0.17389346391968397,
+    "xy": [
+     -0.626,
+     -0.274
+    ]
+   },
+   "time_s": null,
+   "slope_time_s": 2.48,
+   "pitch_on_slope_mean_deg": 7.777267564926507,
+   "pitch_max_abs_deg": 51.6375632037602,
+   "torque_peak_nm": {
+    "hip_yaw": 0.9214956937505714,
+    "hip_roll": 0.8628267588116721,
+    "hip_pitch": 0.9056977800130872,
+    "knee": 0.892500355441791,
+    "ankle": 0.8932320721255267
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.2560318606179558,
+   "angle_deg": 5.0,
+   "ramp_height_m": 0.0699909308207392
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 0,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 16.40000000000102,
+   "slope_time_s": 11.18,
+   "pitch_on_slope_mean_deg": -1.2875308348714372,
+   "pitch_max_abs_deg": 3.3858978830863817,
+   "torque_peak_nm": {
+    "hip_yaw": 0.20278792203017842,
+    "hip_roll": 0.43463779359148697,
+    "hip_pitch": 0.36812064639541114,
+    "knee": 0.5125884710729831,
+    "ankle": 0.3983036747324232
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.07908152762870932,
+   "angle_deg": 5.0,
+   "ramp_height_m": 0.0699909308207392
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 1,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 15.760000000001064,
+   "slope_time_s": 10.6,
+   "pitch_on_slope_mean_deg": -1.278179962963699,
+   "pitch_max_abs_deg": 3.2946273660656584,
+   "torque_peak_nm": {
+    "hip_yaw": 0.20278792201970297,
+    "hip_roll": 0.41084810304639247,
+    "hip_pitch": 0.32886143980364263,
+    "knee": 0.47703615539255334,
+    "ankle": 0.3854534821283872
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.07697194149921253,
+   "angle_deg": 5.0,
+   "ramp_height_m": 0.0699909308207392
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 2,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 17.42000000000082,
+   "slope_time_s": 12.26,
+   "pitch_on_slope_mean_deg": -1.2334189064844938,
+   "pitch_max_abs_deg": 3.9745709069422066,
+   "torque_peak_nm": {
+    "hip_yaw": 0.2016260727245803,
+    "hip_roll": 0.4363547875916562,
+    "hip_pitch": 0.324061970176959,
+    "knee": 0.5017572565823657,
+    "ankle": 0.4358426639615548
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.06629424602813438,
+   "angle_deg": 5.0,
+   "ramp_height_m": 0.0699909308207392
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 3,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 19.900000000000325,
+   "slope_time_s": 14.68,
+   "pitch_on_slope_mean_deg": -1.20497974683742,
+   "pitch_max_abs_deg": 3.752107936095172,
+   "torque_peak_nm": {
+    "hip_yaw": 0.20823802817333759,
+    "hip_roll": 0.44343961802575815,
+    "hip_pitch": 0.3170256337704008,
+    "knee": 0.505428670612057,
+    "ankle": 0.4408115602561809
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.04020867145837506,
+   "angle_deg": 5.0,
+   "ramp_height_m": 0.0699909308207392
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 4,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 14.800000000000914,
+   "slope_time_s": 9.64,
+   "pitch_on_slope_mean_deg": -1.2987694008459096,
+   "pitch_max_abs_deg": 2.823900414630843,
+   "torque_peak_nm": {
+    "hip_yaw": 0.20154150998932896,
+    "hip_roll": 0.44024014765806674,
+    "hip_pitch": 0.332998701881723,
+    "knee": 0.48467105786777986,
+    "ankle": 0.36076972313176675
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.07421501657778523,
+   "angle_deg": 5.0,
+   "ramp_height_m": 0.0699909308207392
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 5,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 15.660000000001048,
+   "slope_time_s": 10.32,
+   "pitch_on_slope_mean_deg": -1.240776946913939,
+   "pitch_max_abs_deg": 3.4422680335399045,
+   "torque_peak_nm": {
+    "hip_yaw": 0.2046087602068197,
+    "hip_roll": 0.47381615166272895,
+    "hip_pitch": 0.31345537237928023,
+    "knee": 0.4759801414091154,
+    "ankle": 0.39075296983266516
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.041284029082350654,
+   "angle_deg": 5.0,
+   "ramp_height_m": 0.0699909308207392
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 6,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 15.140000000000967,
+   "slope_time_s": 9.9,
+   "pitch_on_slope_mean_deg": -1.2675530899930927,
+   "pitch_max_abs_deg": 2.9163082781472087,
+   "torque_peak_nm": {
+    "hip_yaw": 0.2038299086261917,
+    "hip_roll": 0.4063566336389479,
+    "hip_pitch": 0.32761432968904464,
+    "knee": 0.5010742461080684,
+    "ankle": 0.38481623743118565
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.07790332208161035,
+   "angle_deg": 5.0,
+   "ramp_height_m": 0.0699909308207392
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 7,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 14.800000000000914,
+   "slope_time_s": 9.66,
+   "pitch_on_slope_mean_deg": -1.3053341069418645,
+   "pitch_max_abs_deg": 3.192876197993039,
+   "torque_peak_nm": {
+    "hip_yaw": 0.19958354332570669,
+    "hip_roll": 0.4284832250842382,
+    "hip_pitch": 0.3357355512323037,
+    "knee": 0.42656626326202235,
+    "ankle": 0.36072244623249144
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.07479690031857897,
+   "angle_deg": 5.0,
+   "ramp_height_m": 0.0699909308207392
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 8,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 17.800000000000743,
+   "slope_time_s": 12.64,
+   "pitch_on_slope_mean_deg": -1.2260936647594307,
+   "pitch_max_abs_deg": 3.704649658851072,
+   "torque_peak_nm": {
+    "hip_yaw": 0.2033321651048249,
+    "hip_roll": 0.4355024438378916,
+    "hip_pitch": 0.3398981856044748,
+    "knee": 0.4778456594156876,
+    "ankle": 0.4360517422089649
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.07458257724602342,
+   "angle_deg": 5.0,
+   "ramp_height_m": 0.0699909308207392
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.24,
+   "seed": 9,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 16.980000000000906,
+   "slope_time_s": 11.64,
+   "pitch_on_slope_mean_deg": -1.2379303402928081,
+   "pitch_max_abs_deg": 3.821967063961891,
+   "torque_peak_nm": {
+    "hip_yaw": 0.20391433698832417,
+    "hip_roll": 0.4227767499868369,
+    "hip_pitch": 0.326119318715507,
+    "knee": 0.45262165672948895,
+    "ankle": 0.42729226533315146
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.08253458780268935,
+   "angle_deg": 5.0,
+   "ramp_height_m": 0.0699909308207392
+  },
+  {
+   "direction": "up",
+   "cmd_vx": 0.4,
+   "seed": 10,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 8.779999999999973,
+   "slope_time_s": 5.42,
+   "pitch_on_slope_mean_deg": -0.925150740012525,
+   "pitch_max_abs_deg": 2.5826672489611417,
+   "torque_peak_nm": {
+    "hip_yaw": 0.2906182919173563,
+    "hip_roll": 0.46985361591051567,
+    "hip_pitch": 0.35823343561654236,
+    "knee": 0.5029162468414077,
+    "ankle": 0.6062419580939457
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": 0.011484067502471777,
+   "angle_deg": 5.0,
+   "ramp_height_m": 0.0699909308207392
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 0,
+   "steer": false,
+   "success": false,
+   "fall": {
+    "t": 15.760000000001064,
+    "u_m": 0.4962705088527274,
+    "xy": [
+     0.304,
+     -1.201
+    ]
+   },
+   "time_s": null,
+   "slope_time_s": 8.540000000000001,
+   "pitch_on_slope_mean_deg": 1.1548731963328809,
+   "pitch_max_abs_deg": 43.2553097231281,
+   "torque_peak_nm": {
+    "hip_yaw": 0.7546984953628634,
+    "hip_roll": 0.6307593197690041,
+    "hip_pitch": 1.016271752963454,
+    "knee": 0.8943805494222181,
+    "ankle": 0.736605695842041
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -1.1978184097421989,
+   "angle_deg": 5.0,
+   "ramp_height_m": 0.0699909308207392
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 1,
+   "steer": false,
+   "success": true,
+   "fall": null,
+   "time_s": 7.15999999999987,
+   "slope_time_s": 3.56,
+   "pitch_on_slope_mean_deg": 0.9159415221311199,
+   "pitch_max_abs_deg": 6.347219566564384,
+   "torque_peak_nm": {
+    "hip_yaw": 0.8593073334220604,
+    "hip_roll": 0.7776671192699224,
+    "hip_pitch": 0.8070280480059131,
+    "knee": 0.7836063917021528,
+    "ankle": 0.730818857927569
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.2577838117287876,
+   "angle_deg": 5.0,
+   "ramp_height_m": 0.0699909308207392
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 2,
+   "steer": false,
+   "success": true,
+   "fall": null,
+   "time_s": 6.8799999999998755,
+   "slope_time_s": 3.38,
+   "pitch_on_slope_mean_deg": 1.0331334658957567,
+   "pitch_max_abs_deg": 3.2014136197799052,
+   "torque_peak_nm": {
+    "hip_yaw": 0.7593881739782029,
+    "hip_roll": 0.5389688483014512,
+    "hip_pitch": 0.6281993980818353,
+    "knee": 0.5894905376343524,
+    "ankle": 0.43384551932939774
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.13805988573121297,
+   "angle_deg": 5.0,
+   "ramp_height_m": 0.0699909308207392
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 3,
+   "steer": false,
+   "success": false,
+   "fall": {
+    "t": 13.760000000000751,
+    "u_m": 0.16309353719305394,
+    "xy": [
+     0.637,
+     -1.206
+    ]
+   },
+   "time_s": null,
+   "slope_time_s": 5.36,
+   "pitch_on_slope_mean_deg": 2.0916446440738854,
+   "pitch_max_abs_deg": 31.720964013695735,
+   "torque_peak_nm": {
+    "hip_yaw": 0.7373710591494804,
+    "hip_roll": 0.4591679119771341,
+    "hip_pitch": 0.9486148504756091,
+    "knee": 0.8948430851464805,
+    "ankle": 0.4514771802876283
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -1.2152499963042143,
+   "angle_deg": 5.0,
+   "ramp_height_m": 0.0699909308207392
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 4,
+   "steer": false,
+   "success": true,
+   "fall": null,
+   "time_s": 6.999999999999873,
+   "slope_time_s": 3.6,
+   "pitch_on_slope_mean_deg": 1.1760081377217533,
+   "pitch_max_abs_deg": 3.2031599664807637,
+   "torque_peak_nm": {
+    "hip_yaw": 0.4617360765627325,
+    "hip_roll": 0.5015378438528073,
+    "hip_pitch": 0.5460604494866538,
+    "knee": 0.48638715969124224,
+    "ankle": 0.43239667385917835
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.2809322335710589,
+   "angle_deg": 5.0,
+   "ramp_height_m": 0.0699909308207392
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 5,
+   "steer": false,
+   "success": true,
+   "fall": null,
+   "time_s": 7.099999999999871,
+   "slope_time_s": 3.36,
+   "pitch_on_slope_mean_deg": 0.5873333946450122,
+   "pitch_max_abs_deg": 7.934230914576831,
+   "torque_peak_nm": {
+    "hip_yaw": 0.7381924054570104,
+    "hip_roll": 0.7559085587093151,
+    "hip_pitch": 0.956730490097513,
+    "knee": 0.8687597621358902,
+    "ankle": 0.7199058646133735
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.24240829543817874,
+   "angle_deg": 5.0,
+   "ramp_height_m": 0.0699909308207392
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 6,
+   "steer": false,
+   "success": true,
+   "fall": null,
+   "time_s": 7.419999999999864,
+   "slope_time_s": 3.66,
+   "pitch_on_slope_mean_deg": 1.1277145535825175,
+   "pitch_max_abs_deg": 5.9822296179316234,
+   "torque_peak_nm": {
+    "hip_yaw": 0.8338449629872304,
+    "hip_roll": 0.5284935788998542,
+    "hip_pitch": 0.8700762006255848,
+    "knee": 0.8008104020067683,
+    "ankle": 0.7008948069925568
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.2996199284519359,
+   "angle_deg": 5.0,
+   "ramp_height_m": 0.0699909308207392
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 7,
+   "steer": false,
+   "success": true,
+   "fall": null,
+   "time_s": 7.079999999999871,
+   "slope_time_s": 3.68,
+   "pitch_on_slope_mean_deg": 0.8512124477513262,
+   "pitch_max_abs_deg": 7.169809085664833,
+   "torque_peak_nm": {
+    "hip_yaw": 0.7895024607159153,
+    "hip_roll": 0.6433335875929862,
+    "hip_pitch": 0.7665549898056825,
+    "knee": 0.8729793711661308,
+    "ankle": 0.7416737629614698
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.24571816777606587,
+   "angle_deg": 5.0,
+   "ramp_height_m": 0.0699909308207392
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 8,
+   "steer": false,
+   "success": true,
+   "fall": null,
+   "time_s": 7.11999999999987,
+   "slope_time_s": 3.72,
+   "pitch_on_slope_mean_deg": 0.94882433541435,
+   "pitch_max_abs_deg": 8.131744252600424,
+   "torque_peak_nm": {
+    "hip_yaw": 0.6871105784038908,
+    "hip_roll": 0.7027862068072354,
+    "hip_pitch": 1.0074340080871242,
+    "knee": 0.88956214106261,
+    "ankle": 0.7806572408633332
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.13202727083173446,
+   "angle_deg": 5.0,
+   "ramp_height_m": 0.0699909308207392
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 9,
+   "steer": false,
+   "success": false,
+   "fall": {
+    "t": 5.499999999999905,
+    "u_m": -0.009343475868599202,
+    "xy": [
+     0.809,
+     -0.157
+    ]
+   },
+   "time_s": null,
+   "slope_time_s": 3.7,
+   "pitch_on_slope_mean_deg": -1.8171039296663554,
+   "pitch_max_abs_deg": 56.313825822047704,
+   "torque_peak_nm": {
+    "hip_yaw": 0.4579778922034392,
+    "hip_roll": 0.9523749777401632,
+    "hip_pitch": 1.016271752963454,
+    "knee": 0.964580337754805,
+    "ankle": 0.7393799836433214
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.1599119171182984,
+   "angle_deg": 5.0,
+   "ramp_height_m": 0.0699909308207392
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.4,
+   "seed": 10,
+   "steer": false,
+   "success": true,
+   "fall": null,
+   "time_s": 4.519999999999926,
+   "slope_time_s": 2.32,
+   "pitch_on_slope_mean_deg": 1.3994084848980883,
+   "pitch_max_abs_deg": 3.0795977714503833,
+   "torque_peak_nm": {
+    "hip_yaw": 0.29166731422847775,
+    "hip_roll": 0.46059522163005934,
+    "hip_pitch": 0.5630518214046416,
+    "knee": 0.5102664915543323,
+    "ankle": 0.5718858073379418
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.1362023547078389,
+   "angle_deg": 5.0,
+   "ramp_height_m": 0.0699909308207392
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 0,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 6.619999999999881,
+   "slope_time_s": 3.3000000000000003,
+   "pitch_on_slope_mean_deg": 1.5677557707486691,
+   "pitch_max_abs_deg": 3.489539020847939,
+   "torque_peak_nm": {
+    "hip_yaw": 0.20278792201945375,
+    "hip_roll": 0.4337027254360041,
+    "hip_pitch": 0.42810681235442694,
+    "knee": 0.514003821691579,
+    "ankle": 0.3931564674559814
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.01715665084330158,
+   "angle_deg": 5.0,
+   "ramp_height_m": 0.0699909308207392
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 1,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 6.499999999999884,
+   "slope_time_s": 3.22,
+   "pitch_on_slope_mean_deg": 1.556338670449648,
+   "pitch_max_abs_deg": 3.6747362344983814,
+   "torque_peak_nm": {
+    "hip_yaw": 0.2186098042811039,
+    "hip_roll": 0.4108887291324392,
+    "hip_pitch": 0.3967952721911599,
+    "knee": 0.4773881833901551,
+    "ankle": 0.36970271868220994
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.03468758482301775,
+   "angle_deg": 5.0,
+   "ramp_height_m": 0.0699909308207392
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 2,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 6.479999999999884,
+   "slope_time_s": 3.24,
+   "pitch_on_slope_mean_deg": 1.567149765384954,
+   "pitch_max_abs_deg": 3.6733532978475223,
+   "torque_peak_nm": {
+    "hip_yaw": 0.2031451852127756,
+    "hip_roll": 0.43520003929874146,
+    "hip_pitch": 0.5491583018386949,
+    "knee": 0.50203966421998,
+    "ankle": 0.3620108518054872
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.032751980976923854,
+   "angle_deg": 5.0,
+   "ramp_height_m": 0.0699909308207392
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 3,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 6.479999999999884,
+   "slope_time_s": 3.18,
+   "pitch_on_slope_mean_deg": 1.585868921268181,
+   "pitch_max_abs_deg": 3.8210223037502806,
+   "torque_peak_nm": {
+    "hip_yaw": 0.20944568896594154,
+    "hip_roll": 0.39998019553478675,
+    "hip_pitch": 0.5119280747920828,
+    "knee": 0.509711919036268,
+    "ankle": 0.3642370558819632
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.05395839143536173,
+   "angle_deg": 5.0,
+   "ramp_height_m": 0.0699909308207392
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 4,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 6.4599999999998845,
+   "slope_time_s": 3.2800000000000002,
+   "pitch_on_slope_mean_deg": 1.5822620451844847,
+   "pitch_max_abs_deg": 3.4824133925292844,
+   "torque_peak_nm": {
+    "hip_yaw": 0.20916333513597493,
+    "hip_roll": 0.4552573438172765,
+    "hip_pitch": 0.47560953269144685,
+    "knee": 0.48182188982757934,
+    "ankle": 0.38784456138559636
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.033613337625984535,
+   "angle_deg": 5.0,
+   "ramp_height_m": 0.0699909308207392
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 5,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 6.699999999999879,
+   "slope_time_s": 3.2,
+   "pitch_on_slope_mean_deg": 1.5678751488188933,
+   "pitch_max_abs_deg": 3.817666596017718,
+   "torque_peak_nm": {
+    "hip_yaw": 0.21166862630379374,
+    "hip_roll": 0.4674889578803898,
+    "hip_pitch": 0.5659084150761798,
+    "knee": 0.4769721282310063,
+    "ankle": 0.3738021001577021
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.05059566157541876,
+   "angle_deg": 5.0,
+   "ramp_height_m": 0.0699909308207392
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 6,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 6.5999999999998815,
+   "slope_time_s": 3.18,
+   "pitch_on_slope_mean_deg": 1.5455948603717231,
+   "pitch_max_abs_deg": 3.4969235093652835,
+   "torque_peak_nm": {
+    "hip_yaw": 0.20382990863322817,
+    "hip_roll": 0.4305064785536541,
+    "hip_pitch": 0.44256971878215134,
+    "knee": 0.5017807617180332,
+    "ankle": 0.3745189063880594
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.028770279465123498,
+   "angle_deg": 5.0,
+   "ramp_height_m": 0.0699909308207392
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 7,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 6.379999999999886,
+   "slope_time_s": 3.2,
+   "pitch_on_slope_mean_deg": 1.5703194155150644,
+   "pitch_max_abs_deg": 3.8624359754321063,
+   "torque_peak_nm": {
+    "hip_yaw": 0.27237724809241004,
+    "hip_roll": 0.45434386280277406,
+    "hip_pitch": 0.4906904550647784,
+    "knee": 0.4265986958312472,
+    "ankle": 0.36459506814285386
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.0380899521483166,
+   "angle_deg": 5.0,
+   "ramp_height_m": 0.0699909308207392
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 8,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 6.499999999999884,
+   "slope_time_s": 3.24,
+   "pitch_on_slope_mean_deg": 1.674276107695807,
+   "pitch_max_abs_deg": 3.670679538241837,
+   "torque_peak_nm": {
+    "hip_yaw": 0.20333216510476398,
+    "hip_roll": 0.4315116111563497,
+    "hip_pitch": 0.42202029740209235,
+    "knee": 0.47825546304170974,
+    "ankle": 0.3697084918602464
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.04159633510542403,
+   "angle_deg": 5.0,
+   "ramp_height_m": 0.0699909308207392
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.24,
+   "seed": 9,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 6.639999999999881,
+   "slope_time_s": 3.3000000000000003,
+   "pitch_on_slope_mean_deg": 1.607824223037274,
+   "pitch_max_abs_deg": 3.4683415199084626,
+   "torque_peak_nm": {
+    "hip_yaw": 0.21760304760280752,
+    "hip_roll": 0.431242987407975,
+    "hip_pitch": 0.4076595637527709,
+    "knee": 0.45272779140335795,
+    "ankle": 0.3939013020581092
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.0009108471920014573,
+   "angle_deg": 5.0,
+   "ramp_height_m": 0.0699909308207392
+  },
+  {
+   "direction": "down",
+   "cmd_vx": 0.4,
+   "seed": 10,
+   "steer": true,
+   "success": true,
+   "fall": null,
+   "time_s": 4.419999999999928,
+   "slope_time_s": 2.32,
+   "pitch_on_slope_mean_deg": 1.5579852326177863,
+   "pitch_max_abs_deg": 3.07905343806404,
+   "torque_peak_nm": {
+    "hip_yaw": 0.30071668603429813,
+    "hip_roll": 0.4276760070131193,
+    "hip_pitch": 0.5665721263557559,
+    "knee": 0.5009297230742086,
+    "ankle": 0.6074638159584017
+   },
+   "current_limited_pct": {
+    "hip_yaw": 0.0,
+    "hip_roll": 0.0,
+    "hip_pitch": 0.0,
+    "knee": 0.0,
+    "ankle": 0.0
+   },
+   "lateral_drift_m": -0.06951374810835642,
+   "angle_deg": 5.0,
+   "ramp_height_m": 0.0699909308207392
+  }
+ ],
+ "kick": {
+  "grid": [
+   {
+    "offset": [
+     -0.03,
+     -0.03
+    ],
+    "seed": 0,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.1560068800682126,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.5431801126202647,
+    "dir_err_deg": -18.817167285402817,
+    "motion_end_s": 1.8399999999999719,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.02416984056499999
+   },
+   {
+    "offset": [
+     -0.03,
+     -0.03
+    ],
+    "seed": 1,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.2029938914477805,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.6782774114475663,
+    "dir_err_deg": -16.195843459030154,
+    "motion_end_s": 1.1999999999999855,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.01910988773130251
+   },
+   {
+    "offset": [
+     -0.03,
+     -0.03
+    ],
+    "seed": 2,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.1596618652066284,
+    "t_peak_s": 0.10000000000000009,
+    "ball_travel_m": 2.4902861177611446,
+    "dir_err_deg": -16.25295318696552,
+    "motion_end_s": 1.8199999999999723,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.05356302866313295
+   },
+   {
+    "offset": [
+     -0.03,
+     -0.03
+    ],
+    "seed": 3,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.1940987316811777,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.6798831316219007,
+    "dir_err_deg": -17.399181474209218,
+    "motion_end_s": 1.6399999999999761,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.06637730953453636
+   },
+   {
+    "offset": [
+     -0.03,
+     -0.015
+    ],
+    "seed": 0,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.3441923593044334,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.520713874863895,
+    "dir_err_deg": -4.591397773792574,
+    "motion_end_s": 1.219999999999985,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.02182249828588756
+   },
+   {
+    "offset": [
+     -0.03,
+     -0.015
+    ],
+    "seed": 1,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.3781630034836605,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.542761760260712,
+    "dir_err_deg": -5.998582931719249,
+    "motion_end_s": 1.1399999999999868,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.01706764006392647
+   },
+   {
+    "offset": [
+     -0.03,
+     -0.015
+    ],
+    "seed": 2,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.3680113263257485,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.5225412853742046,
+    "dir_err_deg": -4.668565876706118,
+    "motion_end_s": 1.6199999999999766,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.05093457385974848
+   },
+   {
+    "offset": [
+     -0.03,
+     -0.015
+    ],
+    "seed": 3,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.3487779113980718,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.535873416768817,
+    "dir_err_deg": -5.325568722529417,
+    "motion_end_s": 1.8199999999999723,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.0640925631993226
+   },
+   {
+    "offset": [
+     -0.03,
+     0.0
+    ],
+    "seed": 0,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.3746629776260142,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.5207784899128645,
+    "dir_err_deg": -4.113505810625782,
+    "motion_end_s": 1.079999999999988,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.02311608438289825
+   },
+   {
+    "offset": [
+     -0.03,
+     0.0
+    ],
+    "seed": 1,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.4068648237165422,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.5354678381601823,
+    "dir_err_deg": -5.1944194985512855,
+    "motion_end_s": 1.219999999999985,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.020641507487037747
+   },
+   {
+    "offset": [
+     -0.03,
+     0.0
+    ],
+    "seed": 2,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.3903297995411814,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.517207183306897,
+    "dir_err_deg": -3.7737479905107443,
+    "motion_end_s": 1.7999999999999727,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.05210875613052485
+   },
+   {
+    "offset": [
+     -0.03,
+     0.0
+    ],
+    "seed": 3,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.4107415564606618,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.5307588339752938,
+    "dir_err_deg": -5.076692974418526,
+    "motion_end_s": 1.9599999999999693,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.06401651657242519
+   },
+   {
+    "offset": [
+     -0.03,
+     0.015
+    ],
+    "seed": 0,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.3617519467875863,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.476761243775358,
+    "dir_err_deg": 2.922776558432423,
+    "motion_end_s": 1.3999999999999813,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.020566522862515924
+   },
+   {
+    "offset": [
+     -0.03,
+     0.015
+    ],
+    "seed": 1,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.3945546284741819,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.47706158574941,
+    "dir_err_deg": 3.3178534892185403,
+    "motion_end_s": 1.4399999999999804,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.01894396647117258
+   },
+   {
+    "offset": [
+     -0.03,
+     0.015
+    ],
+    "seed": 2,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.376631042793781,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.4695314014455674,
+    "dir_err_deg": 3.8354620744332566,
+    "motion_end_s": 2.019999999999968,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.04818001739624739
+   },
+   {
+    "offset": [
+     -0.03,
+     0.015
+    ],
+    "seed": 3,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.371756342601453,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.4689179281256104,
+    "dir_err_deg": 2.3658923490008483,
+    "motion_end_s": 1.5199999999999787,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.0635955145817989
+   },
+   {
+    "offset": [
+     -0.03,
+     0.03
+    ],
+    "seed": 0,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.056734410368219,
+    "t_peak_s": 0.10000000000000009,
+    "ball_travel_m": 2.2429704750875405,
+    "dir_err_deg": 22.83903259351326,
+    "motion_end_s": 1.4199999999999808,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.015962034936416236
+   },
+   {
+    "offset": [
+     -0.03,
+     0.03
+    ],
+    "seed": 1,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.0521607015031627,
+    "t_peak_s": 0.10000000000000009,
+    "ball_travel_m": 2.235046014411793,
+    "dir_err_deg": 22.37065007668544,
+    "motion_end_s": 1.5799999999999774,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.01768275690976151
+   },
+   {
+    "offset": [
+     -0.03,
+     0.03
+    ],
+    "seed": 2,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.0955875101932833,
+    "t_peak_s": 0.10000000000000009,
+    "ball_travel_m": 2.268883814071945,
+    "dir_err_deg": 24.88007390566408,
+    "motion_end_s": 1.7999999999999727,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.049684648994043124
+   },
+   {
+    "offset": [
+     -0.03,
+     0.03
+    ],
+    "seed": 3,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.0769919387197926,
+    "t_peak_s": 0.10000000000000009,
+    "ball_travel_m": 2.2885993457116993,
+    "dir_err_deg": 22.006097577793685,
+    "motion_end_s": 1.7599999999999736,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.06314497518647089
+   },
+   {
+    "offset": [
+     -0.015,
+     -0.03
+    ],
+    "seed": 0,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.265506055548411,
+    "t_peak_s": 0.14000000000000012,
+    "ball_travel_m": 2.6646814585742766,
+    "dir_err_deg": -16.548664774476038,
+    "motion_end_s": 1.0599999999999885,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.024043398494459745
+   },
+   {
+    "offset": [
+     -0.015,
+     -0.03
+    ],
+    "seed": 1,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.2844720408110615,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.6664865013093775,
+    "dir_err_deg": -16.535303514843644,
+    "motion_end_s": 1.5199999999999787,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.020343770683819318
+   },
+   {
+    "offset": [
+     -0.015,
+     -0.03
+    ],
+    "seed": 2,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.297564388438984,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.6393771719167596,
+    "dir_err_deg": -15.139082039675504,
+    "motion_end_s": 1.9199999999999702,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.0541172872307244
+   },
+   {
+    "offset": [
+     -0.015,
+     -0.03
+    ],
+    "seed": 3,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.2743068139069251,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.699955668816134,
+    "dir_err_deg": -18.044563092661562,
+    "motion_end_s": 1.979999999999969,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.06842662528288118
+   },
+   {
+    "offset": [
+     -0.015,
+     -0.015
+    ],
+    "seed": 0,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.415216637571275,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.5371968789544668,
+    "dir_err_deg": -10.087322776340581,
+    "motion_end_s": 1.8399999999999719,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.02411001065253554
+   },
+   {
+    "offset": [
+     -0.015,
+     -0.015
+    ],
+    "seed": 1,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.422425336796634,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.568382800834031,
+    "dir_err_deg": -11.452351802195762,
+    "motion_end_s": 1.0599999999999885,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.02145182933661116
+   },
+   {
+    "offset": [
+     -0.015,
+     -0.015
+    ],
+    "seed": 2,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.4266404225288514,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.523459169452032,
+    "dir_err_deg": -9.181583377645467,
+    "motion_end_s": 1.8199999999999723,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.054862860620598586
+   },
+   {
+    "offset": [
+     -0.015,
+     -0.015
+    ],
+    "seed": 3,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.3720448254006377,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.555396787729351,
+    "dir_err_deg": -10.046331456042896,
+    "motion_end_s": 1.599999999999977,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.06711660461326646
+   },
+   {
+    "offset": [
+     -0.015,
+     0.0
+    ],
+    "seed": 0,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.3650528287584502,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.529120684126337,
+    "dir_err_deg": -8.299033200074854,
+    "motion_end_s": 1.8199999999999723,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.02749026399915333
+   },
+   {
+    "offset": [
+     -0.015,
+     0.0
+    ],
+    "seed": 1,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.3647065763211756,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.5566686962240874,
+    "dir_err_deg": -9.553499870354214,
+    "motion_end_s": 1.0999999999999877,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.023939100498123367
+   },
+   {
+    "offset": [
+     -0.015,
+     0.0
+    ],
+    "seed": 2,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.3887538090112743,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.5242802650911362,
+    "dir_err_deg": -8.256202034855074,
+    "motion_end_s": 1.8199999999999723,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.05756646771475443
+   },
+   {
+    "offset": [
+     -0.015,
+     0.0
+    ],
+    "seed": 3,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.406279698843447,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.5532618748759797,
+    "dir_err_deg": -9.549980348157515,
+    "motion_end_s": 1.6799999999999753,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.06940621730165897
+   },
+   {
+    "offset": [
+     -0.015,
+     0.015
+    ],
+    "seed": 0,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.413878447227279,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.493411844742943,
+    "dir_err_deg": 9.158443679626417,
+    "motion_end_s": 1.879999999999971,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.0239383120485403
+   },
+   {
+    "offset": [
+     -0.015,
+     0.015
+    ],
+    "seed": 1,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.435507057900239,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.502601022267961,
+    "dir_err_deg": 10.16968984458955,
+    "motion_end_s": 1.3399999999999825,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.02069155248023269
+   },
+   {
+    "offset": [
+     -0.015,
+     0.015
+    ],
+    "seed": 2,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.4636424283628766,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.5082701135623466,
+    "dir_err_deg": 11.15364248342262,
+    "motion_end_s": 1.979999999999969,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.054611003145433934
+   },
+   {
+    "offset": [
+     -0.015,
+     0.015
+    ],
+    "seed": 3,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.4229163890451986,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.483569985048159,
+    "dir_err_deg": 7.667053070147308,
+    "motion_end_s": 1.599999999999977,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.06751733568131602
+   },
+   {
+    "offset": [
+     -0.015,
+     0.03
+    ],
+    "seed": 0,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.1569152002938248,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.3821988582324978,
+    "dir_err_deg": 28.241750663099307,
+    "motion_end_s": 1.1599999999999864,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.02179169741197573
+   },
+   {
+    "offset": [
+     -0.015,
+     0.03
+    ],
+    "seed": 1,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.1020690260525432,
+    "t_peak_s": 0.10000000000000009,
+    "ball_travel_m": 2.400791711287032,
+    "dir_err_deg": 24.033940645717735,
+    "motion_end_s": 1.1599999999999864,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.02029600631383166
+   },
+   {
+    "offset": [
+     -0.015,
+     0.03
+    ],
+    "seed": 2,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.2134717631279435,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.4573819402467962,
+    "dir_err_deg": 30.620321624341557,
+    "motion_end_s": 1.7999999999999727,
+    "fell": false,
+    "success": false,
+    "hip_yaw_min_margin_rad": 0.05322789686798762
+   },
+   {
+    "offset": [
+     -0.015,
+     0.03
+    ],
+    "seed": 3,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.2124482428585592,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.600719518735414,
+    "dir_err_deg": 26.871804420246196,
+    "motion_end_s": 1.6199999999999766,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.06496724450929914
+   },
+   {
+    "offset": [
+     0.0,
+     -0.03
+    ],
+    "seed": 0,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.216885399806706,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.5484561063200726,
+    "dir_err_deg": -12.35946514433186,
+    "motion_end_s": 1.2799999999999838,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.022668883196726997
+   },
+   {
+    "offset": [
+     0.0,
+     -0.03
+    ],
+    "seed": 1,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.2418383454133068,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.552728346789218,
+    "dir_err_deg": -12.53982134491547,
+    "motion_end_s": 1.0599999999999885,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.01935268136439572
+   },
+   {
+    "offset": [
+     0.0,
+     -0.03
+    ],
+    "seed": 2,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.2164206609331065,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.543052511493192,
+    "dir_err_deg": -10.983998645719549,
+    "motion_end_s": 1.4999999999999791,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.05359345693277556
+   },
+   {
+    "offset": [
+     0.0,
+     -0.03
+    ],
+    "seed": 3,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.1967347050301032,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.5792255821066683,
+    "dir_err_deg": -13.106620732049114,
+    "motion_end_s": 1.6199999999999766,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.0661709119478105
+   },
+   {
+    "offset": [
+     0.0,
+     -0.015
+    ],
+    "seed": 0,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.3200510423813399,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.5120722601910583,
+    "dir_err_deg": -10.693701047415548,
+    "motion_end_s": 1.2799999999999838,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.027468557232132207
+   },
+   {
+    "offset": [
+     0.0,
+     -0.015
+    ],
+    "seed": 1,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.3136771901680049,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.532681872279216,
+    "dir_err_deg": -11.434424882877702,
+    "motion_end_s": 1.1399999999999868,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.025246611106716887
+   },
+   {
+    "offset": [
+     0.0,
+     -0.015
+    ],
+    "seed": 2,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.3254777889910088,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.512457405132938,
+    "dir_err_deg": -9.694436769964533,
+    "motion_end_s": 1.4999999999999791,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.05851481001797176
+   },
+   {
+    "offset": [
+     0.0,
+     -0.015
+    ],
+    "seed": 3,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.3088213454817441,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.530945807577035,
+    "dir_err_deg": -10.578292990176049,
+    "motion_end_s": 1.6599999999999757,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.06878149569542741
+   },
+   {
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "seed": 0,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.3720888606801944,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.4923274340720623,
+    "dir_err_deg": -9.520542134915765,
+    "motion_end_s": 1.879999999999971,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.031077147065148747
+   },
+   {
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "seed": 1,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.3393486578517646,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.5021235282857073,
+    "dir_err_deg": -9.543923000613482,
+    "motion_end_s": 1.2399999999999847,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.029682311663814687
+   },
+   {
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "seed": 2,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.355354814950691,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.505324122279489,
+    "dir_err_deg": -7.726229469541197,
+    "motion_end_s": 1.8399999999999719,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.06148292524859672
+   },
+   {
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "seed": 3,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.3567699188791864,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.51625519960912,
+    "dir_err_deg": -10.213875232174876,
+    "motion_end_s": 1.8599999999999715,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.07266354603569142
+   },
+   {
+    "offset": [
+     0.0,
+     0.015
+    ],
+    "seed": 0,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.385523017528252,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.488572840517115,
+    "dir_err_deg": 10.461859817581054,
+    "motion_end_s": 1.4199999999999808,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.02610216082200867
+   },
+   {
+    "offset": [
+     0.0,
+     0.015
+    ],
+    "seed": 1,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.4011461504807472,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.4966880414156685,
+    "dir_err_deg": 12.13723355357126,
+    "motion_end_s": 1.179999999999986,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.024882475191808195
+   },
+   {
+    "offset": [
+     0.0,
+     0.015
+    ],
+    "seed": 2,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.4354368079952262,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.4917407741595214,
+    "dir_err_deg": 12.172179950155025,
+    "motion_end_s": 1.7199999999999744,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.05746442089352599
+   },
+   {
+    "offset": [
+     0.0,
+     0.015
+    ],
+    "seed": 3,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.4420230683621837,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.476168225259885,
+    "dir_err_deg": 10.749439722267978,
+    "motion_end_s": 1.7999999999999727,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.06904594145750764
+   },
+   {
+    "offset": [
+     0.0,
+     0.03
+    ],
+    "seed": 0,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.1440801864259855,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.6477960358486285,
+    "dir_err_deg": 27.588142255508306,
+    "motion_end_s": 1.6199999999999766,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.02182502826820154
+   },
+   {
+    "offset": [
+     0.0,
+     0.03
+    ],
+    "seed": 1,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.148435692925346,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.6063881345987707,
+    "dir_err_deg": 28.047793826734985,
+    "motion_end_s": 1.0199999999999894,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.020091295557516764
+   },
+   {
+    "offset": [
+     0.0,
+     0.03
+    ],
+    "seed": 2,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.1566715189035142,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.633283699783231,
+    "dir_err_deg": 27.78374919633025,
+    "motion_end_s": 1.8999999999999706,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.05400910620813876
+   },
+   {
+    "offset": [
+     0.0,
+     0.03
+    ],
+    "seed": 3,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.1912768967049943,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.6830333359681857,
+    "dir_err_deg": 27.934340251161533,
+    "motion_end_s": 1.8599999999999715,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.06538188672707529
+   },
+   {
+    "offset": [
+     0.015,
+     -0.03
+    ],
+    "seed": 0,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 0.924602705152105,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.5044025031942994,
+    "dir_err_deg": -9.541426321016214,
+    "motion_end_s": 1.7999999999999727,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.02321685162714704
+   },
+   {
+    "offset": [
+     0.015,
+     -0.03
+    ],
+    "seed": 1,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 0.9252409061653281,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.5051865486710994,
+    "dir_err_deg": -9.638209727864622,
+    "motion_end_s": 1.2799999999999838,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.02165867001543942
+   },
+   {
+    "offset": [
+     0.015,
+     -0.03
+    ],
+    "seed": 2,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 0.8785283506079545,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.427050291043895,
+    "dir_err_deg": -8.354264536783637,
+    "motion_end_s": 1.4399999999999804,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.05596919999813221
+   },
+   {
+    "offset": [
+     0.015,
+     -0.03
+    ],
+    "seed": 3,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 0.7367420817681697,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.0882771622282132,
+    "dir_err_deg": -10.341383031437307,
+    "motion_end_s": 1.7999999999999727,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.06679337977887034
+   },
+   {
+    "offset": [
+     0.015,
+     -0.015
+    ],
+    "seed": 0,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.0577067679693974,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.5186132243624213,
+    "dir_err_deg": -9.144428677762358,
+    "motion_end_s": 2.019999999999968,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.026696953339735985
+   },
+   {
+    "offset": [
+     0.015,
+     -0.015
+    ],
+    "seed": 1,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.0688935310715908,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.5290766075146043,
+    "dir_err_deg": -9.852586938401286,
+    "motion_end_s": 1.039999999999989,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.02529344058917765
+   },
+   {
+    "offset": [
+     0.015,
+     -0.015
+    ],
+    "seed": 2,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.0364995908305585,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.5128490162732775,
+    "dir_err_deg": -7.688325938173522,
+    "motion_end_s": 1.8599999999999715,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.05906262940778173
+   },
+   {
+    "offset": [
+     0.015,
+     -0.015
+    ],
+    "seed": 3,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 0.9599866139006163,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.5154167036640405,
+    "dir_err_deg": -7.471764214896134,
+    "motion_end_s": 1.8599999999999715,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.06787260967987341
+   },
+   {
+    "offset": [
+     0.015,
+     0.0
+    ],
+    "seed": 0,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.0997140515308217,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.458370983213177,
+    "dir_err_deg": -4.946528037677802,
+    "motion_end_s": 1.45999999999998,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.029171975003234984
+   },
+   {
+    "offset": [
+     0.015,
+     0.0
+    ],
+    "seed": 1,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.126355910272982,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.4650519996012625,
+    "dir_err_deg": -4.705154970920348,
+    "motion_end_s": 1.3799999999999817,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.027244376303094675
+   },
+   {
+    "offset": [
+     0.015,
+     0.0
+    ],
+    "seed": 2,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.076369984119437,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.4561106118892932,
+    "dir_err_deg": -3.4709982567902347,
+    "motion_end_s": 1.2799999999999838,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.061227475992712166
+   },
+   {
+    "offset": [
+     0.015,
+     0.0
+    ],
+    "seed": 3,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.0984125721741644,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.4739785778493477,
+    "dir_err_deg": -6.241709790333445,
+    "motion_end_s": 1.9399999999999697,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.07007577538915799
+   },
+   {
+    "offset": [
+     0.015,
+     0.015
+    ],
+    "seed": 0,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.1161118773791372,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.4744600058724964,
+    "dir_err_deg": 11.238952759564526,
+    "motion_end_s": 1.319999999999983,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.025701052456299
+   },
+   {
+    "offset": [
+     0.015,
+     0.015
+    ],
+    "seed": 1,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.140290750698981,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.482470958270899,
+    "dir_err_deg": 12.266015793980047,
+    "motion_end_s": 1.0199999999999894,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.023222986787720168
+   },
+   {
+    "offset": [
+     0.015,
+     0.015
+    ],
+    "seed": 2,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.102018784129093,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.485925658001475,
+    "dir_err_deg": 12.010014674685152,
+    "motion_end_s": 1.6599999999999757,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.057714769426962464
+   },
+   {
+    "offset": [
+     0.015,
+     0.015
+    ],
+    "seed": 3,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.1395601529465809,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.4601760200831864,
+    "dir_err_deg": 9.29756765678087,
+    "motion_end_s": 1.4199999999999808,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.06802673578886692
+   },
+   {
+    "offset": [
+     0.015,
+     0.03
+    ],
+    "seed": 0,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 0.857538894987353,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.3321156958394247,
+    "dir_err_deg": 27.566469904294184,
+    "motion_end_s": 1.8599999999999715,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.02265408097232391
+   },
+   {
+    "offset": [
+     0.015,
+     0.03
+    ],
+    "seed": 1,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 0.9393999938987909,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.492436732550181,
+    "dir_err_deg": 24.795657710267655,
+    "motion_end_s": 1.0599999999999885,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.02097847457713109
+   },
+   {
+    "offset": [
+     0.015,
+     0.03
+    ],
+    "seed": 2,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 0.8348587834779748,
+    "t_peak_s": 1.879999999999971,
+    "ball_travel_m": 2.276941152228881,
+    "dir_err_deg": 33.441623202378686,
+    "motion_end_s": 1.8599999999999715,
+    "fell": false,
+    "success": false,
+    "hip_yaw_min_margin_rad": 0.05507486803078837
+   },
+   {
+    "offset": [
+     0.015,
+     0.03
+    ],
+    "seed": 3,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 0.8898805985697212,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.4554137433801504,
+    "dir_err_deg": 26.010194937210812,
+    "motion_end_s": 1.7599999999999736,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.06531781100708306
+   },
+   {
+    "offset": [
+     0.03,
+     -0.03
+    ],
+    "seed": 0,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 0.0,
+    "t_peak_s": 0.020000000000000018,
+    "ball_travel_m": 0.0,
+    "dir_err_deg": NaN,
+    "motion_end_s": 1.879999999999971,
+    "fell": false,
+    "success": false,
+    "hip_yaw_min_margin_rad": 0.025710272724149386
+   },
+   {
+    "offset": [
+     0.03,
+     -0.03
+    ],
+    "seed": 1,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 0.0,
+    "t_peak_s": 0.020000000000000018,
+    "ball_travel_m": 0.0,
+    "dir_err_deg": NaN,
+    "motion_end_s": 1.039999999999989,
+    "fell": false,
+    "success": false,
+    "hip_yaw_min_margin_rad": 0.024707572287959056
+   },
+   {
+    "offset": [
+     0.03,
+     -0.03
+    ],
+    "seed": 2,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 0.0,
+    "t_peak_s": 0.020000000000000018,
+    "ball_travel_m": 0.0,
+    "dir_err_deg": NaN,
+    "motion_end_s": 1.0199999999999894,
+    "fell": false,
+    "success": false,
+    "hip_yaw_min_margin_rad": 0.05849285864793008
+   },
+   {
+    "offset": [
+     0.03,
+     -0.03
+    ],
+    "seed": 3,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 0.304100823747971,
+    "t_peak_s": 1.2399999999999847,
+    "ball_travel_m": 0.21938983869627912,
+    "dir_err_deg": -52.04558178902484,
+    "motion_end_s": 1.8199999999999723,
+    "fell": false,
+    "success": false,
+    "hip_yaw_min_margin_rad": 0.06839793091065233
+   },
+   {
+    "offset": [
+     0.03,
+     -0.015
+    ],
+    "seed": 0,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 0.6210871018883116,
+    "t_peak_s": 0.5799999999999986,
+    "ball_travel_m": 1.804884382175917,
+    "dir_err_deg": -10.262163471050496,
+    "motion_end_s": 1.8599999999999715,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.025725500483872454
+   },
+   {
+    "offset": [
+     0.03,
+     -0.015
+    ],
+    "seed": 1,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 0.6275504443014838,
+    "t_peak_s": 1.4999999999999791,
+    "ball_travel_m": 1.8238063365783388,
+    "dir_err_deg": -10.991661723867042,
+    "motion_end_s": 0.9999999999999897,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.024641759446154987
+   },
+   {
+    "offset": [
+     0.03,
+     -0.015
+    ],
+    "seed": 2,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 0.0,
+    "t_peak_s": 0.020000000000000018,
+    "ball_travel_m": 0.0,
+    "dir_err_deg": NaN,
+    "motion_end_s": 1.0199999999999894,
+    "fell": false,
+    "success": false,
+    "hip_yaw_min_margin_rad": 0.05849285864793008
+   },
+   {
+    "offset": [
+     0.03,
+     -0.015
+    ],
+    "seed": 3,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 0.5032343265308035,
+    "t_peak_s": 1.2399999999999847,
+    "ball_travel_m": 0.519818398332821,
+    "dir_err_deg": -39.74546466088635,
+    "motion_end_s": 1.7599999999999736,
+    "fell": false,
+    "success": false,
+    "hip_yaw_min_margin_rad": 0.06839793091065233
+   },
+   {
+    "offset": [
+     0.03,
+     0.0
+    ],
+    "seed": 0,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 0.7483824846206238,
+    "t_peak_s": 1.5599999999999778,
+    "ball_travel_m": 2.17723557270297,
+    "dir_err_deg": -4.6744915155623765,
+    "motion_end_s": 1.7999999999999727,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.026341976502185616
+   },
+   {
+    "offset": [
+     0.03,
+     0.0
+    ],
+    "seed": 1,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 0.7403591714439859,
+    "t_peak_s": 1.7599999999999736,
+    "ball_travel_m": 2.154404392341289,
+    "dir_err_deg": -4.846363701873023,
+    "motion_end_s": 1.0199999999999894,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.025143925739138706
+   },
+   {
+    "offset": [
+     0.03,
+     0.0
+    ],
+    "seed": 2,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 0.6792275778574598,
+    "t_peak_s": 0.8399999999999931,
+    "ball_travel_m": 1.9768593339746243,
+    "dir_err_deg": -5.046087158496359,
+    "motion_end_s": 1.5799999999999774,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.05920141070427304
+   },
+   {
+    "offset": [
+     0.03,
+     0.0
+    ],
+    "seed": 3,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 0.579201782031051,
+    "t_peak_s": 1.739999999999974,
+    "ball_travel_m": 1.6836851193986049,
+    "dir_err_deg": -6.345699036985811,
+    "motion_end_s": 1.7999999999999727,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.06903556298046637
+   },
+   {
+    "offset": [
+     0.03,
+     0.015
+    ],
+    "seed": 0,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 0.676534260901068,
+    "t_peak_s": 1.739999999999974,
+    "ball_travel_m": 1.9685005450802804,
+    "dir_err_deg": 9.286072557284177,
+    "motion_end_s": 1.8399999999999719,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.025598209922444326
+   },
+   {
+    "offset": [
+     0.03,
+     0.015
+    ],
+    "seed": 1,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 0.6938899955125467,
+    "t_peak_s": 1.1999999999999855,
+    "ball_travel_m": 2.018523115287981,
+    "dir_err_deg": 10.261767839651242,
+    "motion_end_s": 1.319999999999983,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.0240037168016507
+   },
+   {
+    "offset": [
+     0.03,
+     0.015
+    ],
+    "seed": 2,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 0.6626971609843141,
+    "t_peak_s": 1.3599999999999821,
+    "ball_travel_m": 1.9281550378315233,
+    "dir_err_deg": 9.75631575963533,
+    "motion_end_s": 1.3399999999999825,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.05813728358810921
+   },
+   {
+    "offset": [
+     0.03,
+     0.015
+    ],
+    "seed": 3,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 0.5785851010029331,
+    "t_peak_s": 0.9599999999999905,
+    "ball_travel_m": 1.6821647646868867,
+    "dir_err_deg": 8.495176213009968,
+    "motion_end_s": 1.7799999999999732,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.06827344817383868
+   },
+   {
+    "offset": [
+     0.03,
+     0.03
+    ],
+    "seed": 0,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 0.763552523095661,
+    "t_peak_s": 0.28000000000000025,
+    "ball_travel_m": 0.9169967722228496,
+    "dir_err_deg": 139.31651233883812,
+    "motion_end_s": 0.9999999999999897,
+    "fell": false,
+    "success": false,
+    "hip_yaw_min_margin_rad": 0.025710272724149386
+   },
+   {
+    "offset": [
+     0.03,
+     0.03
+    ],
+    "seed": 1,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 0.7458077414128331,
+    "t_peak_s": 0.28000000000000025,
+    "ball_travel_m": 0.481496878754452,
+    "dir_err_deg": 139.84812758140725,
+    "motion_end_s": 1.9199999999999702,
+    "fell": false,
+    "success": false,
+    "hip_yaw_min_margin_rad": 0.024707572287959056
+   },
+   {
+    "offset": [
+     0.03,
+     0.03
+    ],
+    "seed": 2,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 0.7631545164059358,
+    "t_peak_s": 0.28000000000000025,
+    "ball_travel_m": 0.6748127298902868,
+    "dir_err_deg": 138.67235957210053,
+    "motion_end_s": 1.5199999999999787,
+    "fell": false,
+    "success": false,
+    "hip_yaw_min_margin_rad": 0.05849285864793008
+   },
+   {
+    "offset": [
+     0.03,
+     0.03
+    ],
+    "seed": 3,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 0.7877034958956298,
+    "t_peak_s": 0.28000000000000025,
+    "ball_travel_m": 0.5140492881983616,
+    "dir_err_deg": 140.05586241360126,
+    "motion_end_s": 1.5199999999999787,
+    "fell": false,
+    "success": false,
+    "hip_yaw_min_margin_rad": 0.06839793091065233
+   }
+  ],
+  "after_walk": [
+   {
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "seed": 0,
+    "after_walk": true,
+    "settled_before_play": false,
+    "ball_peak_speed": 1.2811825923506852,
+    "t_peak_s": 0.13999999999999746,
+    "ball_travel_m": 2.296034326174942,
+    "dir_err_deg": -6.848867533737418,
+    "motion_end_s": 1.099999999999977,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.009661681346273432
+   },
+   {
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "seed": 1,
+    "after_walk": true,
+    "settled_before_play": false,
+    "ball_peak_speed": 1.1089020099427183,
+    "t_peak_s": 0.11999999999999789,
+    "ball_travel_m": 2.2355609992466223,
+    "dir_err_deg": -2.9810016370811723,
+    "motion_end_s": 1.9599999999999587,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.07340158763235854
+   },
+   {
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "seed": 2,
+    "after_walk": true,
+    "settled_before_play": false,
+    "ball_peak_speed": 1.1242007369611593,
+    "t_peak_s": 0.11999999999999789,
+    "ball_travel_m": 2.1954729513478566,
+    "dir_err_deg": -2.1517383442547295,
+    "motion_end_s": 0.95999999999998,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.10770110874038502
+   },
+   {
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "seed": 3,
+    "after_walk": true,
+    "settled_before_play": false,
+    "ball_peak_speed": 1.0656103447938425,
+    "t_peak_s": 0.09999999999999831,
+    "ball_travel_m": 2.19712488592332,
+    "dir_err_deg": -2.4425264360543766,
+    "motion_end_s": 1.4399999999999697,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.11523066231587725
+   },
+   {
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "seed": 4,
+    "after_walk": true,
+    "settled_before_play": false,
+    "ball_peak_speed": 1.0673122014303846,
+    "t_peak_s": 0.11999999999999789,
+    "ball_travel_m": 2.1877602767059727,
+    "dir_err_deg": -0.9319776019229793,
+    "motion_end_s": 1.6799999999999646,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.08638325452491291
+   },
+   {
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "seed": 5,
+    "after_walk": true,
+    "settled_before_play": false,
+    "ball_peak_speed": 1.161588073361845,
+    "t_peak_s": 0.09999999999999831,
+    "ball_travel_m": 2.214597456689565,
+    "dir_err_deg": -3.1175711521318274,
+    "motion_end_s": 1.1799999999999753,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.06942619996489596
+   },
+   {
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "seed": 6,
+    "after_walk": true,
+    "settled_before_play": false,
+    "ball_peak_speed": 1.2217967954002515,
+    "t_peak_s": 0.13999999999999746,
+    "ball_travel_m": 2.297977761598237,
+    "dir_err_deg": -5.667800386619967,
+    "motion_end_s": 1.799999999999962,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.0022442816416462508
+   },
+   {
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "seed": 7,
+    "after_walk": true,
+    "settled_before_play": false,
+    "ball_peak_speed": 1.1081183589267245,
+    "t_peak_s": 0.09999999999999831,
+    "ball_travel_m": 2.226211200230228,
+    "dir_err_deg": -2.733966478149794,
+    "motion_end_s": 1.1799999999999753,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.08928336979384183
+   },
+   {
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "seed": 8,
+    "after_walk": true,
+    "settled_before_play": false,
+    "ball_peak_speed": 1.1330397710030031,
+    "t_peak_s": 0.09999999999999831,
+    "ball_travel_m": 2.2510677025300883,
+    "dir_err_deg": -6.323537376387778,
+    "motion_end_s": 1.9799999999999582,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.04185667099306817
+   },
+   {
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "seed": 9,
+    "after_walk": true,
+    "settled_before_play": false,
+    "ball_peak_speed": 1.0577510036222941,
+    "t_peak_s": 0.09999999999999831,
+    "ball_travel_m": 2.2006119182518518,
+    "dir_err_deg": -1.8753368203493375,
+    "motion_end_s": 1.9199999999999595,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.0932529538512501
+   }
+  ],
+  "motion_end_p95_s": 1.9629999999999674,
+  "duration_s": 0.5,
+  "verify": [
+   {
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "seed": 100,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.363821302546979,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.5019715662959308,
+    "dir_err_deg": -8.894079083805366,
+    "motion_end_s": 1.7799999999999732,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.054993205744173046
+   },
+   {
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "seed": 101,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.363884355104599,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.4913678978994125,
+    "dir_err_deg": -9.216128411227611,
+    "motion_end_s": 1.879999999999971,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.03695996673153207
+   },
+   {
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "seed": 102,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.3219091578065898,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.4957729387953353,
+    "dir_err_deg": -9.027313531482765,
+    "motion_end_s": 1.8599999999999715,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.043818684607060954
+   },
+   {
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "seed": 103,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.3227584163046175,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.488762277093408,
+    "dir_err_deg": -7.195369282391156,
+    "motion_end_s": 1.6999999999999749,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.09536772242295394
+   },
+   {
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "seed": 104,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.3630716597045014,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.491686610247717,
+    "dir_err_deg": -9.381723818842389,
+    "motion_end_s": 1.45999999999998,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.03257522820440384
+   },
+   {
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "seed": 105,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.320491474748337,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.51988685237268,
+    "dir_err_deg": -10.093403423741526,
+    "motion_end_s": 1.879999999999971,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.003266398793965619
+   },
+   {
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "seed": 106,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.4308285961916356,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.5006574176388936,
+    "dir_err_deg": -8.20475218449409,
+    "motion_end_s": 1.739999999999974,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.0580978647228273
+   },
+   {
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "seed": 107,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.380127230129923,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.493370866731457,
+    "dir_err_deg": -8.762399332807105,
+    "motion_end_s": 1.879999999999971,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.04216416271701584
+   },
+   {
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "seed": 108,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.3878316931099677,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.4844894597063263,
+    "dir_err_deg": -6.8569200753038055,
+    "motion_end_s": 1.7999999999999727,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.05925854449182344
+   },
+   {
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "seed": 109,
+    "after_walk": false,
+    "settled_before_play": true,
+    "ball_peak_speed": 1.3524958605309854,
+    "t_peak_s": 0.1200000000000001,
+    "ball_travel_m": 2.4876459433753766,
+    "dir_err_deg": -9.16188506989562,
+    "motion_end_s": 1.6799999999999753,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.03973073480452377
+   },
+   {
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "seed": 200,
+    "after_walk": true,
+    "settled_before_play": false,
+    "ball_peak_speed": 1.1747633002930267,
+    "t_peak_s": 0.11999999999999789,
+    "ball_travel_m": 2.1994122707973727,
+    "dir_err_deg": -5.80485795365249,
+    "motion_end_s": 1.9799999999999582,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.011596126558538367
+   },
+   {
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "seed": 201,
+    "after_walk": true,
+    "settled_before_play": false,
+    "ball_peak_speed": 1.1711522783160564,
+    "t_peak_s": 0.11999999999999789,
+    "ball_travel_m": 2.2729710223597004,
+    "dir_err_deg": -4.284701608912994,
+    "motion_end_s": 1.9999999999999578,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.05562388323279832
+   },
+   {
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "seed": 202,
+    "after_walk": true,
+    "settled_before_play": false,
+    "ball_peak_speed": 1.1511365391653832,
+    "t_peak_s": 0.11999999999999789,
+    "ball_travel_m": 2.2086238014836734,
+    "dir_err_deg": -2.7785797678675634,
+    "motion_end_s": 1.939999999999959,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.0918672713775408
+   },
+   {
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "seed": 203,
+    "after_walk": true,
+    "settled_before_play": false,
+    "ball_peak_speed": 1.2567790167023074,
+    "t_peak_s": 0.11999999999999789,
+    "ball_travel_m": 2.259247793357362,
+    "dir_err_deg": -6.561370889267891,
+    "motion_end_s": 1.8599999999999608,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.0025660409238449366
+   },
+   {
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "seed": 204,
+    "after_walk": true,
+    "settled_before_play": false,
+    "ball_peak_speed": 0.995621387063795,
+    "t_peak_s": 0.09999999999999831,
+    "ball_travel_m": 2.2024664925975865,
+    "dir_err_deg": -0.7413704538061487,
+    "motion_end_s": 1.1999999999999749,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.06786025041660126
+   },
+   {
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "seed": 205,
+    "after_walk": true,
+    "settled_before_play": false,
+    "ball_peak_speed": 0.9701105508261473,
+    "t_peak_s": 0.09999999999999831,
+    "ball_travel_m": 2.21230004155901,
+    "dir_err_deg": 3.3138758383523483,
+    "motion_end_s": 1.7399999999999634,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.16793185288999823
+   },
+   {
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "seed": 206,
+    "after_walk": true,
+    "settled_before_play": false,
+    "ball_peak_speed": 1.161640537661566,
+    "t_peak_s": 0.09999999999999831,
+    "ball_travel_m": 2.222444327290242,
+    "dir_err_deg": -6.434967548361902,
+    "motion_end_s": 2.0199999999999574,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.0285079880733195
+   },
+   {
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "seed": 207,
+    "after_walk": true,
+    "settled_before_play": false,
+    "ball_peak_speed": 1.230567776428781,
+    "t_peak_s": 0.11999999999999789,
+    "ball_travel_m": 2.3130998507265033,
+    "dir_err_deg": -4.598215443568745,
+    "motion_end_s": 2.0199999999999574,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.01840267442715493
+   },
+   {
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "seed": 208,
+    "after_walk": true,
+    "settled_before_play": false,
+    "ball_peak_speed": 1.281220827504046,
+    "t_peak_s": 0.13999999999999746,
+    "ball_travel_m": 2.408639404299175,
+    "dir_err_deg": -7.159645065674926,
+    "motion_end_s": 1.8399999999999612,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.000439711645457308
+   },
+   {
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "seed": 209,
+    "after_walk": true,
+    "settled_before_play": false,
+    "ball_peak_speed": 1.1502110977417546,
+    "t_peak_s": 0.11999999999999789,
+    "ball_travel_m": 2.2617800148142,
+    "dir_err_deg": -2.9828653997971672,
+    "motion_end_s": 1.8199999999999616,
+    "fell": false,
+    "success": true,
+    "hip_yaw_min_margin_rad": 0.042133296752028315
+   }
+  ]
+ },
+ "handoff": {
+  "cycles": 20,
+  "falls": 0,
+  "kick_success": 16,
+  "log": [
+   {
+    "cycle": 0,
+    "kick_success": false,
+    "fell": false
+   },
+   {
+    "cycle": 1,
+    "kick_success": false,
+    "fell": false
+   },
+   {
+    "cycle": 2,
+    "kick_success": true,
+    "fell": false
+   },
+   {
+    "cycle": 3,
+    "kick_success": true,
+    "fell": false
+   },
+   {
+    "cycle": 4,
+    "kick_success": true,
+    "fell": false
+   },
+   {
+    "cycle": 5,
+    "kick_success": true,
+    "fell": false
+   },
+   {
+    "cycle": 6,
+    "kick_success": false,
+    "fell": false
+   },
+   {
+    "cycle": 7,
+    "kick_success": true,
+    "fell": false
+   },
+   {
+    "cycle": 8,
+    "kick_success": true,
+    "fell": false
+   },
+   {
+    "cycle": 9,
+    "kick_success": true,
+    "fell": false
+   },
+   {
+    "cycle": 10,
+    "kick_success": true,
+    "fell": false
+   },
+   {
+    "cycle": 11,
+    "kick_success": false,
+    "fell": false
+   },
+   {
+    "cycle": 12,
+    "kick_success": true,
+    "fell": false
+   },
+   {
+    "cycle": 13,
+    "kick_success": true,
+    "fell": false
+   },
+   {
+    "cycle": 14,
+    "kick_success": true,
+    "fell": false
+   },
+   {
+    "cycle": 15,
+    "kick_success": true,
+    "fell": false
+   },
+   {
+    "cycle": 16,
+    "kick_success": true,
+    "fell": false
+   },
+   {
+    "cycle": 17,
+    "kick_success": true,
+    "fell": false
+   },
+   {
+    "cycle": 18,
+    "kick_success": true,
+    "fell": false
+   },
+   {
+    "cycle": 19,
+    "kick_success": true,
+    "fell": false
+   }
+  ],
+  "pass": true
+ },
+ "camera": {
+  "stand": {
+   "pitch_down_deg": 16.978424253149335,
+   "pitch_std_deg": 0.13563761710496472,
+   "roll_deg": -1.9769032270703308,
+   "roll_std_deg": 0.014041237965668845,
+   "height_m": 0.22486422827510905,
+   "height_std_mm": 0.20166802015274085,
+   "max_body_tilt_deg": 0.7826987612333737,
+   "fell": false
+  },
+  "walk_vx_0.15": {
+   "pitch_down_deg": 5.808287154283745,
+   "pitch_std_deg": 2.3215358158407566,
+   "roll_deg": -0.2983866630796509,
+   "roll_std_deg": 5.2540349205542745,
+   "height_m": 0.2416269205717972,
+   "height_std_mm": 3.203866734069428,
+   "max_body_tilt_deg": 4.455448308925422,
+   "fell": false
+  },
+  "walk_vx_0.2": {
+   "pitch_down_deg": 3.788153569457249,
+   "pitch_std_deg": 2.2729840474412,
+   "roll_deg": -1.2252116412109526,
+   "roll_std_deg": 5.036356298626035,
+   "height_m": 0.24339609076741242,
+   "height_std_mm": 3.377545143402565,
+   "max_body_tilt_deg": 4.537406298233918,
+   "fell": false
+  },
+  "walk_vx_0.3": {
+   "pitch_down_deg": 4.895894871907079,
+   "pitch_std_deg": 1.7613767881253417,
+   "roll_deg": -1.9767807417586214,
+   "roll_std_deg": 4.627366892631103,
+   "height_m": 0.2420484013858711,
+   "height_std_mm": 2.942849993814665,
+   "max_body_tilt_deg": 5.040970132453532,
+   "fell": false
+  },
+  "head_command": [
+   {
+    "pitch_down_deg": 16.79839519704341,
+    "pitch_std_deg": 0.12435798517510328,
+    "roll_deg": -1.996890055195236,
+    "roll_std_deg": 0.014965871117193828,
+    "height_m": 0.22512801635397614,
+    "height_std_mm": 0.17932289369149707,
+    "max_body_tilt_deg": 0.634889759141065,
+    "fell": false,
+    "case": "neutral",
+    "head_cmd": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "head_delta_measured": [
+     -0.216,
+     0.068,
+     0.01,
+     0.035
+    ]
+   },
+   {
+    "pitch_down_deg": 78.13691334752924,
+    "pitch_std_deg": 0.004787293946330791,
+    "roll_deg": 164.85862978521024,
+    "roll_std_deg": 0.39699452708270583,
+    "height_m": 0.13432479244927373,
+    "height_std_mm": 0.023500658843708486,
+    "max_body_tilt_deg": 3.2529302367066935,
+    "fell": false,
+    "case": "max_down",
+    "head_cmd": [
+     -1.1,
+     1.1,
+     0.0,
+     0.0
+    ],
+    "head_delta_measured": [
+     -0.72,
+     1.111,
+     0.042,
+     0.131
+    ]
+   },
+   {
+    "pitch_down_deg": -18.02325320413595,
+    "pitch_std_deg": 0.009250400214927687,
+    "roll_deg": -2.429804852777567,
+    "roll_std_deg": 0.033994803645611096,
+    "height_m": 0.25558569169276496,
+    "height_std_mm": 0.011490985452632942,
+    "max_body_tilt_deg": 0.5665521082664028,
+    "fell": false,
+    "case": "max_up",
+    "head_cmd": [
+     1.1,
+     -1.1,
+     0.0,
+     0.0
+    ],
+    "head_delta_measured": [
+     -0.686,
+     -1.008,
+     0.019,
+     0.031
+    ]
+   },
+   {
+    "pitch_down_deg": 35.906378736195755,
+    "pitch_std_deg": 0.03797193511451858,
+    "roll_deg": -3.0311031048205845,
+    "roll_std_deg": 0.04012909812658152,
+    "height_m": 0.200738948734828,
+    "height_std_mm": 0.07487582946966069,
+    "max_body_tilt_deg": 2.4434198262236535,
+    "fell": false,
+    "case": "neck_only_down",
+    "head_cmd": [
+     -1.1,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "head_delta_measured": [
+     -0.725,
+     -0.056,
+     0.029,
+     0.072
+    ]
+   },
+   {
+    "pitch_down_deg": 67.81865967345172,
+    "pitch_std_deg": 0.013202946532081416,
+    "roll_deg": -4.352922030306854,
+    "roll_std_deg": 0.1024518565605988,
+    "height_m": 0.16295819673866838,
+    "height_std_mm": 0.08135172495812072,
+    "max_body_tilt_deg": 0.3574568181870356,
+    "fell": false,
+    "case": "head_only_down",
+    "head_cmd": [
+     0.0,
+     1.1,
+     0.0,
+     0.0
+    ],
+    "head_delta_measured": [
+     -0.109,
+     1.077,
+     0.008,
+     0.083
+    ]
+   },
+   {
+    "pitch_down_deg": 51.56130546409452,
+    "pitch_std_deg": 0.05814572383406601,
+    "roll_deg": -0.9613954018467536,
+    "roll_std_deg": 0.019504601057062067,
+    "height_m": 0.18358954533454802,
+    "height_std_mm": 0.15483573317110422,
+    "max_body_tilt_deg": 1.0660583897723361,
+    "fell": false,
+    "case": "half_down",
+    "head_cmd": [
+     -0.55,
+     0.55,
+     0.0,
+     0.0
+    ],
+    "head_delta_measured": [
+     -0.39,
+     0.529,
+     0.048,
+     0.073
+    ]
+   },
+   {
+    "pitch_down_deg": 5.229772179883921,
+    "pitch_std_deg": 0.05353101196042301,
+    "roll_deg": 16.761267616126407,
+    "roll_std_deg": 0.07085257546239304,
+    "height_m": 0.2357261834925991,
+    "height_std_mm": 0.0978548802060503,
+    "max_body_tilt_deg": 0.6049082028950044,
+    "fell": false,
+    "case": "yaw_left",
+    "head_cmd": [
+     0.0,
+     0.0,
+     1.4,
+     0.0
+    ],
+    "head_delta_measured": [
+     -0.217,
+     0.098,
+     1.298,
+     0.022
+    ]
+   },
+   {
+    "pitch_down_deg": 5.922480857370445,
+    "pitch_std_deg": 0.016153651878344395,
+    "roll_deg": -22.62411764380095,
+    "roll_std_deg": 0.05502231263716602,
+    "height_m": 0.23462558261783192,
+    "height_std_mm": 0.016450968276668816,
+    "max_body_tilt_deg": 0.9198043551872586,
+    "fell": false,
+    "case": "yaw_right",
+    "head_cmd": [
+     0.0,
+     0.0,
+     -1.4,
+     0.0
+    ],
+    "head_delta_measured": [
+     -0.254,
+     0.068,
+     -1.24,
+     0.075
+    ]
+   }
+  ],
+  "takeover": [
+   {
+    "pitch_down_deg": 19.99497291509458,
+    "pitch_std_deg": 0.0772926074380958,
+    "roll_deg": -2.0716130572322564,
+    "roll_std_deg": 0.04397534657893329,
+    "height_m": 0.22138888821250646,
+    "height_std_mm": 0.05528602359994717,
+    "max_body_tilt_deg": 0.7217107854882191,
+    "fell": false,
+    "pitch_down_deg_requested": 15
+   },
+   {
+    "pitch_down_deg": 29.38215236977762,
+    "pitch_std_deg": 0.00944167760813439,
+    "roll_deg": -2.556661852836347,
+    "roll_std_deg": 0.06207924953329767,
+    "height_m": 0.21040152269523066,
+    "height_std_mm": 0.0660446497776558,
+    "max_body_tilt_deg": 0.6102817310903506,
+    "fell": false,
+    "pitch_down_deg_requested": 30
+   },
+   {
+    "pitch_down_deg": 39.324104602817734,
+    "pitch_std_deg": 0.01671470175321653,
+    "roll_deg": -2.314531065034489,
+    "roll_std_deg": 0.0017497871412638006,
+    "height_m": 0.1984966228145469,
+    "height_std_mm": 0.09633731739483044,
+    "max_body_tilt_deg": 0.4803890460366996,
+    "fell": false,
+    "pitch_down_deg_requested": 45
+   },
+   {
+    "pitch_down_deg": 49.25440756275972,
+    "pitch_std_deg": 0.038576532213824094,
+    "roll_deg": -1.2671615837247043,
+    "roll_std_deg": 0.01727243530341877,
+    "height_m": 0.18637941668042868,
+    "height_std_mm": 0.1307906591828777,
+    "max_body_tilt_deg": 0.9410107646862051,
+    "fell": false,
+    "pitch_down_deg_requested": 60
+   },
+   {
+    "pitch_down_deg": 73.10090806152915,
+    "pitch_std_deg": 0.02136734126542851,
+    "roll_deg": 6.2911852003592665,
+    "roll_std_deg": 0.04297324949055527,
+    "height_m": 0.1587037031296272,
+    "height_std_mm": 0.08801945653063016,
+    "max_body_tilt_deg": 2.019827974844801,
+    "fell": false,
+    "pitch_down_deg_requested": 90
+   },
+   {
+    "pitch_down_deg": 78.16190137234948,
+    "pitch_std_deg": 0.00837154537437401,
+    "roll_deg": 164.94846822667398,
+    "roll_std_deg": 0.38575969417273087,
+    "height_m": 0.13433437062431114,
+    "height_std_mm": 0.027058536275749553,
+    "max_body_tilt_deg": 3.250456446436607,
+    "fell": false,
+    "pitch_down_deg_requested": 126
+   }
+  ],
+  "walk_head": [
+   {
+    "pitch_down_deg": 3.788153569457249,
+    "pitch_std_deg": 2.2729840474412,
+    "roll_deg": -1.2252116412109526,
+    "roll_std_deg": 5.036356298626035,
+    "height_m": 0.24339609076741242,
+    "height_std_mm": 3.377545143402565,
+    "max_body_tilt_deg": 4.537406298233918,
+    "fell": false,
+    "pitch_down_cmd_deg": 0,
+    "vx": 0.1679555675583449
+   },
+   {
+    "pitch_down_deg": 22.45266726641078,
+    "pitch_std_deg": 1.7381637592398742,
+    "roll_deg": 0.12678724498011526,
+    "roll_std_deg": 5.468087887222562,
+    "height_m": 0.22438897167532285,
+    "height_std_mm": 3.1881644862237004,
+    "max_body_tilt_deg": 4.849113679955572,
+    "fell": false,
+    "pitch_down_cmd_deg": 20,
+    "vx": 0.17359968166044648
+   },
+   {
+    "pitch_down_deg": 40.35309600538508,
+    "pitch_std_deg": 1.8135979861620235,
+    "roll_deg": 2.1290062375359335,
+    "roll_std_deg": 7.006239474620337,
+    "height_m": 0.2030477192043724,
+    "height_std_mm": 3.531066610014063,
+    "max_body_tilt_deg": 5.270673926037421,
+    "fell": false,
+    "pitch_down_cmd_deg": 40,
+    "vx": 0.12193224270875552
+   }
+  ]
+ },
+ "filter": {
+  "deploy": {
+   "random_no_fall": 10,
+   "random_n": 10,
+   "stop_median_s": 0.7399999999999842,
+   "stop_max_s": 1.359999999999971,
+   "stop_timeouts": 0,
+   "straight_yaw_rate": -0.14007268366500555,
+   "turn": [
+    [
+     [
+      0.0,
+      0.0,
+      0.5
+     ],
+     0.16879300436619135,
+     -0.4644303919599522
+    ],
+    [
+     [
+      0.15,
+      0.0,
+      0.3
+     ],
+     0.18430673487233265,
+     -0.16879013722117317
+    ]
+   ],
+   "tracking": [
+    [
+     [
+      0.1,
+      0.0,
+      0.0
+     ],
+     [
+      0.0002,
+      0.0005,
+      -0.0003
+     ]
+    ],
+    [
+     [
+      0.2,
+      0.0,
+      0.0
+     ],
+     [
+      0.1209,
+      -0.0095,
+      -0.1306
+     ]
+    ],
+    [
+     [
+      0.25,
+      0.0,
+      0.0
+     ],
+     [
+      0.1646,
+      -0.006,
+      -0.2666
+     ]
+    ],
+    [
+     [
+      -0.15,
+      0.0,
+      0.0
+     ],
+     [
+      -0.0607,
+      -0.0012,
+      -0.2103
+     ]
+    ],
+    [
+     [
+      0.0,
+      0.15,
+      0.0
+     ],
+     [
+      -0.0072,
+      0.0304,
+      -0.1109
+     ]
+    ],
+    [
+     [
+      0.0,
+      -0.15,
+      0.0
+     ],
+     [
+      0.0222,
+      -0.0552,
+      -0.0846
+     ]
+    ],
+    [
+     [
+      0.0,
+      0.0,
+      0.375
+     ],
+     [
+      0.0078,
+      -0.0084,
+      0.0857
+     ]
+    ],
+    [
+     [
+      0.0,
+      0.0,
+      -0.375
+     ],
+     [
+      -0.0001,
+      -0.0001,
+      0.0006
+     ]
+    ],
+    [
+     [
+      0.0,
+      0.0,
+      0.6
+     ],
+     [
+      0.0154,
+      -0.0151,
+      0.281
+     ]
+    ],
+    [
+     [
+      0.0,
+      0.0,
+      -0.6
+     ],
+     [
+      -0.0024,
+      -0.0026,
+      -0.4964
+     ]
+    ],
+    [
+     [
+      0.2,
+      0.0,
+      0.3
+     ],
+     [
+      0.1248,
+      -0.0102,
+      0.1152
+     ]
+    ],
+    [
+     [
+      0.2,
+      0.0,
+      -0.3
+     ],
+     [
+      0.1149,
+      -0.015,
+      -0.4146
+     ]
+    ]
+   ]
+  },
+  "training": {
+   "random_no_fall": 10,
+   "random_n": 10,
+   "stop_median_s": 0.49999999999998934,
+   "stop_max_s": 0.9199999999999804,
+   "stop_timeouts": 0,
+   "straight_yaw_rate": -0.14009290659663762,
+   "turn": [
+    [
+     [
+      0.0,
+      0.0,
+      0.5
+     ],
+     0.21629414234781819,
+     -0.5422942282537905
+    ],
+    [
+     [
+      0.15,
+      0.0,
+      0.3
+     ],
+     0.21798943572527119,
+     -0.28227177421846766
+    ]
+   ],
+   "tracking": [
+    [
+     [
+      0.1,
+      0.0,
+      0.0
+     ],
+     [
+      -0.0,
+      -0.0002,
+      0.0029
+     ]
+    ],
+    [
+     [
+      0.2,
+      0.0,
+      0.0
+     ],
+     [
+      0.1248,
+      -0.0086,
+      -0.1438
+     ]
+    ],
+    [
+     [
+      0.25,
+      0.0,
+      0.0
+     ],
+     [
+      0.1675,
+      -0.0033,
+      -0.2397
+     ]
+    ],
+    [
+     [
+      -0.15,
+      0.0,
+      0.0
+     ],
+     [
+      -0.0793,
+      -0.0055,
+      -0.2227
+     ]
+    ],
+    [
+     [
+      0.0,
+      0.15,
+      0.0
+     ],
+     [
+      -0.0143,
+      0.0394,
+      -0.1581
+     ]
+    ],
+    [
+     [
+      0.0,
+      -0.15,
+      0.0
+     ],
+     [
+      0.014,
+      -0.0512,
+      -0.1057
+     ]
+    ],
+    [
+     [
+      0.0,
+      0.0,
+      0.375
+     ],
+     [
+      0.0034,
+      -0.006,
+      0.1164
+     ]
+    ],
+    [
+     [
+      0.0,
+      0.0,
+      -0.375
+     ],
+     [
+      -0.0001,
+      -0.0001,
+      0.0003
+     ]
+    ],
+    [
+     [
+      0.0,
+      0.0,
+      0.6
+     ],
+     [
+      0.0079,
+      -0.0147,
+      0.3461
+     ]
+    ],
+    [
+     [
+      0.0,
+      0.0,
+      -0.6
+     ],
+     [
+      -0.007,
+      -0.0098,
+      -0.5938
+     ]
+    ],
+    [
+     [
+      0.2,
+      0.0,
+      0.3
+     ],
+     [
+      0.1245,
+      -0.0053,
+      0.1451
+     ]
+    ],
+    [
+     [
+      0.2,
+      0.0,
+      -0.3
+     ],
+     [
+      0.1151,
+      -0.0094,
+      -0.4734
+     ]
+    ]
+   ]
+  }
+ }
+}

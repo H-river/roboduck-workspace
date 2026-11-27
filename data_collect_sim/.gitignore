@@ -9,6 +9,8 @@ outputs/**
 !outputs/**/*.json
 !outputs/policies/*.onnx
 outputs/ramp_test/**/report.json
+outputs/*/ramp_test/**/report.json
+outputs/*/parity/*.npz
 outputs/acceptance/**/logs/
 outputs/acceptance/**/cards/
 outputs/acceptance/**/policies/

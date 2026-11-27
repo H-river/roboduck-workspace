@@ -543,3 +543,56 @@
 7. 倾倒保护：XL330 那套的"倾角 > 60° 跳过策略"会挡住 walk 的起身行为，hd1910 关掉；官方运行时的跌倒限力（limp）训练里没有建模（`RL/tasks/microduck_velstand_env_cfg.py` "NOT modelled on purpose: the daemon limp"），仿真也不做。
 8. kick：窗口 0.5 s、命令全 0、动作历史不清零、结束后直接回到 walk；STAND 就是 walk 零命令，用同一个策略实例（不在 walk / stand 之间清历史）。
 9. 本步没有需要停下来问的情况：head / body 含义、相机旋转、kick 窗口、IMU 公式都有明确结论。唯一缺的是 `configs/calib/` 的两份 JSON（第 2 步需要）。
+
+---
+
+## 第 1 步：接入供货商鸭子（2026-11-27）
+
+### 1.1 做了什么
+- **配置拆分**：`configs/sim.yaml` 只留与机器人无关的运行时设置（上层频率、看门狗、摔倒判定等）和 `default_robot: xl330`；`configs/robots/xl330.yaml`（原样搬过去的 robot / physics / actuator / observation / 角色 / 头部接管）和 `configs/robots/hd1910.yaml`。`duckrt.config.load_sim_cfg()` 把机器人配置深度合并到 sim.yaml 上；脚本统一加 `--robot`（`set_robot()` 写环境变量 `DUCKRT_ROBOT`，所以 `accept.py` 的子进程也继承）。合并后的 XL330 配置和拆分前的 sim.yaml **逐项相等**（`tests/test_hd1910.py::test_xl330_default_unchanged` 只查关键项；拆分时用 `git show HEAD:…/sim.yaml` 全量比较过）。新增可选键全部在 XL330 配置里缺省，XL330 走原来的代码路径。
+- **模型**（`duckrt/scene/builder.py`）：`robot_allcollisions_backlash.xml` + 舵机壳命名 + mjlab `CollisionCfg` 语义的碰撞设置（`apply_collision_cfg`）+ contract 的刚体质量 / 质心 / 主惯量（`apply_body_inertials`）。`scripts/check_hd1910_model.py`：15 个刚体、29 个关节（含 14 个齿隙）、140 个几何（逐个比 contype / conaffinity / condim / 摩擦 / solref / solimp）与 walk contract 的 `model.entity_compiled` **全部一致**，总质量 0.8200 kg；kick_left contract 的刚体差 < 1e-7。
+- **执行器**：`duckrt/actuation_hd1910.py`（见 §0.6 的移植要点）；`make_actuator()` 按 `actuator.type` 选 XL330 或 HD1910。随机量取训练区间中点：vin 7.7 V、掉压增益 0.1、friction_scale 1.0；延迟保留训练分布（每物理步 U{3..6}）。
+- **IMU**：`duckrt/imu.py` 两种约定（XL330 `bno080_af`，HD1910 `sflp_pollen` + 标定 mount）；后端用它合成传感器读数，ObsBuilder 用它解码，switcher 用它算倾角。XL330 的算式逐字搬进 `Bno080AF`，结果按位不变。
+- **编码器**：后端 `joint_pos / joint_vel / head_q` 在有齿隙关节时读"电机 + 齿隙"。
+- **观测 / 命令**：ObsBuilder 加 `head_command(4)`、`body_command(6)`；`CommandMsg` 加 `head_cmd`、`body_cmd`（None = 中性 0）、`kick_foot`。joint_vel 观测延迟固定 1 个策略步（`observation.delay_steps.joint_vel: 1`，训练值）。
+- **policy card**：`scripts/make_policy_cards_hd1910.py` 从 contract / `deployment-execution.json` / `deployment-profile.toml` / ONNX 生成 `configs/policies/hd1910_walk.yaml`、`hd1910_kick_left.yaml`，每项注明 JSON 键路径，并检查 ONNX 61→14、关节顺序、home、观测函数名。**kick_right 没有权重，不生成 card**（§0.1-A3）。
+- **切换器**（`duckrt/switcher.py`，新行为都由 hd1910 配置打开）：
+  - 角色 `walk_flat = stand = hd1910_walk`（同一个策略实例，walk ↔ stand 不算换策略）；`kick = kick_left = hd1910_kick_left`；`CommandMsg.kick_foot` 选 `kick_<foot>`，没有对应策略就记警告、忽略（kick_right 留了位）。
+  - `action_history: shared`：换策略时把上一步原始动作带过去（部署端只有一个缓冲）。
+  - kick：card `handoff.settle_s: 0`、`task.window_ticks: 25` → 收到 KICK 下一步就开始踢，正好 25 步，结束那一步直接回到 walk；窗口内 13 个命令槽全 0。
+  - `target_filter: deploy`：按 card 的 `deploy_target_filter`（walk 头 0.5 / 腿 0.7，kick 直通）做一阶低通，状态是上一步任何策略的输出目标（同供货商 `control.rs`）。
+  - `tilt_guard_up_z: null`（walk 自己会起身）。
+  - 头部接管：`head_pitch_down_deg` → head_command（neck −x/2、head +x/2，上限 126° = 2 × 1.10 rad 训练范围），不直接改关节目标。符号运动学验证：俯角 = −Δneck_pitch + Δhead_pitch。
+- **求解器**：`runtime.solver_from_card` → 当前策略换了就把 `model.opt.iterations / ls_iterations` 设成 card 里的训练值（walk 30 / 50，kick 10 / 20）；`ccd_iterations` 两者都是 50。
+- **测试脚本**：`walk_test / stop_test / symmetry_test / ramp_test / kick_test / handoff_test / camera_check / teleop / build_scene` 都加了 `--robot`，hd1910 的输出写到 `outputs/hd1910/<test>/`（XL330 路径不变）。kick_test 对"窗口式"kick（card 有 `window_ticks`）不再推导时长，交回 walk 后继续跟踪球 1.5 s（`tests.yaml kick_test.windowed_follow_s`）；ramp_test 的力矩上限在没有电流限时用 forcerange。
+- `scripts/hd1910_skills.py` 汇总各测试结果并测相机位姿、头部命令两端、滤波对照 → `outputs/hd1910/SKILLS_REPORT.md`。
+
+### 1.2 发现了什么
+- **供货商 walk 在仿真里站得住、走得动、停得下**：20 seed × 60 s 随机命令 0 次摔倒；零命令站定（10 s 位移 0.3 mm）；走 → 零命令中位 0.52 s 站稳。kick_left 窗口中心 14/14 踢出（1.36 m/s），走后直接踢 20/20；走 → 停 → 踢 → 停 → 走 20 个循环 0 摔。3° / 5° 坡在航向保持下上下 10/10。数字全在 `outputs/hd1910/SKILLS_REPORT.md`。
+- **持续的右偏航**：直走 vx 0.2 时 ωz ≈ −0.14 rad/s（5 seed 都在 −0.13～−0.17），速度越大越明显（vx 0.25：−0.27），后退和侧移也向右转；原地右转 −0.6 → −0.50，左转 +0.6 → +0.28。不是滤波（deploy / training 两种都是 −0.140），不是 kick 模型的碰撞几何，也不是那个被禁用的右脚壳（只有两只脚底在碰地）。
+- **parity（1.6）显示官方训练环境里也有右偏，但只有一半**：同一 ONNX、DR 全关、平地：vx 0.2 mjlab −0.045 / 我们 −0.117；vx 0.3 −0.185 / −0.385；原地 −0.6 mjlab −0.29 / 我们 −0.67；原地 +0.6 两边都是 +0.33。
+- **死区**：vx 0.1 不迈步（实际 0.000）；原地 |ωz| ≤ 0.375 不转（训练的原地转范围是 |ωz| ∈ [0.4, 1.0]）。下一阶段 Oracle 的速度命令要避开这两个区。
+- **相机**：站立时离地 0.225 m、俯角 17°（策略站着时低头：neck_pitch 实测比 HOME 低 0.22 rad）；走起来 0.242 m、俯角 4–6°、横滚 std 约 5°。站 / 走之间俯角差约 12°。
+- **头部命令可用**：头部命令是 walk 的主要训练目标，站着给 head_pitch +1.10 rad 实际到 +1.08，俯角 68°；接管下压 90° 实际 73°，126° 实际 78°（机身随之下蹲，相机离地降到 0.13 m）；边走边低头 20° / 40° 能跟住（俯角 22.5° / 40.4°，不摔）。
+- **训练里的一个不对称伪影**：mjlab `CollisionCfg(disable_other_geoms=True)` 在 mujoco 3.10 下把 `spec.geom("")` 解析成最后一个未命名几何，于是**右脚壳（不是脚底）在训练里不碰撞**、左脚壳碰撞（contract `entity_compiled.geoms[139]`）。mujoco 3.16 的 `spec.geom("")` 返回第一个几何，所以要显式禁用才能复现：`hd1910.yaml collision_cfg.extra_disabled_geoms`。
+- mjlab 复位时把 0 rad 目标写进延迟线（XL330 那次已发现）；加上 HD1910 的 goal reset，复位后前 3–6 个物理步所有关节被命令到 0。默认配置仍用 `reset_target: hold`（物理上合理），parity 用 `zeros`。
+
+### 1.3 parity（`scripts/check_parity_hd1910.py`，报告 `outputs/hd1910/parity/report.md`）
+官方训练环境 = `third_party/microduck_rl`@8d0db74 的 `Mjlab-VelStand-Rough-Backlash-MicroDuck`（play cfg）+ 供货商 `hd1910_actuator.py` + bam@62bd8ce，在 `mjlab_microduck/.venv` 里跑（mjlab 1.3.0、mujoco-warp、CPU；用 PYTHONPATH 把 `third_party/` 的三个包放在前面，不改任何文件）。改成可比：平地、去掉所有 DR 事件和课程、只留 time_out、IMU 误差 0 / 延迟 0、lag 固定 4、vin 7.7、掉压 0.1、contract 质量、同样禁用右脚壳。
+| 工况 | 观测重放最大误差 | 闭环关节误差（第 1 / 10 / 50 步） | ωz mjlab / 我们 |
+|---|---|---|---|
+| 悬空（无重力、无接触） | 1.2e-7 | 3.1e-7 / 1.8e-7 / 8.9e-6 rad | +0.007 / +0.007 |
+| vx 0.2 | 3.6e-7 | 3.4e-7 / 7.2e-2 / 1.3e-1 | −0.045 / −0.117 |
+| 零命令 | 1.2e-7 | 3.4e-7 / 1.2e-2 / 5.5e-3 | −0.001 / −0.001 |
+| 原地 ±0.6 | ≤ 7.2e-7 | 第 10 步起 2–3e-2 | +0.328 / +0.325；−0.293 / −0.673 |
+- **观测构造 PASS**（< 1e-6）：SFLP 约定、编码器（电机 + 齿隙）、joint_vel 延迟 1、head / body 命令槽都对。
+- **执行器 + 关节动力学 PASS**：悬空 50 步关节误差 < 1e-5 rad（STS3215 控制律、goal reset、齿隙编码器、`dof_frictionloss` 约束摩擦、加硬的摩擦 solref 都对上）。
+- **接触后发散**，从第一次落脚开始；和 XL330 那次一样是 mjwarp 与 MuJoCo C 的 mesh–plane 接触生成不同（不是参数）。统计上前进速度、停住、左转一致；**右转和前进时的右偏在我们这边约大一倍**。没有为此改几何或物理参数。
+- 1.5 的行为测试覆盖：站、走、停、转、坡、踢、交接在我们这套物理下的表现。不能覆盖：接触模型导致的偏差（偏航率约 2 倍）、训练 DR 分布下的鲁棒性（全部取名义值）、真机的低通 / 电压补偿 / limp。
+
+### 1.4 调了哪些参数、为什么
+- 没有调任何策略或物理参数去凑结果。所有值来自 contract / 训练源码 / 部署配置，见 `configs/robots/hd1910.yaml` 的注释。取舍：
+  - 一个场景只能一个机器人模型：用 walk 的 allcollisions（kick 是在 groundcontact 上训的；只碰撞几何不同，kick 测试结果见报告）。
+  - `target_filter: deploy` 作默认（和供货商真机一致）；训练映射作对照（10 seed：两者都不摔，偏航相同，training 停得快一些：中位 0.50 vs 0.74 s）。**这条需要你确认数据采集用哪个。**
+  - 相机 site 用供货商运行时 kinematics 版（比训练 XML 前 3.75 mm）。
+- walk_test 回写了 `hd1910_walk.yaml` 的 `validated_on` 和 `handoff.settle_s: 1.1`（实测最长站稳时间，供参考；hd1910 的 switcher 不用它）。
