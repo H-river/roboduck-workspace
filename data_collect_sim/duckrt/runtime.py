@@ -36,9 +36,11 @@ class SimRuntime:
         seed: int = 0,
         on_tick: OnTick | None = None,
         extra_spec_fn=None,
+        appearance: dict | None = None,
     ):
         self.cfg = sim_cfg
-        self.backend = SimBackend(sim_cfg, layout=layout, camera_cfg=camera_cfg, seed=seed, extra_spec_fn=extra_spec_fn)
+        self.backend = SimBackend(sim_cfg, layout=layout, camera_cfg=camera_cfg, seed=seed, extra_spec_fn=extra_spec_fn,
+                                  appearance=appearance)
         # role (walk_flat / stand / kick) -> policy; sim.yaml runtime.policies, overridable
         roles = dict(sim_cfg["runtime"]["policies"] if roles is None else roles)
         # With runtime.action_history: shared (HD1910), roles naming the same card share one

@@ -52,13 +52,14 @@ class SimBackend:
         camera_cfg: dict | None = None,
         seed: int = 0,
         extra_spec_fn=None,
+        appearance: dict | None = None,
     ):
         self.cfg = sim_cfg
         self.joint_names = list(OBSERVATION_DOF_ORDER)
         self.rng = np.random.default_rng(seed)
         self.actuator = make_actuator(sim_cfg["actuator"], self.joint_names, rng=self.rng)
         self.world: BuiltWorld = build_world(sim_cfg, self.actuator, layout=layout, camera_cfg=camera_cfg,
-                                             extra_spec_fn=extra_spec_fn)
+                                             extra_spec_fn=extra_spec_fn, appearance=appearance)
         self.model = self.world.model
         self.data = mujoco.MjData(self.model)
         self.rdata = mujoco.MjData(self.model)

@@ -175,20 +175,26 @@ def set_physics_options(o, pc: dict) -> None:
     o.gravity = np.asarray(pc["gravity"], dtype=np.float64)
 
 
-def add_sky_and_light(spec: mujoco.MjSpec) -> None:
-    spec.visual.headlight.diffuse = [0.4, 0.4, 0.4]
-    spec.visual.headlight.ambient = [0.25, 0.25, 0.25]
+def add_sky_and_light(spec: mujoco.MjSpec, appearance: dict | None = None) -> None:
+    """appearance (optional, scene randomisation): {headlight_diffuse, headlight_ambient: float,
+    light_dir: [x, y, z], light_diffuse: float, sky_rgb1, sky_rgb2: [r, g, b]}; missing keys keep
+    the defaults below."""
+    a = appearance or {}
+    hd, ha = a.get("headlight_diffuse", 0.4), a.get("headlight_ambient", 0.25)
+    spec.visual.headlight.diffuse = [hd, hd, hd]
+    spec.visual.headlight.ambient = [ha, ha, ha]
     spec.visual.headlight.specular = [0.0, 0.0, 0.0]
     spec.visual.global_.offwidth = 1280
     spec.visual.global_.offheight = 960
     spec.add_texture(name="skybox", type=mujoco.mjtTexture.mjTEXTURE_SKYBOX,
                      builtin=mujoco.mjtBuiltin.mjBUILTIN_GRADIENT,
-                     rgb1=[0.3, 0.5, 0.7], rgb2=[0.0, 0.0, 0.0], width=512, height=3072)
+                     rgb1=a.get("sky_rgb1", [0.3, 0.5, 0.7]), rgb2=a.get("sky_rgb2", [0.0, 0.0, 0.0]), width=512, height=3072)
     light = spec.worldbody.add_light()
     light.pos = [0.0, 0.0, 3.5]
-    light.dir = [0.0, 0.0, -1.0]
+    light.dir = a.get("light_dir", [0.0, 0.0, -1.0])
     light.type = mujoco.mjtLightType.mjLIGHT_DIRECTIONAL
-    light.diffuse = [0.55, 0.55, 0.55]
+    ld = a.get("light_diffuse", 0.55)
+    light.diffuse = [ld, ld, ld]
 
 
 def add_plain_floor(spec: mujoco.MjSpec) -> None:
@@ -209,10 +215,12 @@ def build_world(
     layout: dict | None = None,
     camera_cfg: dict | None = None,
     extra_spec_fn=None,
+    appearance: dict | None = None,
 ) -> BuiltWorld:
-    """extra_spec_fn(spec) may add test-only geoms (e.g. projection markers) before compile."""
+    """extra_spec_fn(spec) may add test-only geoms (e.g. projection markers) before compile.
+    appearance: optional lighting / sky overrides (add_sky_and_light), default = unchanged."""
     spec = make_robot_spec(sim_cfg, actuator)
-    add_sky_and_light(spec)
+    add_sky_and_light(spec, appearance)
     trunk_z, joints = read_keyframe(sim_cfg)
     start = RobotStart(pos=np.array([0.0, 0.0, trunk_z]), yaw=0.0, joint_pos=joints)
     modules: list[Any] = []
@@ -288,7 +296,8 @@ def apply_layout(spec: mujoco.MjSpec, layout: dict, start: RobotStart):
         return ModuleInstance(id=inst_id, type=d["type"], definition=name, params=params,
                               pos=np.zeros(2), yaw=np.radians(float(entry.get("yaw_deg", 0.0))))
 
-    arena = make({"module": layout["arena"], "id": "arena"}, "arena")
+    # optional arena_params (generated layouts: size, floor / wall colours, checker, texture)
+    arena = make({"module": layout["arena"], "id": "arena", "params": layout.get("arena_params")}, "arena")
     if arena.type != "arena":
         raise LayoutError("layout.arena must refer to a module of type arena")
     W, H = arena.params["size_m"]

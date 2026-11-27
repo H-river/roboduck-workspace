@@ -20,3 +20,4 @@ configs/policies/candidates/
 # recorded datasets stay local; only the recorder self-test report is kept
 outputs/datasets/**/*.json
 !outputs/datasets/check/check_report.json
+outputs/gen_scenes/scenes.json

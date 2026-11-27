@@ -1,0 +1,124 @@
+# Procedural scenes (duckrt/scene/randomize.py, scripts/gen_scenes.py). Every random quantity's
+# range lives here; every sampled value is written into the scene's metadata.
+schema_version: 1
+
+# -- seeds / held-out splits (5.5) -------------------------------------------------------------
+# A scene seed belongs to exactly one split. layout_holdout: layouts never used for training
+# (disjoint seed range). appearance_holdout: disjoint seed range AND appearance drawn only from the
+# held-out choices below (floor / wall / sky palettes, checker sizes, textures) -- combinations
+# never seen in training.
+splits:
+  train: [0, 1000000]
+  layout_holdout: [1000000, 1100000]
+  appearance_holdout: [2000000, 2100000]
+
+templates:                      # template drawn from the seed (weights) unless given explicitly
+  weights: {single_flag: 0.3, two_flags: 0.25, flag_then_kick: 0.25, course: 0.2}
+
+# -- geometry (5.3) ------------------------------------------------------------------------------
+arena:
+  sizes_m: [[3.0, 2.4], [3.6, 2.4], [3.6, 3.0], [4.2, 3.0]]
+  wall_height_m: 0.05
+robot:
+  radius_m: 0.12                # inflation for reachability / keep-out (= builder ROBOT_START_RADIUS_M)
+  start_margin_m: 0.30          # from the walls
+channel_m: 0.30                 # free passage left between any two modules (robot fits through)
+wall_clearance_m: 0.10          # modules (except goals, which sit against a wall) keep this from the wall
+ball:
+  min_wall_m: 0.30              # ball centre from any wall
+  in_front_of_goal_m: [0.45, 0.9]   # ball distance in front of the goal mouth
+  lateral_m: [-0.15, 0.15]
+goal:
+  module: goal_small
+  back_gap_m: [0.02, 0.10]      # gap between the goal's back and its wall (mouth faces the arena)
+flag:
+  modules: {red: flag_red, blue: flag_blue, green: flag_green, yellow: flag_yellow}
+  min_dist_from_start_m: 0.8
+obstacles:
+  modules: [box_20cm, box_wall]
+  count: [1, 2]
+zones:
+  modules: [zone_60x60, zone_60x40]
+  count: [1, 1]
+ramp:
+  # Only because step 1.5 showed the vendor walk passes them with heading hold (10/10 up / down at
+  # 3 and 5 deg, outputs/hd1910/SKILLS_REPORT.md); never steeper than the steepest angle that passed.
+  enabled: true
+  module: ramp_up_down
+  angle_deg: [3.0, 5.0]
+  probability: 0.5              # course template only
+distractors:
+  flag_probability: 0.5         # extra flags of other colours (single_flag / flag_then_kick / course)
+  flag_count: [1, 2]
+  ball_probability: 0.3         # a second ball (kick templates), never the target ball's colour
+  ball_colors: [blue, green, purple, yellow]
+max_attempts: 200               # resampling attempts per scene before giving up
+reachability:
+  resolution_m: 0.05
+  pre_kick_back_m: 0.35         # kick target for planning: this far behind the ball on the shot line
+  pole_radius_m: 0.03           # flag poles block (the mat itself is walkable)
+
+# -- appearance (5.4) ----------------------------------------------------------------------------
+appearance:
+  light:
+    azimuth_deg: [0, 360]
+    elevation_deg: [45, 90]     # 90 = straight down
+    diffuse: [0.35, 0.75]
+    ambient: [0.15, 0.40]       # headlight ambient
+    headlight_diffuse: [0.25, 0.55]
+  floor:
+    checker_m: {train: [0.2, 0.3, 0.5], holdout: [0.4, 0.6]}
+    palettes:                   # [base, alt] RGB, then jittered by value_jitter
+      train: [[[0.62, 0.60, 0.55], [0.57, 0.55, 0.50]], [[0.45, 0.47, 0.50], [0.40, 0.42, 0.45]],
+              [[0.70, 0.66, 0.58], [0.62, 0.58, 0.50]], [[0.35, 0.40, 0.35], [0.30, 0.35, 0.30]]]
+      holdout: [[[0.55, 0.45, 0.40], [0.48, 0.38, 0.33]], [[0.75, 0.75, 0.78], [0.68, 0.68, 0.72]]]
+    value_jitter: 0.05
+    texture_probability: 0.3    # use a texture from assets/textures/ when there is one
+  wall:
+    palettes: {train: [[0.92, 0.92, 0.90], [0.80, 0.82, 0.85], [0.95, 0.90, 0.80]], holdout: [[0.70, 0.75, 0.70]]}
+  sky:
+    palettes: {train: [[[0.3, 0.5, 0.7], [0.0, 0.0, 0.0]], [[0.6, 0.6, 0.6], [0.2, 0.2, 0.2]]],
+               holdout: [[[0.7, 0.5, 0.3], [0.1, 0.05, 0.0]]]}
+  textures_dir: assets/textures
+  # module colour jitter in HSV; the jittered colour must stay nearest to its own palette class
+  module_jitter: {hue: 0.02, sat: 0.10, val: 0.10}
+  color_classes: [red, blue, green, yellow, purple, ball]   # palette names that act as colour labels
+
+camera_perturbation:            # HeadCamera.set_perturbation (2.4); narrow once measured on the robot
+  pitch_deg: [-5.0, 5.0]
+  roll_deg: [-3.0, 3.0]
+  yaw_deg: [-3.0, 3.0]
+  height_m: [-0.015, 0.015]
+  focal_scale: [0.97, 1.03]
+  principal_px: [-10.0, 10.0]   # per axis, full upright resolution
+
+# -- sub-instructions (fixed vocabulary, >= 5 English templates each) -------------------------------
+subinstructions:
+  go_to_flag:
+    - "walk to the {color} flag"
+    - "go to the {color} flag"
+    - "head over to the {color} flag"
+    - "move to the {color} flag"
+    - "find the {color} flag and stand on it"
+    - "get to the {color} flag"
+  kick_ball:
+    - "kick the ball into the goal"
+    - "shoot the ball at the goal"
+    - "score a goal with the ball"
+    - "kick the ball towards the goal"
+    - "put the ball in the goal"
+  kick_ball_colored:            # used when a second ball is present
+    - "kick the {ball_color} ball into the goal"
+    - "shoot the {ball_color} ball at the goal"
+    - "score a goal with the {ball_color} ball"
+    - "kick the {ball_color} ball towards the goal"
+    - "put the {ball_color} ball in the goal"
+  ball_color_names: {ball: orange, blue: blue, green: green, purple: purple, yellow: yellow}
+
+check:                          # scripts/gen_scenes.py --check
+  stand_s: 2.0
+  max_penetration_m: 0.005
+  max_qvel: 50.0
+  tile_px: 224
+  tiles_per_row: 10
+  workers: 8
