@@ -16,7 +16,12 @@
    "geometry_max_px": 0.2283814378689422,
    "geometry_mean_px": 0.17712078590957137,
    "geometry_ok": true,
-   "disk_mb": 1.023993,
+   "decisions": 25,
+   "decisions_expected": 25,
+   "staleness_mean_s": 0.15160000000000587,
+   "staleness_max_s": 0.28500000000000014,
+   "decisions_ok": true,
+   "disk_mb": 1.726698,
    "frames_mb": 0.918089
   },
   {
@@ -35,7 +40,12 @@
    "geometry_max_px": 0.27929490304382865,
    "geometry_mean_px": 0.1499409726017803,
    "geometry_ok": true,
-   "disk_mb": 1.034644,
+   "decisions": 26,
+   "decisions_expected": 26,
+   "staleness_mean_s": 0.11250000000000442,
+   "staleness_max_s": 0.29000000000004533,
+   "decisions_ok": true,
+   "disk_mb": 1.736844,
    "frames_mb": 0.926861
   },
   {
@@ -54,32 +64,38 @@
    "geometry_max_px": 0.3784597521183673,
    "geometry_mean_px": 0.15676354855118904,
    "geometry_ok": true,
-   "disk_mb": 1.066062,
+   "decisions": 27,
+   "decisions_expected": 27,
+   "staleness_mean_s": 0.12148148148148712,
+   "staleness_max_s": 0.2899999999999938,
+   "decisions_ok": true,
+   "disk_mb": 1.777523,
    "frames_mb": 0.954828
   }
  ],
  "overhead": {
   "no_camera": {
    "sim_s": 10.0,
-   "wall_s": 0.2894906870005798,
-   "realtime_factor": 34.543425571337885
+   "wall_s": 0.28376819799996156,
+   "realtime_factor": 35.240030667570984
   },
   "camera_5hz": {
    "sim_s": 10.0,
-   "wall_s": 0.5385223449993646,
-   "realtime_factor": 18.569331603151582
+   "wall_s": 0.48050954100108356,
+   "realtime_factor": 20.811241290165036
   },
   "recorder": {
    "sim_s": 10.0,
-   "wall_s": 0.6102866130004259,
-   "realtime_factor": 16.385743660402103
+   "wall_s": 0.6376755930014042,
+   "realtime_factor": 15.68195507206433
   }
  },
  "checks": {
   "1_recorded": true,
   "2_columns_time_seq_meta": true,
   "3_geometry": true,
-  "4_measured": true
+  "4_measured": true,
+  "6_decision_stream": true
  },
  "same_seed": null,
  "shake": null,

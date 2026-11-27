@@ -60,8 +60,11 @@ class Biquad:
 class ShakeInjector:
     AXES = ("pitch_deg", "roll_deg", "yaw_deg", "height_m")
 
-    def __init__(self, cfg: dict, seed: int, multiplier: float, dt: float):
+    def __init__(self, cfg: dict, seed: int, multiplier: float, dt: float, lead_s: float = 0.0):
+        """lead_s: the offsets returned at t are applied at t + lead_s (HeadCamera interpolates them over the
+        next policy tick): the gait-band copy is advanced by that much (phase 2 pi f0 lead_s) to compensate."""
         self.cfg, self.seed, self.m, self.dt = cfg, int(seed), float(multiplier), float(dt)
+        self.lead_s = float(lead_s)
         self.f0 = float(cfg["gait_freq_hz"])
         self.reset()
 
@@ -97,10 +100,12 @@ class ShakeInjector:
             self.g_prev[k] = g[k]
         self.n += 1
         out = {k: 0.0 for k in self.AXES}
+        psi = w0 * self.lead_s
         if self.m >= 1.0:
             cp, sp = math.cos(self.phi), math.sin(self.phi)
             a = -cp + math.sqrt(cp * cp + self.m ** 2 - 1.0)
-            sh = {k: cp * g[k] + sp * q[k] for k in g}
+            cl, sl = math.cos(self.phi + psi), math.sin(self.phi + psi)
+            sh = {k: cl * g[k] + sl * q[k] for k in g}
             out["pitch_deg"] = a * sh["pitch_deg"]
             out["roll_deg"] = a * sh["roll_deg"]
             out["yaw_deg"] = a * c["yaw_ratio_of_roll"] * sh["roll_deg"]
@@ -115,8 +120,9 @@ class ShakeInjector:
             self.phi = float(np.clip(self.phi + w0 * self.dfreq * self.dt, -pm, pm))
         else:
             self.a = self.m - 1.0
-            out["pitch_deg"] = self.a * g["pitch_deg"]
-            out["roll_deg"] = self.a * g["roll_deg"]
+            cl, sl = math.cos(psi), math.sin(psi)
+            out["pitch_deg"] = self.a * (cl * g["pitch_deg"] + sl * q["pitch_deg"])
+            out["roll_deg"] = self.a * (cl * g["roll_deg"] + sl * q["roll_deg"])
         self.offsets = out
         return out
 

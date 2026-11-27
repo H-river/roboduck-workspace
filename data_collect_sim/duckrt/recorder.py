@@ -69,6 +69,18 @@ ROW_SCHEMA = pa.schema([
     ("base_pos", _vec(F64, 3)), ("base_quat", _vec(F64, 4)), ("base_yaw", F64), ("base_lin_vel", _vec(F64, 3)),
     ("ball_pos", _vec(F64, 3)), ("ball_vel", _vec(F64, 3)),
 ])
+# decision stream (phase 3 supplement step 4, duckrt.frame_select): one row per VLA decision (decision_hz),
+# the steadiest frame of the last window_s ("sel") and the one that would be used without selection
+# ("nosel" = latest candidate); both rendered from 30 fps kinematic snapshots into decision_frames/.
+DECISION_SCHEMA = pa.schema([
+    ("episode_id", pa.string()), ("k", pa.int32()), ("t_decision", F64), ("row_step", pa.int32()),
+    ("image_file", pa.string()), ("t_exposure", F64), ("staleness_s", F64), ("metric", F32),
+    ("cam_ang_vel", _vec(F32, 3)), ("gyro_body_meas", _vec(F32, 3)), ("cam_att_meas", _vec(F32, 2)),
+    ("T_world_cam", _vec(F64, 16)), ("T_robot_cam", _vec(F64, 16)), ("base_pos", _vec(F64, 3)), ("base_yaw", F64),
+    ("cand_t", pa.list_(F64)), ("cand_metric", pa.list_(F32)), ("cand_cam_ang_vel_norm", pa.list_(F32)),
+    ("nosel_image_file", pa.string()), ("nosel_t_exposure", F64), ("nosel_staleness_s", F64), ("nosel_metric", F32),
+    ("nosel_cam_ang_vel", _vec(F32, 3)), ("nosel_T_world_cam", _vec(F64, 16)), ("nosel_T_robot_cam", _vec(F64, 16)),
+])
 # planned, filled by the next phase into labels.parquet (same episode_id / step keys)
 LABEL_SCHEMA = {"target_uv": "float32[2], model-image pixel of the target's ground contact point",
                 "target_valid": "bool, the target point is inside the valid model-image region and visible",
@@ -119,6 +131,8 @@ class Recorder:
             raise RuntimeError("the recorder needs the real-camera model (robot camera config with intrinsics_from)")
         self.debug_types = set(self.cfg.get("debug_segmentation_types") or [])
         self.sensing = load_yaml(CONFIG_DIR / "shake.yaml")["sensing"]
+        self.fsel = load_yaml(CONFIG_DIR / "frame_select.yaml")
+        self.cands = None
         self.overhead_s = 0.0
 
     # -- episode control -----------------------------------------------------------------------
@@ -132,6 +146,7 @@ class Recorder:
         if self.dir.exists():
             shutil.rmtree(self.dir)
         (self.dir / "frames").mkdir(parents=True)
+        (self.dir / "decision_frames").mkdir()
         self.source, self.scene, self.extra_meta = source, dict(scene or {}), dict(extra_meta or {})
         self.rows: list[dict] = []
         self.debug_rows: list[dict] = []
@@ -152,6 +167,13 @@ class Recorder:
         self._sense_rng = np.random.default_rng([int(sseed), 21])
         self._att_hist: list[np.ndarray] = []
         self._snap = self._snapshot()
+        from duckrt.frame_select import SimCandidates
+
+        phase = float(np.random.default_rng([int(sseed), 22]).uniform(0.0, 1.0 / float(self.fsel["camera_fps"])))
+        self._cand_phase = phase
+        self.cands = SimCandidates(rt, self.fsel, keep_s=float(self.fsel["window_s"]) + 0.2, sensing=self.sensing, phase_s=phase)
+        self.decisions: list[dict] = []
+        self.next_dec_t = rt.t + float(self.fsel["window_s"])
         self.active = True
         return self.episode_id
 
@@ -159,10 +181,16 @@ class Recorder:
         """Sticky annotations written into every following row (executor / oracle / script)."""
         self.annotation = {"skill_id": skill_id, "subinstr_text": subinstr_text, "subinstr_id": subinstr_id}
 
+    def _detach(self) -> None:
+        if self.cands is not None:
+            self.cands.detach()
+            self.cands = None
+
     def discard(self) -> None:
         if self.active:
             shutil.rmtree(self.dir, ignore_errors=True)
         self.active = False
+        self._detach()
         self.rt.camera.debug_segmentation = False
 
     def stop(self, success: bool, failure_reason: str | None = None) -> Path:
@@ -170,9 +198,11 @@ class Recorder:
         if not self.active:
             raise RuntimeError("not recording")
         self.active = False
+        self._detach()
         self.rt.camera.debug_segmentation = False
         tbl = pa.Table.from_pylist(self.rows, schema=ROW_SCHEMA)
         pq.write_table(tbl, self.dir / "steps.parquet")
+        pq.write_table(pa.Table.from_pylist(self.decisions, schema=DECISION_SCHEMA), self.dir / "decisions.parquet")
         meta = self._meta(success, failure_reason)
         (self.dir / "meta.json").write_text(json.dumps(meta, indent=1))
         if self.debug_rows:
@@ -223,8 +253,43 @@ class Recorder:
             self.rows.append(self._row(state, command, img_file, img_t, ext))
             self._events = []
             self.next_row_t += self.row_period
+        if state.t >= self.next_dec_t - 1e-9:
+            self._decide(state.t)
+            self.next_dec_t += 1.0 / float(self.fsel["decision_hz"])
         self._snap = self._snapshot()
         self.overhead_s += time.perf_counter() - w0
+
+    def _write_jpg(self, path: Path, img: np.ndarray) -> None:
+        ok, buf = cv2.imencode(".jpg", cv2.cvtColor(img, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, int(self.cfg["jpeg_quality"])])
+        path.write_bytes(buf.tobytes())
+
+    def _decide(self, t_d: float) -> None:
+        """Decision k at t_d (= this tick's state time; only candidates exposed at or before t_d)."""
+        sel = self.cands.select(t_d)
+        if sel is None:
+            return
+        items, cam = self.cands.items, self.rt.camera
+        c, cl = items[sel.index], items[sel.latest_index]
+        k = len(self.decisions)
+        f_sel = f"{k:05d}_sel.jpg"
+        self._write_jpg(self.dir / "decision_frames" / f_sel, self.cands.render(c, cam.width, cam.height))
+        f_nosel = f_sel
+        if sel.latest_index != sel.index:
+            f_nosel = f"{k:05d}_latest.jpg" if self.fsel["recorder"]["render_nosel"] else None
+            if f_nosel:
+                self._write_jpg(self.dir / "decision_frames" / f_nosel, self.cands.render(cl, cam.width, cam.height))
+        win = [items[i] for i in sel.window]
+        self.decisions.append({
+            "episode_id": self.episode_id, "k": k, "t_decision": t_d, "row_step": len(self.rows) - 1,
+            "image_file": f_sel, "t_exposure": c["t"], "staleness_s": sel.staleness, "metric": c["metric"],
+            "cam_ang_vel": c["cam_w"].tolist(), "gyro_body_meas": c["gyro_meas"].tolist(), "cam_att_meas": c["cam_att_meas"].tolist(),
+            "T_world_cam": c["T_world_cam"].ravel().tolist(), "T_robot_cam": c["T_robot_cam"].ravel().tolist(),
+            "base_pos": c["base_pos"].tolist(), "base_yaw": c["base_yaw"],
+            "cand_t": [x["t"] for x in win], "cand_metric": [x["metric"] for x in win],
+            "cand_cam_ang_vel_norm": [float(np.linalg.norm(x["cam_w"])) for x in win],
+            "nosel_image_file": f_nosel, "nosel_t_exposure": cl["t"], "nosel_staleness_s": t_d - cl["t"], "nosel_metric": cl["metric"],
+            "nosel_cam_ang_vel": cl["cam_w"].tolist(), "nosel_T_world_cam": cl["T_world_cam"].ravel().tolist(),
+            "nosel_T_robot_cam": cl["T_robot_cam"].ravel().tolist()})
 
     def _snapshot(self) -> dict:
         b = self.rt.backend
@@ -344,6 +409,8 @@ class Recorder:
                                 "note": "crop used at recording time; duckrt.dataset applies the CURRENT camera_real.yaml crop"},
                        "camera_real_yaml_sha256": _sha256(resolve(c.cfg["intrinsics_from"]))},
             "row_hz": self.cfg["row_hz"], "labels_planned": LABEL_SCHEMA, "sensing": self.sensing,
+            "frame_select": self.fsel, "decisions": {"file": "decisions.parquet", "frames_dir": "decision_frames", "n": len(self.decisions),
+                                                     "camera_phase_s": self._cand_phase},
             "shake": None if c.shake is None else {"multiplier": c.shake.m, "seed": c.shake.seed, "phase0_rad": c.shake.phi0,
                                                    "gait_freq_hz": c.shake.f0, "config": c.shake.cfg},
             **self.extra_meta,

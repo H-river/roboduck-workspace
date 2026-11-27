@@ -1,0 +1,33 @@
+# duckrt/frame_select.py: pick the steadiest recent frame for each VLA decision.
+# enabled only chooses which stream duckrt.dataset reads by default; the recorder always keeps both the
+# fixed-interval frames (rows) and the decision stream (decisions.parquet).
+enabled: false
+decision_hz: 2
+window_s: 0.3                 # candidates exposed in (t_decision - window_s, t_decision]
+camera_fps: 30                # candidate frame rate (mediad raw branch ~29.96 fps)
+# metric values within this of the window minimum count as a tie -> the latest of them (standing still all
+# candidates are ~0 and the strict minimum would pick an arbitrary old frame). 0.05 rad/s x 11.4 ms x 216 px
+# = 0.12 model px of blur.
+tie_tol_rad_s: 0.05
+metric:
+  # trunk_gyro: |(gyro_x, gyro_y)| of the MEASURED trunk gyro (trunk frame, rad/s; = recorder gyro_body_meas)
+  # camera_fk:  |camera_axes_weight . omega_cam|, omega_cam = trunk gyro + head joint rates through the head
+  #             kinematics, camera OpenCV frame (x pitch, y pan, z roll)
+  source: trunk_gyro
+  camera_axes_weight: [1.0, 1.0, 0.0]
+  head_joint_vel: false       # trunk_gyro only: also add head_joint_weight x |head joint velocities|
+  head_joint_weight: 1.0
+  head_joints: [neck_pitch, head_pitch, head_yaw, head_roll]
+recorder:
+  render_nosel: true          # also render the frame that would be used without selection (latest)
+report:                       # scripts/frame_select_report.py
+  windows_s: [0.2, 0.3, 0.5]
+  commands: [vx_0.15, vx_0.2, vx_0.3, vx_0.4, turn_+0.6, turn_-0.6]    # configs/shake.yaml stats.commands
+  multipliers: [1.0, 2.0]
+  seeds: 3
+  settle_s: 3.0
+  measure_s: 20.0
+  exposure_ms: 11.4           # blur length at this exposure (PLACEHOLDER: the locked real exposure)
+  stats_decision_hz: 10       # statistics only: decisions evaluated every 0.1 s (the rule does not depend on the rate)
+  fine_max_ms: 60             # timing threshold search range
+  target_distance_m: 1.0      # staleness -> displacement of a target this far ahead

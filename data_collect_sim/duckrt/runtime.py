@@ -69,6 +69,7 @@ class SimRuntime:
             self.camera = HeadCamera(camera_cfg, self.backend)
         self.render_head = render_head and self.camera is not None
         self.on_tick = on_tick
+        self.on_substep: Callable[["SimRuntime"], None] | None = None   # each physics substep, before stepping (frame_select)
         self.upper_period = 1.0 / float(sim_cfg["runtime"]["upper_hz"])
         od = sim_cfg.get("observation", {}).get("delay_steps", {})
         self.obs_delay_imu = int(od.get("imu", 0))
@@ -140,12 +141,17 @@ class SimRuntime:
             b.set_solver(sv.get("iterations"), sv.get("ls_iterations"))
             self._solver_for = self.switcher.active
         frame = None
+        shake = self.camera is not None and self.camera.shake is not None
         for _ in range(self.decimation(self.switcher.active)):
+            if shake:
+                self.camera.apply_dynamic_at(b.time)
             if self.render_head and b.time >= self.next_frame_t - 1e-9:
                 frame = self.camera.capture()
                 self.last_frame = frame
                 self.frames += 1
                 self.next_frame_t += 1.0 / self.camera.fps
+            if self.on_substep is not None:
+                self.on_substep(self)
             b.step_physics(targets)
         b.forward()
         if self.camera is not None and self.camera.shake is not None:   # dynamic camera shake (duckrt.shake)

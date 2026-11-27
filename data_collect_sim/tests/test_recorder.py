@@ -36,4 +36,19 @@ def test_round_trip(tmp_path):
     assert ep.model_image(0).shape == (224, 224, 3)
     assert ep.column("skill_id")[5] == 0 and ep.row(5)["subinstr_text"] == "walk to the red flag"
     assert ep.meta["camera"]["image_frame"] == "upright" and ep.meta["robot"] == "hd1910"
+    # decision stream (frame_select): 2 Hz after the first window, both streams kept, reader picks by config
+    from duckrt.recorder import DECISION_SCHEMA
+
+    assert ds.stream == "fixed" and ep.stream == "fixed"                # configs/frame_select.yaml enabled: false
+    assert ep.decisions.column_names == [f.name for f in DECISION_SCHEMA]
+    w = ep.meta["frame_select"]["window_s"]
+    assert ep.decisions.num_rows == int((2.0 - w) * ep.meta["frame_select"]["decision_hz"]) + 1
+    st = ep.decision_column("staleness_s")
+    assert np.all((st >= 0) & (st < w + 1e-9))
+    assert np.all(ep.decision_column("metric") <= ep.decision_column("nosel_metric") + 1e-6)
+    assert len(ep.frame_items()) == 10
+    dec = Dataset(tmp_path, stream="decision").episode("t0")
+    items = dec.frame_items()
+    assert len(items) == ep.decisions.num_rows and dec.frame_model_image(items[0]).shape == (224, 224, 3)
+    assert dec.decision_image(0, "nosel").shape == (640, 360, 3)
     rt.backend.close()

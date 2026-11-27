@@ -270,6 +270,8 @@ class HeadCamera:
         if not self.real:
             raise RuntimeError("dynamic shake needs the real-camera model")
         self.shake = injector
+        if injector is not None:
+            injector.lead_s = injector.dt      # offsets are interpolated over the following tick (apply_dynamic_at)
         self.reset_shake()
 
     def reset_shake(self) -> None:
@@ -277,8 +279,19 @@ class HeadCamera:
             self.shake.reset()
         if self.real:
             self.dynamic = self.zero_dynamic()
+            self._dyn_a, self._dyn_b = self.zero_dynamic(), self.zero_dynamic()
+            self._dyn_t0 = float(self.backend.data.time)
             self._dyn_rate_cam = np.zeros(3)
             self._apply_pose()
+
+    def apply_dynamic_at(self, t: float) -> None:
+        """Dynamic offset at time t: linear between the offset applied at the last policy tick and the one
+        computed there (runtime: every physics substep), so the camera moves continuously."""
+        if self.shake is None:
+            return
+        s = min(max((t - self._dyn_t0) / self.shake.dt, 0.0), 1.0)
+        self.dynamic = {k: (1 - s) * self._dyn_a[k] + s * self._dyn_b[k] for k in self._dyn_a}
+        self._apply_pose()
 
     def native_attitude(self, data) -> dict:
         """Camera pitch / roll relative to gravity and height WITHOUT dynamic shake (mount offset included)."""
@@ -304,13 +317,14 @@ class HeadCamera:
     def update_shake(self, data) -> None:
         if self.shake is None:
             return
-        prev = self._local_pose(self.perturbation, self.dynamic)[1]
+        self.apply_dynamic_at(float(data.time))                   # end of the current segment
         off = self.shake.update(self.native_attitude(data))     # cam_angles convention
         # mount convention: + mount roll = - measured roll (checked numerically), pitch / yaw / height same
-        self.dynamic = {"pitch_deg": off["pitch_deg"], "roll_deg": -off["roll_deg"], "yaw_deg": off["yaw_deg"],
-                        "height_m": off["height_m"]}
-        self._apply_pose()
-        now = self.backend.model.cam_quat[self.cid].copy()
+        new = {"pitch_deg": off["pitch_deg"], "roll_deg": -off["roll_deg"], "yaw_deg": off["yaw_deg"], "height_m": off["height_m"]}
+        # next segment: from what is applied now to the new offset, over one policy tick (no jump)
+        self._dyn_a, self._dyn_b, self._dyn_t0 = dict(self.dynamic), new, float(data.time)
+        prev = self._local_pose(self.perturbation, self._dyn_a)[1]
+        now = self._local_pose(self.perturbation, self._dyn_b)[1]
         dq = np.zeros(4)
         mujoco.mju_mulQuat(dq, np.array([prev[0], -prev[1], -prev[2], -prev[3]]), now)
         w = np.zeros(3)

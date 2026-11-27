@@ -9,7 +9,11 @@
    4 corners (meta modules = privileged) with the row's stored T_world_cam and the model K from
    the reader -> area centroid of the projected quadrilateral, vs the mat's centroid in a
    segmentation render taken with that frame (recorder debug); error < geometry_tolerance_px;
-4. disk use per episode, recording overhead on the sim speed.
+4. disk use per episode, recording overhead on the sim speed;
+5. (--shake) the same seed recorded twice gives identical poses / measurable attitude / shake;
+6. decision stream (decisions.parquet, frame_select): one decision per 1 / decision_hz after the first
+   window, selected frame inside the window and no shakier than the latest one, the latest one at most
+   one camera period old, every referenced frame file present.
 """
 
 from __future__ import annotations
@@ -35,7 +39,7 @@ from duckrt.recorder import ROW_SCHEMA  # noqa: E402
 from duckrt.testing import md_table  # noqa: E402
 
 META_KEYS = ["schema_version", "episode_id", "source", "success", "duration_s", "repo", "robot", "policies", "layout",
-             "scene_seed", "randomization", "modules", "camera", "labels_planned"]
+             "scene_seed", "randomization", "modules", "camera", "labels_planned", "sensing", "frame_select", "decisions"]
 
 
 def poly_centroid(P: np.ndarray) -> np.ndarray:
@@ -99,9 +103,25 @@ def check_episode(ep, img_period: float, tol: float) -> dict:
     r["geometry_max_px"] = max(errs) if errs else None
     r["geometry_mean_px"] = float(np.mean(errs)) if errs else None
     r["geometry_ok"] = bool(errs) and max(errs) < tol
+    r.update(check_decisions(ep))
     r["disk_mb"] = sum(f.stat().st_size for f in ep.path.rglob("*") if f.is_file()) / 1e6
     r["frames_mb"] = sum(f.stat().st_size for f in (ep.path / "frames").iterdir()) / 1e6
     return r
+
+
+def check_decisions(ep) -> dict:
+    fs = ep.meta["frame_select"]
+    n = ep.decisions.num_rows
+    dur = float(ep.column("t")[-1] - ep.column("t")[0])
+    n_exp = int(np.floor((dur - fs["window_s"]) * fs["decision_hz"] + 1e-9)) + 1
+    st, nst = ep.decision_column("staleness_s"), ep.decision_column("nosel_staleness_s")
+    m, nm = ep.decision_column("metric"), ep.decision_column("nosel_metric")
+    files = [f for f in list(ep.decision_column("image_file")) + list(ep.decision_column("nosel_image_file")) if f]
+    ok = (abs(n - n_exp) <= 1 and bool(np.all((st >= -1e-9) & (st < fs["window_s"] + 1e-9)))
+          and bool(np.all(nst < 1.0 / fs["camera_fps"] + 0.006)) and bool(np.all(m <= nm + 1e-6))
+          and all((ep.path / "decision_frames" / f).exists() for f in files))
+    return {"decisions": n, "decisions_expected": n_exp, "staleness_mean_s": float(st.mean()) if n else None,
+            "staleness_max_s": float(st.max()) if n else None, "decisions_ok": bool(ok)}
 
 
 def overhead(seconds: float) -> dict:
@@ -181,15 +201,17 @@ def main() -> None:
     }
     if det is not None:
         checks["5_same_seed_identical"] = all(det.values())
+    checks["6_decision_stream"] = all(r["decisions_ok"] for r in res)
     rep = {"episodes": res, "overhead": ov, "checks": checks, "same_seed": det, "shake": args.shake, "pass": all(checks.values())}
     (root / "check_report.json").write_text(json.dumps(rep, indent=1, default=float))
     L = [f"# check_dataset：{'PASS' if rep['pass'] else 'FAIL'}" + (f"（动态抖动 ×{args.shake:g}）" if args.shake is not None else ""), "",
          md_table(["检查", "结果"], [[k, "✔" if v else "✘"] for k, v in checks.items()]), "",
          md_table(["episode", "行", "帧", "列齐全", "t 单调", "帧-行最大时差 s", "seq 连续", "meta", "几何（帧数 / 最大 / 平均 px）",
-                   "磁盘 MB（其中帧）"],
+                   "决策帧（数 / 陈旧均值 / 最大 ms）", "磁盘 MB（其中帧）"],
                   [[r["episode_id"], r["rows"], r["frames"], r["columns_ok"], r["t_monotonic"], r["max_image_row_dt_s"],
                     r["seq_consecutive"], r["meta_ok"],
                     f"{r['geometry_n']} / {r['geometry_max_px']:.2f} / {r['geometry_mean_px']:.2f}" if r["geometry_n"] else "—",
+                    f"{r['decisions']} / {1000 * r['staleness_mean_s']:.0f} / {1000 * r['staleness_max_s']:.0f}" if r["decisions"] else "—",
                     f"{r['disk_mb']:.2f} ({r['frames_mb']:.2f})"] for r in res]), "",
          "## 录制对仿真速度的影响（同一段 vx 0.2 行走，单进程墙钟）", "",
          md_table(["情况", "仿真 s", "墙钟 s", "实时倍率"],

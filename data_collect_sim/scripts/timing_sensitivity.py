@@ -14,7 +14,8 @@ shifted pose -> floor; error = horizontal distance to the true point. Two cases:
 Per command (stand / walking / turning) and dynamic shake multiplier (1.0, 2.0): p50 / p95 by
 distance, the fraction of points visible in the model crop, and the largest |delta| keeping the
 1 m p95 below 5 cm (fine grid). Poses between policy ticks: rotation slerp + linear position.
---frame-select: only at the decision frames chosen by duckrt.frame_select (step 4) vs all ticks.
+--frame-select: also at decisions (configs/frame_select.yaml window, evaluated every 0.1 s): the
+selected frame vs the latest frame (no selection); poses from the ticks and the 30 fps candidates.
 """
 
 from __future__ import annotations
@@ -39,8 +40,10 @@ from duckrt.shake import ShakeInjector  # noqa: E402
 from duckrt.testing import md_table  # noqa: E402
 
 
-def record_poses(rt, cmd, seed, settle_s, measure_s, per_tick=None) -> dict:
+def record_poses(rt, cmd, seed, settle_s, measure_s, per_tick=None, cands=None) -> dict:
     rt.reset(seed=seed)
+    if cands is not None:
+        cands.reset()
     ts, Ts, extra = [], [], []
     nxt = 0.0
     while rt.t < settle_s + measure_s - 1e-9:
@@ -52,7 +55,37 @@ def record_poses(rt, cmd, seed, settle_s, measure_s, per_tick=None) -> dict:
         Ts.append(rt.camera.extrinsics().T_world_cam.copy())
         if per_tick is not None:
             extra.append(per_tick(rt))
-    return {"t": np.array(ts), "T": np.array(Ts), "extra": extra, "t0": settle_s}
+    ts, Ts = np.array(ts), np.array(Ts)
+    if cands is not None and cands.items:                # merge the candidate poses (true, at substeps)
+        ct = np.array([c["t"] for c in cands.items])
+        ts = np.concatenate([ts, ct])
+        Ts = np.concatenate([Ts, np.array([c["T_world_cam"] for c in cands.items])])
+        ts, ui = np.unique(np.round(ts, 9), return_index=True)
+        Ts = Ts[ui]
+    return {"t": ts, "T": Ts, "extra": extra, "t0": settle_s}
+
+
+def decision_grid(t0: float, t_end: float, rate_hz: float, fps: float, seed: int) -> np.ndarray:
+    """Decision instants every 1 / rate_hz, each jittered by U(0, 1 / fps): the control loop is not locked
+    to the camera clock (the latest frame is 0-33 ms old)."""
+    base = np.arange(t0, t_end - 1.0 / fps, 1.0 / rate_hz)
+    return base + np.random.default_rng([seed, 31]).uniform(0.0, 1.0 / fps, len(base))
+
+
+def decision_pairs(cands, t0: float, t_end: float, fs_cfg: dict, window_s: float, rate_hz: float, seed: int = 0):
+    """(selected times, latest times, selections) for decisions every 1 / rate_hz in [t0 + window, t_end]."""
+    from duckrt.frame_select import select_frame
+
+    t, m = cands.arrays()
+    sel, lat, out = [], [], []
+    for td in decision_grid(t0 + window_s, t_end, rate_hz, float(fs_cfg["camera_fps"]), seed):
+        s = select_frame(t, m, td, window_s, float(fs_cfg.get("tie_tol_rad_s", 0.0)))
+        if s is None:
+            continue
+        sel.append(s.t)
+        lat.append(float(t[s.latest_index]))
+        out.append((td, s))
+    return sel, lat, out
 
 
 def _log(R):
@@ -179,10 +212,12 @@ def main() -> None:
     rt = SimRuntime(load_sim_cfg(), camera_cfg=load_camera_cfg(), seed=0)
     dt = rt.policies["walk_flat"].period
     seeds = list(range(1 if args.quick else cfg["seeds"]))
-    fs = None
+    sc = None
     if args.frame_select:
-        from duckrt.frame_select import FrameSelector, decision_times
+        from duckrt.frame_select import SimCandidates
+
         fs_cfg = load_yaml(CONFIG_DIR / "frame_select.yaml")
+        sc = SimCandidates(rt, fs_cfg)
     rep = {"config": cfg, "results": {}}
     rows_main, rows_thr = [], []
     for m in cfg["multipliers"]:
@@ -190,15 +225,11 @@ def main() -> None:
         for name in cfg["commands"]:
             cmd = sh["stats"]["commands"][name]
             acc = {"attitude": [], "full": [], "vis": [], "att_fine": []}
-            acc_sel = {"attitude": [], "att_fine": []} if args.frame_select else None
+            acc_sel = {"sel": [], "nosel": [], "sel_fine": [], "nosel_fine": []} if args.frame_select else None
             for s in seeds:
                 if rt.camera.shake is not None:
                     rt.camera.shake.seed = s
-                per = None
-                if args.frame_select:
-                    from duckrt.frame_select import tick_metric
-                    per = tick_metric
-                run = record_poses(rt, cmd, s, cfg["settle_s"], cfg["measure_s"] / (2 if args.quick else 1), per)
+                run = record_poses(rt, cmd, s, cfg["settle_s"], cfg["measure_s"] / (2 if args.quick else 1), cands=sc)
                 e = errors(run, deltas_ms / 1000, cfg, Km, n)
                 acc["attitude"].append(by_distance(e["attitude"], cfg))
                 acc["full"].append(by_distance(e["full"], cfg))
@@ -206,10 +237,11 @@ def main() -> None:
                 one = {**cfg, "distances_m": [cfg["goal"]["distance_m"]]}
                 acc["att_fine"].append(errors(run, fine_ms / 1000, one, Km, n)["attitude"].reshape(len(fine_ms), -1))
                 if args.frame_select:
-                    times = FrameSelector(fs_cfg).selected_times(run["t"], np.array(run["extra"]), decision_times(run["t0"], run["t"][-1] - 0.11, fs_cfg))
-                    es = errors(run, deltas_ms / 1000, cfg, Km, n, times=times)
-                    acc_sel["attitude"].append(by_distance(es["attitude"], cfg))
-                    acc_sel["att_fine"].append(errors(run, fine_ms / 1000, one, Km, n, times=times)["attitude"].reshape(len(fine_ms), -1))
+                    ts_sel, ts_lat, _ = decision_pairs(sc, run["t0"], run["t"][-1] - 0.11, fs_cfg, fs_cfg["window_s"],
+                                                       fs_cfg["report"]["stats_decision_hz"], seed=s)
+                    for key, times in (("sel", ts_sel), ("nosel", ts_lat)):
+                        acc_sel[key].append(by_distance(errors(run, deltas_ms / 1000, cfg, Km, n, times=times)["attitude"], cfg))
+                        acc_sel[key + "_fine"].append(errors(run, fine_ms / 1000, one, Km, n, times=times)["attitude"].reshape(len(fine_ms), -1))
             att = np.concatenate(acc["attitude"], 2)
             full = np.concatenate(acc["full"], 2)
             vis = np.concatenate(acc["vis"], 1).mean(1)
@@ -219,10 +251,11 @@ def main() -> None:
                    "p50_full": np.percentile(full, 50, axis=2).tolist(), "p95_full": np.percentile(full, 95, axis=2).tolist(),
                    "visible_fraction": vis.tolist(), "threshold_ms_pos_neg": thr}
             if args.frame_select:
-                atts = np.concatenate(acc_sel["attitude"], 2)
-                fines = np.concatenate(acc_sel["att_fine"], 1)
-                res["selected"] = {"p95_attitude": np.percentile(atts, 95, axis=2).tolist(),
-                                   "threshold_ms_pos_neg": threshold_ms(fines, fine_ms, cfg["goal"]["p95_m"])}
+                for key in ("sel", "nosel"):
+                    a_ = np.concatenate(acc_sel[key], 2)
+                    f_ = np.concatenate(acc_sel[key + "_fine"], 1)
+                    res[key] = {"p95_attitude": np.percentile(a_, 95, axis=2).tolist(),
+                                "threshold_ms_pos_neg": threshold_ms(f_, fine_ms, cfg["goal"]["p95_m"])}
             rep["results"][f"m{m:g}/{name}"] = res
             p95 = np.array(res["p95_attitude"])
             for k, dms in enumerate(deltas_ms):
@@ -234,8 +267,9 @@ def main() -> None:
                                   f"{100 * np.array(res['p95_full'])[k, gi]:.1f}"])
             row = [f"×{m:g}", name, f"+{thr[0]:.0f} / −{thr[1]:.0f}", " / ".join(f"{v:.0%}" for v in vis)]
             if args.frame_select:
-                ts = res["selected"]["threshold_ms_pos_neg"]
-                row.insert(3, f"+{ts[0]:.0f} / −{ts[1]:.0f}")
+                tn, ts = res["nosel"]["threshold_ms_pos_neg"], res["sel"]["threshold_ms_pos_neg"]
+                row.insert(3, f"+{tn[0]:.0f} / −{tn[1]:.0f}")
+                row.insert(4, f"+{ts[0]:.0f} / −{ts[1]:.0f}")
             rows_thr.append(row)
             print(f"  m {m:g} {name}: 1 m p95 @ +-33 ms {100 * p95[list(deltas_ms).index(33), gi]:.1f}/{100 * p95[list(deltas_ms).index(-33), gi]:.1f} cm; "
                   f"threshold +{thr[0]:.0f}/-{thr[1]:.0f} ms")
@@ -243,6 +277,9 @@ def main() -> None:
     walk = [k for k in rep["results"] if "/stand" not in k]
     worst = {m: min(min(rep["results"][k]["threshold_ms_pos_neg"]) for k in walk if k.startswith(f"m{m:g}/")) for m in cfg["multipliers"]}
     rep["conclusion_ms"] = worst
+    if args.frame_select:
+        rep["conclusion_fs_ms"] = {m: [min(min(rep["results"][k][key]["threshold_ms_pos_neg"]) for k in walk if k.startswith(f"m{m:g}/"))
+                                       for key in ("nosel", "sel")] for m in cfg["multipliers"]}
     dh = " / ".join(f"{d:g} m" for d in cfg["distances_m"])
     md = [f"# 图像 / IMU 时间错位的地面点误差（hd1910，{len(seeds)} seed × {cfg['measure_s']:g} s，每个策略步一个样本）", "",
           "图像在 t 曝光，反投影用 t + δ 的相机位姿。地面点在相机水平正前方（和左右各 0.25 m）。"
@@ -250,7 +287,11 @@ def main() -> None:
           "**full**：整个位姿取 t + δ（还包括机器人自身移动）。误差 = 反投影点和真值的水平距离；射线打不到地面记 10 m。", "",
           f"## 结论：1 m 处 p95 < {100 * cfg['goal']['p95_m']:.0f} cm 允许的最大错位（attitude，所有行走 / 转向命令里最差的）", "",
           *[f"- 动态抖动 ×{m:g}：**±{v:.0f} ms**" for m, v in worst.items()], "",
-          md_table(["抖动", "命令", "允许错位 +δ / −δ ms", *(["挑帧后"] if args.frame_select else []), f"模型视野内比例（{dh}）"], rows_thr), "",
+          *([f"挑帧（窗口 {fs_cfg['window_s']} s，按 {fs_cfg['report']['stats_decision_hz']} Hz 统计决策）：决策时用最新帧（不挑）vs 挑的帧：",
+             *[f"- 动态抖动 ×{m:g}：不挑 **±{v[0]:.0f} ms** → 挑帧 **±{v[1]:.0f} ms**" for m, v in rep['conclusion_fs_ms'].items()], ""]
+            if args.frame_select else []),
+          md_table(["抖动", "命令", "允许错位 +δ / −δ ms（每个策略步）", *(["决策·不挑", "决策·挑帧"] if args.frame_select else []),
+                    f"模型视野内比例（{dh}）"], rows_thr), "",
           f"## p95 误差 cm（attitude；+δ / −δ），按距离 {dh}；最后一列 full 1 m", "",
           md_table(["抖动", "命令", "δ ms", *[f"{d:g} m" for d in cfg["distances_m"]], "full 1 m"], rows_main), "",
           "p50 和 full 的全部数值在 report.json。0.3 m 的点行走时大多在模型视野外（截取下沿约 0.4 m），误差照几何算。"]
