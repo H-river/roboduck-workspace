@@ -13,11 +13,16 @@ splits:
   appearance_holdout: [2000000, 2100000]
 
 templates:                      # template drawn from the seed (weights) unless given explicitly
-  weights: {single_flag: 0.3, two_flags: 0.25, flag_then_kick: 0.25, course: 0.2}
+  # 2026-11-28 (user): full courses are the main data; the short templates stay for the basic skills.
+  # Was {single_flag: 0.3, two_flags: 0.25, flag_then_kick: 0.25, course: 0.2}.
+  weights: {single_flag: 0.15, two_flags: 0.15, flag_then_kick: 0.2, course: 0.5}
 
 # -- geometry (5.3) ------------------------------------------------------------------------------
 arena:
   sizes_m: [[3.0, 2.4], [3.6, 2.4], [3.6, 3.0], [4.2, 3.0]]
+  # course (2026-11-28): the ramp plus its straight approach / exit (0.5 + 1.6 + 0.8 m) does not fit the
+  # 3.0 x 2.4 arena at a usable angle
+  course_sizes_m: [[3.6, 2.4], [3.6, 3.0], [4.2, 3.0]]
   wall_height_m: 0.05
 robot:
   radius_m: 0.12                # inflation for reachability / keep-out (= builder ROBOT_START_RADIUS_M)
@@ -46,17 +51,53 @@ ramp:
   enabled: true
   module: ramp_up_down
   angle_deg: [3.0, 5.0]
-  probability: 0.5              # course template only
+  probability: 1.0              # course template only (2026-11-28: every course crosses a ramp; was 0.5)
+  # 2026-11-28 (user): a ramp in the scene MUST be walked over. It is one stage ("walk over the ramp",
+  # skill go_to), inserted at a random position before the kick stage. Ramps stay blocked for the A*
+  # (only their ends are entrances, the side rails are walls): the stage path is A* to a point
+  # `approach_m` before one end on the ramp axis, then straight along the axis to `exit_m` past the
+  # other end. Entry end = the one nearer to where the previous stage ended. The straight approach /
+  # exit pieces must be free of every other module (else the scene is resampled).
+  width_m: 0.60                 # 2026-11-28 (user): ramps in generated scenes are 0.6 m wide (module default 0.40)
+  cross:
+    wall_margin_m: 0.20         # approach / exit points this far inside the walls
+    corridor_clearance_m: 0.15  # other modules keep this far (plus the robot radius) from the approach / exit lines
+    align_m: 0.50               # alignment point on the axis this far before the entrance (A* goal of the stage)
+    exit_m: 0.80                # stage path ends this far past the exit (far enough to stay in view after the descent)
 distractors:
   flag_probability: 0.5         # extra flags of other colours (single_flag / flag_then_kick / course)
   flag_count: [1, 2]
   ball_probability: 0.3         # a second ball (kick templates), never the target ball's colour
   ball_colors: [blue, green, purple, yellow]
+# "wait in place" stage (2026-11-28 overnight, decision 3): ~10 % of the episodes get one, at a random position
+# among the stages, lasting duration_s (skill stand); gives the stand class samples.
+wait:
+  probability: 0.10
+  duration_s: [3.0, 6.0]
 max_attempts: 200               # resampling attempts per scene before giving up
 reachability:
   resolution_m: 0.05
-  pre_kick_back_m: 0.35         # kick target for planning: this far behind the ball on the shot line
+  # Kick stage: the stage path ends at the pre-kick stand point, the root this far behind the ball on the
+  # shot line (2026-11-28: stand ~0.3 m before the ball, then head down / detect / walk into the window;
+  # was 0.35 to the ball centre) and offset sideways so the ball is in front of the kicking foot:
+  # root = ball - back u - lat n (u shot direction ball -> goal centre, n its left normal).
+  # 0.042 = hd1910_kick_left task.spawn.offset_xy[1] (left foot). The A* goes to an alignment point
+  # kick_align_m further back on the same line, then straight to the stand point.
+  # Flag stage: the stand point is the mat centre moved this far AWAY from the pole (pole at the mat's +x edge,
+  # 0.17 m from the centre; standing on the centre the next stage's turn hit it). Still on the 0.4 m mat.
+  flag_stand_offset_m: 0.10     # stand point this far from the mat centre (last stage: straight away from the pole)
+  flag_pole_clear_m: 0.25       # ... and at least this far from the pole
+  flag_leave_free_m: 0.60       # before another stage: on the side facing it, with this much free straight line towards it
+  pre_kick_back_m: 0.30
+  pre_kick_lateral_m: 0.042
+  kick_align_m: 0.25            # 2026-11-28: 0.40 put the alignment point too far from the ball direction (out of view)
+  # PROVISIONAL (2026-11-28): the robot starts the kick stage (scene start or previous stage's end) within this
+  # angle of "directly behind the ball" (seen from the goal). From the goal side the path has to go round the
+  # ball, and with the ~54 deg wide model image the ball and the path cannot both stay in view -> under the
+  # rule "no target in view -> search" the robot cannot get round. Open decision (NOTES 第四阶段).
+  kick_approach_max_deg: 45
   pole_radius_m: 0.03           # flag poles block (the mat itself is walkable)
+  pole_margin_m: 0.03           # extra clearance around poles (thin: the swinging feet reached them at robot_radius)
 
 # -- appearance (5.4) ----------------------------------------------------------------------------
 appearance:
@@ -113,7 +154,23 @@ subinstructions:
     - "score a goal with the {ball_color} ball"
     - "kick the {ball_color} ball towards the goal"
     - "put the {ball_color} ball in the goal"
+  cross_ramp:                   # 2026-11-28: the ramp stage
+    - "walk over the ramp"
+    - "cross the ramp"
+    - "go over the ramp"
+    - "walk across the ramp"
+    - "climb over the ramp"
+    - "take the ramp to the other side"
+  wait:                         # 2026-11-28 overnight: the "wait in place" stage (skill stand)
+    - "wait here"
+    - "stop and wait"
+    - "stay where you are"
+    - "hold still for a moment"
+    - "pause here"
+    - "stand still and wait"
   ball_color_names: {ball: orange, blue: blue, green: green, purple: purple, yellow: yellow}
+  # whole-episode task text (meta only; the VLA is conditioned on the per-stage sub-instruction)
+  task_joiner: ", then "
 
 check:                          # scripts/gen_scenes.py --check
   stand_s: 2.0

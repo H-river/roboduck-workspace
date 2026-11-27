@@ -97,12 +97,22 @@ class SimCandidates:
     needed to render it later (qpos, qvel, the camera's local pose incl. the dynamic shake)."""
 
     def __init__(self, rt, cfg: dict | None = None, keep_s: float | None = None, sensing: dict | None = None,
-                 phase_s: float = 0.0):
+                 phase_s: float = 0.0, extra_fn=None):
         """phase_s: first candidate at rt.t + phase_s (the camera clock is not locked to the control loop:
-        give a random phase in [0, 1 / camera_fps) so the latest frame is 0-33 ms old at a decision)."""
+        give a random phase in [0, 1 / camera_fps) so the latest frame is 0-33 ms old at a decision).
+        extra_fn(scratch MjData with the candidate's kinematics) -> dict merged into each snapshot.
+        Every candidate also carries `metric_alt`: the metric of the OTHER source (trunk_gyro <-> camera_fk),
+        so both selections can be recorded (select(..., alt=True))."""
+        import copy
+
         import mujoco
 
         self.rt, self.cfg = rt, cfg or load_cfg()
+        self.extra_fn = extra_fn
+        src = self.cfg["metric"].get("source", "trunk_gyro")
+        self.alt_source = "camera_fk" if src == "trunk_gyro" else "trunk_gyro"
+        self.alt_cfg = copy.deepcopy(self.cfg)
+        self.alt_cfg["metric"]["source"] = self.alt_source
         self.sensing = sensing or load_yaml(CONFIG_DIR / "shake.yaml")["sensing"]
         self.period = 1.0 / float(self.cfg["camera_fps"])
         self.keep_s = keep_s                     # None = keep everything (reports); else a rolling buffer
@@ -180,8 +190,9 @@ class SimCandidates:
         for j in self.head_jid:
             w_world = w_world + s.xaxis[j] * d.qvel[m.jnt_dofadr[j]]
         w_meas = ext.T_world_cam[:3, :3].T @ w_world
-        return {"t": float(d.time), "gyro_meas": g, "head_qd": hv, "cam_w_meas": w_meas,
-                "metric": float(metric(g, hv, self.cfg, w_meas)),
+        extra = self.extra_fn(s) if self.extra_fn is not None else {}
+        return {**extra, "t": float(d.time), "gyro_meas": g, "head_qd": hv, "cam_w_meas": w_meas,
+                "metric": float(metric(g, hv, self.cfg, w_meas)), "metric_alt": float(metric(g, hv, self.alt_cfg, w_meas)),
                 "cam_w": w_cam, "T_world_cam": ext.T_world_cam.copy(), "T_robot_cam": ext.T_robot_cam.copy(),
                 "base_pos": base_pos, "base_yaw": float(yaw_of(qb)),
                 "cam_att_meas": np.array(cam.measurable_attitude(s)) if cam.real else np.full(2, np.nan),
@@ -195,17 +206,18 @@ class SimCandidates:
         return metric(np.array([c["gyro_meas"] for c in self.items]), np.array([c["head_qd"] for c in self.items]), cfg,
                       np.array([c["cam_w_meas"] for c in self.items]))
 
-    def arrays(self) -> tuple[np.ndarray, np.ndarray]:
-        return np.array([c["t"] for c in self.items]), np.array([c["metric"] for c in self.items])
+    def arrays(self, alt: bool = False) -> tuple[np.ndarray, np.ndarray]:
+        k = "metric_alt" if alt else "metric"
+        return np.array([c["t"] for c in self.items]), np.array([c[k] for c in self.items])
 
-    def select(self, t_decision: float, window_s: float | None = None) -> Selection | None:
-        t, mt = self.arrays()
+    def select(self, t_decision: float, window_s: float | None = None, alt: bool = False) -> Selection | None:
+        t, mt = self.arrays(alt)
         return select_frame(t, mt, t_decision, float(window_s if window_s is not None else self.cfg["window_s"]),
                             float(self.cfg.get("tie_tol_rad_s", 0.0)))
 
-    def render(self, item: dict, width: int, height: int) -> np.ndarray:
+    def render(self, item: dict, width: int, height: int, segmentation: bool = False) -> np.ndarray:
         """RGB image of a snapshotted candidate (render copy set to its state; the camera's local pose
-        temporarily set to the snapshotted one)."""
+        temporarily set to the snapshotted one); segmentation=True: (H, W) geom ids (-1 none)."""
         import mujoco
 
         from duckrt.camera import HEAD_CAM
@@ -221,7 +233,16 @@ class SimCandidates:
             mujoco.mj_camlight(m, rd)
             r = b._renderer(width, height)
             r.update_scene(rd, camera=HEAD_CAM, scene_option=b._scene_option)
-            img = r.render().copy()
+            if segmentation:
+                r.enable_segmentation_rendering()
+                try:
+                    seg = r.render().copy()
+                finally:
+                    r.disable_segmentation_rendering()
+                img = seg[..., 0].astype(np.int64)
+                img[seg[..., 1] != int(mujoco.mjtObj.mjOBJ_GEOM)] = -1
+            else:
+                img = r.render().copy()
         finally:
             m.cam_pos[cam.cid], m.cam_quat[cam.cid] = keep
         return img

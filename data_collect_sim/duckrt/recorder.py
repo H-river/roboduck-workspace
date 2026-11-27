@@ -14,9 +14,14 @@ gyro, imu_pitch_roll, joint_pos, joint_vel, head_q); measurable camera / motion 
 gyro_body_meas, see below); truth at the row / exposure time (cam_ang_vel, cam_dyn_offset); command (cmd_mode, cmd, head_cmd,
 body_cmd, cmd_seq, skill_id, subinstr_text, subinstr_id); runtime (phase, fall_flag, events);
 camera (T_world_cam, T_robot_cam: of the frame when there is one, else at the row time);
-privileged (base_pos, base_quat, base_yaw, base_lin_vel, ball_pos, ball_vel). Label columns
-(target point truth, validity, skill truth) are NOT here: the next phase computes them offline
-from the privileged state into labels.parquet (LABEL_SCHEMA documents the plan).
+privileged (base_pos, base_quat, base_yaw, base_lin_vel, ball_pos, ball_vel; ball = the module "ball" when
+there is one, i.e. the TARGET ball, not a distractor). Labels are NOT row columns: an oracle collector
+(scripts/record_oracle.py) logs them into extra tables (log_row -> <name>.parquet, LABEL_SCHEMA).
+
+Schema 3 (2026-11-28, oracle collection): extra tables (labels / visible / decision_labels /
+decision_visible / exec), collector hooks on_frame(step, frame, snapshot) and on_decision(row, variants),
+and the decision stream records the frames chosen by BOTH metrics (trunk_gyro and camera_fk): the
+configured one in the original columns (metric_source), the other in alt_* columns.
 
 Schema 2 (phase 3 supplement): with dynamic camera shake the trunk attitude and the picture no longer
 agree, so two attitudes are kept for the VLA input:
@@ -47,7 +52,7 @@ import pyarrow.parquet as pq
 
 from duckrt.config import CONFIG_DIR, ROOT, load_yaml, resolve
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 F32, F64 = pa.float32(), pa.float64()
 
 
@@ -80,11 +85,42 @@ DECISION_SCHEMA = pa.schema([
     ("cand_t", pa.list_(F64)), ("cand_metric", pa.list_(F32)), ("cand_cam_ang_vel_norm", pa.list_(F32)),
     ("nosel_image_file", pa.string()), ("nosel_t_exposure", F64), ("nosel_staleness_s", F64), ("nosel_metric", F32),
     ("nosel_cam_ang_vel", _vec(F32, 3)), ("nosel_T_world_cam", _vec(F64, 16)), ("nosel_T_robot_cam", _vec(F64, 16)),
+    # schema 3: which metric chose image_file, and the frame chosen by the other metric (alt_*)
+    ("metric_source", pa.string()), ("alt_metric_source", pa.string()), ("cand_metric_alt", pa.list_(F32)),
+    ("alt_image_file", pa.string()), ("alt_t_exposure", F64), ("alt_staleness_s", F64), ("alt_metric", F32),
+    ("alt_cam_ang_vel", _vec(F32, 3)), ("alt_T_world_cam", _vec(F64, 16)), ("alt_T_robot_cam", _vec(F64, 16)),
 ])
-# planned, filled by the next phase into labels.parquet (same episode_id / step keys)
-LABEL_SCHEMA = {"target_uv": "float32[2], model-image pixel of the target's ground contact point",
-                "target_valid": "bool, the target point is inside the valid model-image region and visible",
-                "skill_gt": "int16, skill id (configs/skills.yaml) the oracle would choose"}
+# labels.parquet (one row per saved fixed-interval frame, key episode_id / step) and decision_labels.parquet
+# (one row per decision and frame variant), written by scripts/record_oracle.py from duckrt.ideal_vla:
+LABEL_SCHEMA = {"skill_gt": "int16, skill id (configs/skills.yaml) of the ideal VLA for this frame",
+                "point_uv": "float32[2], model-image pixel of the PATH LOOK-AHEAD point: the farthest point 0.65-0.8 m "
+                            "(configs/oracle.yaml ideal_vla.lookahead_m) along the A* path, or the path's end when nearer, that "
+                            "lies on walkable ground visible in the model image; NOT the target's own contact point. NaN when "
+                            "the label has no point (search)",
+                "point_world": "float64[3], the same point in the world (relabel with another crop / K)",
+                "point_valid": "bool, the label has a point",
+                "reason": "ok / target_not_visible / path_offscreen / no_path",
+                "phase": "executor phase at that frame: follow / search / ramp (train), committed (after a lock), "
+                         "head_down (kick look-down), wait",
+                "train": "bool, the frame is used for training (phase in configs/oracle.yaml collect.train_phases)"}
+# extra tables (log_row); None = schema inferred
+_F2, _F3 = _vec(F32, 2), _vec(F64, 3)
+LABEL_TABLE_SCHEMA = pa.schema([
+    ("episode_id", pa.string()), ("step", pa.int32()), ("t", F64), ("image_file", pa.string()), ("stream", pa.string()),
+    ("k", pa.int32()), ("variant", pa.string()),
+    ("stage", pa.int32()), ("stage_kind", pa.string()), ("subinstr_text", pa.string()), ("skill_gt", pa.int16()),
+    ("skill_name", pa.string()), ("point_valid", pa.bool_()), ("point_uv", _F2), ("point_world", _F3), ("path_s", F32),
+    ("path_len", F32), ("reason", pa.string()), ("target_area_px", pa.int32()), ("phase", pa.string()),
+    ("exec_phase", pa.string()), ("train", pa.bool_()),
+])
+VISIBLE_TABLE_SCHEMA = pa.schema([
+    ("episode_id", pa.string()), ("step", pa.int32()), ("stream", pa.string()), ("k", pa.int32()), ("variant", pa.string()),
+    ("object_id", pa.string()), ("object_type", pa.string()), ("in_image", pa.bool_()), ("area_px", pa.int32()),
+    ("bbox_uv", _vec(pa.int32(), 4)), ("in_view_frac", F32), ("occluded_frac", F32), ("n_facing", pa.int32()),
+    ("n_in_view", pa.int32()), ("n_seen", pa.int32()),
+])
+TABLE_SCHEMAS = {"labels": LABEL_TABLE_SCHEMA, "decision_labels": LABEL_TABLE_SCHEMA,
+                 "visible": VISIBLE_TABLE_SCHEMA, "decision_visible": VISIBLE_TABLE_SCHEMA}
 INDEX_SCHEMA = pa.schema([("episode_id", pa.string()), ("status", pa.string()), ("path", pa.string()),
                           ("source", pa.string()), ("success", pa.bool_()), ("failure_reason", pa.string()),
                           ("duration_s", F64), ("n_rows", pa.int32()), ("n_frames", pa.int32()), ("layout", pa.string()),
@@ -134,6 +170,10 @@ class Recorder:
         self.fsel = load_yaml(CONFIG_DIR / "frame_select.yaml")
         self.cands = None
         self.overhead_s = 0.0
+        self.on_frame = None             # collector hook: (step, FrameMsg, snapshot dict) for every saved frame
+        self.on_decision = None          # collector hook: (decision row, {variant: (candidate, rgb, seg | None)})
+        self.cand_extra_fn = None        # SimCandidates extra_fn (e.g. the executor's measurable camera pose)
+        self.segment = False             # render a segmentation with every frame (labels need it)
 
     # -- episode control -----------------------------------------------------------------------
     def start(self, source: str, episode_id: str | None = None, scene: dict | None = None, extra_meta: dict | None = None) -> str:
@@ -157,8 +197,9 @@ class Recorder:
         rt.render_head = True
         rt.camera.fps = float(self.cfg["image_hz"])
         rt.next_frame_t = rt.t
-        if self.debug_types:
+        if self.debug_types or self.segment:
             rt.camera.debug_segmentation = True
+        self.tables: dict[str, list[dict]] = {}
         self.annotation = {"skill_id": None, "subinstr_text": None, "subinstr_id": None}
         self._events: list[str] = []
         self._kick_prev = rt.switcher.kick is not None
@@ -171,11 +212,16 @@ class Recorder:
 
         phase = float(np.random.default_rng([int(sseed), 22]).uniform(0.0, 1.0 / float(self.fsel["camera_fps"])))
         self._cand_phase = phase
-        self.cands = SimCandidates(rt, self.fsel, keep_s=float(self.fsel["window_s"]) + 0.2, sensing=self.sensing, phase_s=phase)
+        self.cands = SimCandidates(rt, self.fsel, keep_s=float(self.fsel["window_s"]) + 0.2, sensing=self.sensing, phase_s=phase,
+                                   extra_fn=self.cand_extra_fn)
         self.decisions: list[dict] = []
         self.next_dec_t = rt.t + float(self.fsel["window_s"])
         self.active = True
         return self.episode_id
+
+    def log_row(self, table: str, row: dict) -> None:
+        """Append a row to an extra table, written as <episode>/<table>.parquet by stop()."""
+        self.tables.setdefault(table, []).append(row)
 
     def annotate(self, skill_id: int | None = None, subinstr_text: str | None = None, subinstr_id: int | None = None) -> None:
         """Sticky annotations written into every following row (executor / oracle / script)."""
@@ -203,6 +249,9 @@ class Recorder:
         tbl = pa.Table.from_pylist(self.rows, schema=ROW_SCHEMA)
         pq.write_table(tbl, self.dir / "steps.parquet")
         pq.write_table(pa.Table.from_pylist(self.decisions, schema=DECISION_SCHEMA), self.dir / "decisions.parquet")
+        for name, rows in self.tables.items():
+            if rows:
+                pq.write_table(pa.Table.from_pylist(rows, schema=TABLE_SCHEMAS.get(name)), self.dir / f"{name}.parquet")
         meta = self._meta(success, failure_reason)
         (self.dir / "meta.json").write_text(json.dumps(meta, indent=1))
         if self.debug_rows:
@@ -251,6 +300,8 @@ class Recorder:
                 if self.debug_types and "segmentation" in frame.meta:
                     self.debug_rows.append({"step": len(self.rows), **self._debug_centroids(frame)})
             self.rows.append(self._row(state, command, img_file, img_t, ext))
+            if img_file is not None and self.on_frame is not None:
+                self.on_frame(len(self.rows) - 1, frame, self._snap)
             self._events = []
             self.next_row_t += self.row_period
         if state.t >= self.next_dec_t - 1e-9:
@@ -268,16 +319,26 @@ class Recorder:
         sel = self.cands.select(t_d)
         if sel is None:
             return
+        alt = self.cands.select(t_d, alt=True)
         items, cam = self.cands.items, self.rt.camera
-        c, cl = items[sel.index], items[sel.latest_index]
+        c, cl, ca = items[sel.index], items[sel.latest_index], items[alt.index]
         k = len(self.decisions)
         f_sel = f"{k:05d}_sel.jpg"
-        self._write_jpg(self.dir / "decision_frames" / f_sel, self.cands.render(c, cam.width, cam.height))
+        rgb = {sel.index: self.cands.render(c, cam.width, cam.height)}
+        self._write_jpg(self.dir / "decision_frames" / f_sel, rgb[sel.index])
+        files = {sel.index: f_sel}
         f_nosel = f_sel
         if sel.latest_index != sel.index:
             f_nosel = f"{k:05d}_latest.jpg" if self.fsel["recorder"]["render_nosel"] else None
             if f_nosel:
-                self._write_jpg(self.dir / "decision_frames" / f_nosel, self.cands.render(cl, cam.width, cam.height))
+                rgb[sel.latest_index] = self.cands.render(cl, cam.width, cam.height)
+                self._write_jpg(self.dir / "decision_frames" / f_nosel, rgb[sel.latest_index])
+                files[sel.latest_index] = f_nosel
+        if alt.index not in files:
+            f_alt = f"{k:05d}_alt.jpg"
+            rgb[alt.index] = self.cands.render(ca, cam.width, cam.height)
+            self._write_jpg(self.dir / "decision_frames" / f_alt, rgb[alt.index])
+            files[alt.index] = f_alt
         win = [items[i] for i in sel.window]
         self.decisions.append({
             "episode_id": self.episode_id, "k": k, "t_decision": t_d, "row_step": len(self.rows) - 1,
@@ -289,13 +350,26 @@ class Recorder:
             "cand_cam_ang_vel_norm": [float(np.linalg.norm(x["cam_w"])) for x in win],
             "nosel_image_file": f_nosel, "nosel_t_exposure": cl["t"], "nosel_staleness_s": t_d - cl["t"], "nosel_metric": cl["metric"],
             "nosel_cam_ang_vel": cl["cam_w"].tolist(), "nosel_T_world_cam": cl["T_world_cam"].ravel().tolist(),
-            "nosel_T_robot_cam": cl["T_robot_cam"].ravel().tolist()})
+            "nosel_T_robot_cam": cl["T_robot_cam"].ravel().tolist(),
+            "metric_source": self.fsel["metric"].get("source", "trunk_gyro"), "alt_metric_source": self.cands.alt_source,
+            "cand_metric_alt": [x["metric_alt"] for x in win],
+            "alt_image_file": files[alt.index], "alt_t_exposure": ca["t"], "alt_staleness_s": alt.staleness, "alt_metric": ca["metric_alt"],
+            "alt_cam_ang_vel": ca["cam_w"].tolist(), "alt_T_world_cam": ca["T_world_cam"].ravel().tolist(),
+            "alt_T_robot_cam": ca["T_robot_cam"].ravel().tolist()})
+        if self.on_decision is not None:
+            src = self.fsel["metric"].get("source", "trunk_gyro")
+            variants = {}
+            for name, idx in (("nosel", sel.latest_index), (f"sel_{src}", sel.index), (f"sel_{self.cands.alt_source}", alt.index)):
+                if idx in rgb:
+                    seg = self.cands.render(items[idx], cam.width, cam.height, segmentation=True) if self.segment else None
+                    variants[name] = (items[idx], rgb[idx], seg, files[idx])
+            self.on_decision(self.decisions[-1], variants)
 
     def _snapshot(self) -> dict:
         b = self.rt.backend
         ball = None
         for ms in self.rt.backend.world.modules:
-            if ms.type == "ball":
+            if ms.type == "ball" and (ball is None or ms.id == "ball"):   # the target ball when there are two
                 ball = ms
         cam = self.rt.camera
         ext = cam.extrinsics()
@@ -417,6 +491,13 @@ class Recorder:
         })
 
     def _update_index(self, meta: dict, status: str, dest: Path) -> None:
+        import fcntl
+
+        with open(self.root / ".index.lock", "w") as lk:      # several recording processes share one root
+            fcntl.flock(lk, fcntl.LOCK_EX)
+            self._update_index_locked(meta, status, dest)
+
+    def _update_index_locked(self, meta: dict, status: str, dest: Path) -> None:
         p = self.root / "index.parquet"
         rows = pq.read_table(p).to_pylist() if p.exists() else []
         rows = [r for r in rows if r["episode_id"] != meta["episode_id"]]

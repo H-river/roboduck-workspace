@@ -1,0 +1,114 @@
+# Oracle data collection (2026-11-28): ideal VLA (duckrt/ideal_vla.py, a pure label function) ->
+# executor (duckrt/executor.py, all state) -> simulation, recorded by duckrt/recorder.py.
+#   uv run python scripts/record_oracle.py [--templates single_flag flag_then_kick] [--seeds 4] [--root ...]
+# PLACEHOLDER = waits for robot measurements (see NOTES.md, 第四阶段).
+schema_version: 1
+
+ideal_vla:
+  min_target_px: 12             # the stage's target object counts as visible with >= this many model-image pixels
+  # Label point = path look-ahead: the farthest point with arc length in this range along the path (or the path's
+  # end when it is nearer) that lies on walkable ground visible in the model image. The lower end is kept ABOVE
+  # executor.lock_m: then a point nearer than lock_m can only be the path's end (the executor locks on it).
+  # Distances are STRAIGHT-LINE from the robot (arc length would let a point around a bend come nearer than
+  # lock_m); the path's end replaces the look-ahead once the rest of the path is shorter than the upper end.
+  lookahead_m: [0.65, 0.80]
+  lookahead_max_arc_m: 1.2      # do not jump ahead along a path that doubles back
+  corner_min_m: 0.10            # fallback (no path point at lookahead_m): direction of the first path vertex at least
+                                # this far, extended to lookahead_m[0]
+  lookahead_step_m: 0.025
+  ground_check_px: 1            # 3 x 3 window, majority walkable ground
+  search_skill: turn_left       # label without a point (target not visible / path leaves the picture): fixed convention
+  stage_skill: {flag: go_to, cross_ramp: go_to, kick: approach_kick_left}
+  kick_route_skill: go_to       # kick stage, routing (not on the shot-line tail, point not the stand point)
+  kick_corridor_m: 0.25         # kick stage: "on the tail" within this of the shot line
+  corridor_m: 0.15              # duckrt.nav: robot within this of the straight tail -> path = rest of the tail
+
+executor:
+  rate_hz: 10                   # = configs/sim.yaml runtime.upper_hz
+  vla_stale_s: 1.5              # no new VLA point for this long while following -> stand
+  lock_m: 0.60                  # a fresh VLA point nearer than this (flat ground) is locked
+  arrive_m: {flag: 0.07, kick: 0.06, cross_ramp: 0.15}
+  committed:                    # walking to the locked point
+    near_m: 0.20                # closer than this: no in-place turns, |wz| <= near_wz_max (sharp turns here toppled it)
+    near_wz_max: 0.3
+    behind_x: 0.03              # the point fell behind the robot (x < this) while near: arrived
+  confirm:                      # flag: after reaching the locked point, stand and read the next VLA output(s)
+    min_point_m: 0.30           # a point at least this far = not the end (a fallback point was locked): unlock, follow
+    wait_s: 1.2                 # no such point within this time -> stage done
+  follow:
+    vx_max: 0.25
+    vx_min: 0.15                # hd1910 walk does not step below ~0.12 (SKILLS_REPORT)
+    slow_m: 0.5
+    k_yaw: 1.5
+    wz_max: 0.6
+    turn_in_place_deg: 35       # |bearing| above this: turn in place
+    turn_wz: 0.6                # in-place turn: trained range |wz| in [0.4, 1.0]; <= 0.375 does not turn
+  search:
+    wz: {left: 0.9, right: 0.6}  # measured in place: +0.6 -> +0.28 rad/s, -0.6 -> -0.50 (left turns are slow)
+    default_dir: left           # never seen in this stage -> this side; else the side the point was last seen
+    timeout_s: 40.0             # left turns are slow (+0.6 -> +0.28 rad/s measured)
+  camera_model:                 # the executor's T_robot_cam = IMU x head FK x CALIBRATED mount (true mount + residual)
+    residual_pitch_deg: 0.5     # PLACEHOLDER: real_ground_check precision
+    residual_roll_deg: 0.3
+    residual_height_m: 0.005
+  ramp:                         # cross_ramp only (IMU pitch, low-passed while walking straight)
+    pitch_lp_s: 1.0
+    straight_wz_max: 0.3
+    flat_pitch_deg: 0.0         # measured 2026-11-28: flat straight walking -0.03 / +0.06 deg (vx 0.2 / 0.25)
+    up_thresh_deg: 0.5          # measured: 3 deg up -0.84, 5 deg up -1.37 (raw mean); flat lp p1..p99 -0.42..0.31
+    down_thresh_deg: 0.8        # measured: 3 deg down +1.35, 5 deg down +1.54
+    flat_thresh_deg: 0.35
+    flat_after_m: 0.25          # crossing done this far (odometry) after the pitch is flat again
+    dir_point_m: 1.0            # direction-only point distance
+    follow: {vx_max: 0.24, k_yaw: 2.0}
+  kick:
+    settle_s: 0.6
+    head_down_cmd: [-0.55, 0.55, 0.0, 0.0]   # head_cmd: camera ~51 deg down, ball visible, own feet not (NOTES 第三阶段 2.2)
+    head_down_s: 1.2
+    head_up_s: 0.6
+    detect: privileged_noisy    # privileged_noisy (simulation stand-in for the local detection) | lock_odometry (none)
+    detect_noise_m: 0.01        # PLACEHOLDER: local ball detection error (per axis, sigma)
+    foot: left
+    foot_y: 0.042               # hd1910_kick_left task.spawn.offset_xy
+    trigger_x: 0.10             # KICK when the ball estimate is at x <= this ...
+    y_tol: 0.025                # ... and |y - foot_y| <= this (kick_test: y 0.012..0.072 all hit at x 0.06..0.105)
+    abort_x: 0.065
+    y_abort: 0.08               # |y - foot_y| larger than this when the window starts: give up (misaligned)
+    turn_min_deg: 12            # after the detection: turn in place to put the ball on the kicking-foot line if more off
+    turn_tol_deg: 6
+    turn_timeout_s: 4.0
+    window_timeout_s: 8.0
+    vx: 0.15
+    k_vy: 3.0
+    vy_max: 0.15
+    vy_until_x: 0.16            # no lateral command once the ball is nearer than this (straight steps into the kick)
+    k_heading: 2.0
+    wz_max: 0.3
+    after_s: 1.0
+
+odometry:                       # PLACEHOLDER model (true planar motion + drift) until robot odometry is measured
+  trans_scale_sigma: 0.05       # per-episode translation scale error
+  yaw_bias_rad_s_sigma: 0.01    # per-episode yaw-rate bias
+  xy_rw_m_per_sqrt_m: 0.01
+  yaw_rw_rad_per_sqrt_s: 0.005
+
+disturbance:                    # added to the executed command during collection; labels unaffected
+  enabled: true
+  phases: [follow, search, committed, ramp]
+  rate_hz: 0.15                 # segment starts per second (Poisson)
+  duration_s: [1.0, 2.0]
+  wz_bias: [0.10, 0.25]         # rad/s, random sign
+  vx_scale: [0.8, 1.2]
+
+collect:
+  templates: [single_flag, flag_then_kick]
+  seeds: 4                      # per template (seeds 0 .. n-1 of the train split)
+  root: outputs/datasets/oracle_v0
+  workers: 6                    # ~1-1.5 GB each (renderers); the 14 GB machine lost a worker at 10
+  drive_frame: auto             # auto: frame_select.enabled -> its selection, else the latest frame (nosel)
+  shake: random                 # configs/shake.yaml multiplier_range per episode
+  stage_timeout_s: 90.0
+  kick_watch_s: 4.0             # after the kick starts: goal within this
+  end_stand_s: 1.0
+  fail_on: [fall, forbidden_zone, obstacle_contact]
+  train_phases: [follow, search, ramp]

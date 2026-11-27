@@ -213,6 +213,10 @@ class HeadCamera:
             self.perturbation = self.zero_perturbation()
             self.K = self.K_nominal.copy()
             self.mount_bid = backend.model.body(hc["mount_body"]).id
+            # 2026-11-28: never draw sites (flag-centre spheres, the goal-line box, ...) in this model's renders:
+            # MjvOption's default sitegroup shows groups 0-2, which put markers into the head-camera images that
+            # the real field does not have (and covered the flag centre in the segmentation). XL330 unchanged.
+            backend._scene_option.sitegroup[:] = 0
             self.shake = None                       # duckrt.shake.ShakeInjector (dynamic shake), optional
             self.dynamic = self.zero_dynamic()
             self._dyn_rate_cam = np.zeros(3)        # camera-frame (MuJoCo axes) rate of the dynamic offset

@@ -13,8 +13,17 @@ configs/randomize.yaml. Geometry is validated with the builder's own checks (app
 empty MjSpec, LayoutError -> resample) plus: a free channel of `channel_m` between modules, wall
 clearance, ball wall distance, goals against a wall with the mouth facing the arena, and
 reachability (obstacles / zones / goals / ramps / flag poles / balls / walls inflated by the
-robot radius, A* on a grid from the start to every target in order). Ramps are treated as
-blocked for planning (a path around them must exist).
+robot radius, A* on a grid from the start to every target in order).
+
+Ramps (2026-11-28): a ramp in the scene must be walked over, as its own stage ("walk over the ramp",
+skill go_to, `kind: cross_ramp`) inserted at a random position before the kick stage. For the A* the
+ramp stays blocked (its side rails are walls); the stage path is A* to an alignment point before one
+end on the ramp axis, then straight along the axis to a point past the other end (configs/randomize.yaml
+ramp.cross). The kick stage likewise ends with a straight piece on the shot line (alignment point ->
+pre-kick stand point). Each stage carries a `plan`: `astar_goal_xy` (end of the A* part), `tail` (the
+straight points after it, possibly empty) and kind-specific points (flag centre; ramp entry / exit;
+ball, goal, shot direction). The scene also has a whole-episode `task_text` (meta only; the VLA is
+conditioned on the per-stage sub-instructions).
 """
 
 from __future__ import annotations
@@ -48,13 +57,14 @@ class Scene:
     reachability: dict
     samples: dict = field(default_factory=dict)
     attempts: int = 1
+    task_text: str = ""
 
     def meta(self) -> dict:
         lay = {k: v for k, v in self.layout.items() if not k.startswith("_")}
         return _jsonable({"seed": self.seed, "split": self.split, "template": self.template, "layout": lay,
                           "appearance": self.appearance, "camera_perturbation": self.camera_perturbation,
                           "stages": self.stages, "reachability": self.reachability, "samples": self.samples,
-                          "attempts": self.attempts})
+                          "attempts": self.attempts, "task_text": self.task_text})
 
 
 class SceneGenerationError(RuntimeError):
@@ -114,7 +124,9 @@ def _rect_rect_dist(fa, fb) -> float:
 
 
 # -- reachability ----------------------------------------------------------------------------------
-def occupancy(W, H, modules, balls, rcfg, robot_r) -> tuple[np.ndarray, float, np.ndarray]:
+def occupancy(W, H, modules, balls, rcfg, robot_r, exclude=()) -> tuple[np.ndarray, float, np.ndarray]:
+    """Grid of cells the robot centre cannot occupy (module footprints / poles / balls / walls
+    inflated by robot_r). `exclude`: module ids left out (e.g. the ramp, to test its approach)."""
     res = float(rcfg["resolution_m"])
     nx, ny = int(math.ceil(W / res)), int(math.ceil(H / res))
     xs = -W / 2 + (np.arange(nx) + 0.5) * res
@@ -122,6 +134,8 @@ def occupancy(W, H, modules, balls, rcfg, robot_r) -> tuple[np.ndarray, float, n
     X, Y = np.meshgrid(xs, ys)
     occ = (np.abs(X) > W / 2 - robot_r) | (np.abs(Y) > H / 2 - robot_r)
     for m in modules:
+        if m.id in exclude:
+            continue
         if m.type in ("obstacle", "forbidden_zone", "goal", "ramp"):
             fp = m.footprint()
             pad = robot_r
@@ -135,7 +149,7 @@ def occupancy(W, H, modules, balls, rcfg, robot_r) -> tuple[np.ndarray, float, n
             ox, oy = m.params["pole_offset_m"]
             c, s = math.cos(m.yaw), math.sin(m.yaw)
             px, py = m.pos[0] + c * ox - s * oy, m.pos[1] + s * ox + c * oy
-            occ |= np.hypot(X - px, Y - py) <= rcfg["pole_radius_m"] + robot_r
+            occ |= np.hypot(X - px, Y - py) <= rcfg["pole_radius_m"] + rcfg.get("pole_margin_m", 0.0) + robot_r
     for bpos, br in balls:
         occ |= np.hypot(X - bpos[0], Y - bpos[1]) <= br + robot_r
     return occ, res, np.array([-W / 2, -H / 2])
@@ -238,6 +252,7 @@ class _Builder:
         self.rng, self.cfg, self.defs, self.palette, self.W, self.H = rng, cfg, defs, palette, W, H
         self.entries: list[dict] = []
         self.insts: list[ModuleInstance] = []
+        self.keepouts: list[np.ndarray] = []     # thin rectangles (robot centre lines) other modules keep clear of
 
     def _free(self, inst: ModuleInstance, wall_ok: bool = False) -> bool:
         fp = inst.footprint()
@@ -250,7 +265,38 @@ class _Builder:
         for o in self.insts:
             if _rect_rect_dist(fp, o.footprint()) < ch:
                 return False
+        if self.keepouts:
+            kc = self.cfg["robot"]["radius_m"] + self.cfg["ramp"]["cross"]["corridor_clearance_m"]
+            if any(_rect_rect_dist(fp, k) < kc for k in self.keepouts):
+                return False
         return True
+
+    def place_ramp(self, name, params, entry: str, tries=60) -> ModuleInstance | None:
+        """A ramp whose straight approach (align_m before the entry end) and exit (exit_m past the other
+        end) lie inside the arena; both lines become keep-outs for the modules placed after it."""
+        cc = self.cfg["ramp"]["cross"]
+        d = self.defs[name]
+        p = validate_params(d["type"], {**{k: v for k, v in d.items() if k not in ("type", "_file")}, **params}, "ramp")
+        L = p["slope_length_m"] * (2 if p["down_slope"] else 1) + p["top_length_m"]
+        back, front = (cc["align_m"], cc["exit_m"]) if entry == "foot" else (cc["exit_m"], cc["align_m"])
+        m = cc["wall_margin_m"]
+        for _ in range(tries):
+            yaw = float(self.rng.uniform(-math.pi, math.pi))
+            a = np.array([math.cos(yaw), math.sin(yaw)])
+            ext = np.array([-back * a, (L + front) * a])          # segment ends relative to the foot
+            lo = np.array([-self.W / 2 + m, -self.H / 2 + m]) - ext.min(0)
+            hi = np.array([self.W / 2 - m, self.H / 2 - m]) - ext.max(0)
+            if (lo > hi).any():
+                continue
+            pos = self.rng.uniform(lo, hi)
+            inst = self.add("ramp", name, pos, yaw, params)
+            if inst is None:
+                continue
+            for q0, q1 in ((pos - back * a, pos), (pos + L * a, pos + (L + front) * a)):
+                n = np.array([-a[1], a[0]]) * 0.01
+                self.keepouts.append(np.array([q0 - n, q1 - n, q1 + n, q0 + n]))
+            return inst
+        return None
 
     def add(self, inst_id, name, pos, yaw, params=None, wall_ok=False) -> ModuleInstance | None:
         inst = _instance(self.defs, self.palette, inst_id, name, pos, yaw, params)
@@ -311,7 +357,8 @@ class _Builder:
 
 
 def _attempt(rng, cfg, defs, palette, template) -> dict | None:
-    W, H = cfg["arena"]["sizes_m"][int(rng.integers(len(cfg["arena"]["sizes_m"])))]
+    sizes = cfg["arena"].get("course_sizes_m", cfg["arena"]["sizes_m"]) if template == "course" else cfg["arena"]["sizes_m"]
+    W, H = sizes[int(rng.integers(len(sizes)))]
     b = _Builder(rng, cfg, defs, palette, W, H)
     rc = cfg["robot"]
     m = rc["start_margin_m"]
@@ -324,10 +371,13 @@ def _attempt(rng, cfg, defs, palette, template) -> dict | None:
     mfd = cfg["flag"]["min_dist_from_start_m"]
     n_target_flags = {"single_flag": 1, "two_flags": 2, "flag_then_kick": 1, "course": int(rng.integers(1, 3))}[template]
     # order: big things first
+    ramp = None
     if template == "course":
         if cfg["ramp"]["enabled"] and rng.uniform() < cfg["ramp"]["probability"]:
             ang = round(float(rng.uniform(*cfg["ramp"]["angle_deg"])), 2)
-            if b.random_place("ramp", cfg["ramp"]["module"], params={"angle_deg": ang}, min_from=keep) is None:
+            entry = "foot" if rng.uniform() < 0.5 else "far"
+            ramp = b.place_ramp(cfg["ramp"]["module"], {"angle_deg": ang, "width_m": float(cfg["ramp"]["width_m"])}, entry)
+            if ramp is None or math.dist(ramp.pos[:2], keep[0]) < keep[1] or _rect_dist(keep[0], ramp.footprint()) < keep[1]:
                 return None
         for k in range(int(rng.integers(cfg["zones"]["count"][0], cfg["zones"]["count"][1] + 1))):
             zm = cfg["zones"]["modules"][int(rng.integers(len(cfg["zones"]["modules"])))]
@@ -350,7 +400,9 @@ def _attempt(rng, cfg, defs, palette, template) -> dict | None:
         if inst is None:
             return None
         targets.append(inst)
-        stages.append({"skill": "go_to", "target": inst.id, "color": col})
+        stages.append({"skill": "go_to", "kind": "flag", "target": inst.id, "color": col})
+    if ramp is not None:   # the ramp must be walked over: one stage, anywhere before the kick
+        stages.insert(int(rng.integers(len(stages) + 1)), {"skill": "go_to", "kind": "cross_ramp", "target": ramp.id, "entry_end": entry})
     # distractors
     dc = cfg["distractors"]
     if template != "two_flags" and rng.uniform() < dc["flag_probability"]:
@@ -365,7 +417,7 @@ def _attempt(rng, cfg, defs, palette, template) -> dict | None:
             return None
     if kick:
         goal, ball = gb
-        stages.append({"skill": "approach_kick_left", "target": ball.id, "goal": goal.id,
+        stages.append({"skill": "approach_kick_left", "kind": "kick", "target": ball.id, "goal": goal.id,
                        "ball_color": "ball", "second_ball": None if second_ball is None else second_ball.params["color"]})
     # start must be clear of every module (robot radius + half a channel)
     for inst in b.insts:
@@ -379,11 +431,96 @@ def _attempt(rng, cfg, defs, palette, template) -> dict | None:
     return {"layout": layout, "insts": b.insts, "stages": stages, "start": start, "start_yaw": start_yaw, "W": W, "H": H}
 
 
+def ramp_ends(inst) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """(foot centre, far-end centre, unit axis foot -> far) of a ramp module (world xy)."""
+    a = np.array([math.cos(inst.yaw), math.sin(inst.yaw)])
+    L = float(inst.params.get("total_length_m") or (inst.params["slope_length_m"] * (2 if inst.params["down_slope"] else 1)
+                                                     + inst.params["top_length_m"]))
+    foot = np.asarray(inst.pos[:2], float)
+    return foot, foot + L * a, a
+
+
+def ramp_crossing(inst, entry: str, cross_cfg: dict) -> dict:
+    """Planning points for crossing `inst` entering at `entry` ('foot' or 'far')."""
+    foot, far, a = ramp_ends(inst)
+    e0, e1, d = (foot, far, a) if entry == "foot" else (far, foot, -a)
+    al, out = e0 - cross_cfg["align_m"] * d, e1 + cross_cfg["exit_m"] * d
+    return {"entry_end": entry, "astar_goal_xy": al.tolist(), "tail": [e0.tolist(), e1.tolist(), out.tolist()],
+            "align_xy": al.tolist(), "entry_xy": e0.tolist(), "exit_xy": e1.tolist(), "out_xy": out.tolist(),
+            "heading_rad": float(math.atan2(d[1], d[0]))}
+
+
+def pre_kick(ball_xy, goal_xy, rc: dict) -> dict:
+    """Kick planning points: the stand point (root `pre_kick_back_m` behind the ball on the shot line
+    ball -> goal centre, `pre_kick_lateral_m` to the right of it, so the ball is in front of the left
+    foot) and an alignment point `kick_align_m` further back on the same line (end of the A* part)."""
+    ball_xy, goal_xy = np.asarray(ball_xy, float)[:2], np.asarray(goal_xy, float)[:2]
+    u = goal_xy - ball_xy
+    u /= np.linalg.norm(u)
+    n = np.array([-u[1], u[0]])
+    p = ball_xy - rc["pre_kick_back_m"] * u - rc["pre_kick_lateral_m"] * n
+    al = p - rc["kick_align_m"] * u
+    return {"astar_goal_xy": al.tolist(), "tail": [p.tolist()], "align_xy": al.tolist(), "pre_kick_xy": p.tolist(),
+            "ball_xy": ball_xy.tolist(), "goal_xy": goal_xy.tolist(), "shot_dir_rad": float(math.atan2(u[1], u[0]))}
+
+
+def _next_goal(a: dict, si: int, byid: dict, rc: dict, cfg: dict):
+    """Where the stage after si heads first (flag centre / kick or ramp alignment point), or None."""
+    if si + 1 >= len(a["stages"]):
+        return None
+    nx = a["stages"][si + 1]
+    inst = byid[nx["target"]]
+    if nx.get("kind") == "kick":
+        return np.asarray(pre_kick(inst.pos, byid[nx["goal"]].pos, rc)["align_xy"])
+    if nx.get("kind") == "cross_ramp":
+        return np.asarray(ramp_crossing(inst, nx["entry_end"], cfg["ramp"]["cross"])["align_xy"])
+    return np.asarray(inst.pos[:2], float)
+
+
+def _flag_stand_point(inst, a, si, byid, rc, cfg, occ, origin, res) -> np.ndarray:
+    """Stand point on a flag mat: flag_stand_offset_m from the centre, >= flag_pole_clear_m from the pole. Before
+    another stage: the candidate (8 directions) facing that stage's first goal with a free straight line of
+    flag_leave_free_m towards it; else (or last stage): straight away from the pole."""
+    c0 = np.asarray(inst.pos[:2], float)
+    ox, oy = inst.params["pole_offset_m"]
+    pole = c0 + np.array([math.cos(inst.yaw) * ox - math.sin(inst.yaw) * oy, math.sin(inst.yaw) * ox + math.cos(inst.yaw) * oy])
+    d = rc.get("flag_stand_offset_m", 0.0)
+    away = c0 + d * (c0 - pole) / max(np.linalg.norm(c0 - pole), 1e-9)
+    nxt = _next_goal(a, si, byid, rc, cfg)
+    if nxt is None or d <= 0:
+        return away
+    best, score = away, -math.inf
+    for k in range(8):
+        q = c0 + d * np.array([math.cos(k * math.pi / 4), math.sin(k * math.pi / 4)])
+        if np.linalg.norm(q - pole) < rc.get("flag_pole_clear_m", 0.25):
+            continue
+        u = (nxt - q) / max(np.linalg.norm(nxt - q), 1e-9)
+        if not _segment_free(occ, origin, res, q, q + rc.get("flag_leave_free_m", 0.6) * u):
+            continue
+        sc = float((q - c0) @ u)            # on the side of the mat facing the next goal
+        if sc > score:
+            best, score = q, sc
+    return best
+
+
+def _segment_free(occ, origin, res, p0, p1) -> bool:
+    p0, p1 = np.asarray(p0, float), np.asarray(p1, float)
+    n = max(2, int(math.ceil(np.linalg.norm(p1 - p0) / (res / 2))) + 1)
+    for t in np.linspace(0.0, 1.0, n):
+        q = p0 + t * (p1 - p0)
+        i, j = int((q[0] - origin[0]) / res), int((q[1] - origin[1]) / res)
+        if not (0 <= j < occ.shape[0] and 0 <= i < occ.shape[1]) or occ[j, i]:
+            return False
+    return True
+
+
 def _reachability(a: dict, cfg: dict) -> dict | None:
     rc = cfg["reachability"]
     W, H = a["W"], a["H"]
     balls = [(i.pos, i.params["radius_m"]) for i in a["insts"] if i.type == "ball"]
     occ, res, origin = occupancy(W, H, a["insts"], balls, rc, cfg["robot"]["radius_m"])
+    ramp_ids = [i.id for i in a["insts"] if i.type == "ramp"]
+    occ_noramp = occupancy(W, H, a["insts"], balls, rc, cfg["robot"]["radius_m"], exclude=ramp_ids)[0] if ramp_ids else occ
 
     def cell(p):
         return (int(np.clip((p[0] - origin[0]) / res, 0, occ.shape[1] - 1)), int(np.clip((p[1] - origin[1]) / res, 0, occ.shape[0] - 1)))
@@ -392,36 +529,57 @@ def _reachability(a: dict, cfg: dict) -> dict | None:
         return [round(float(origin[0] + (c[0] + 0.5) * res), 3), round(float(origin[1] + (c[1] + 0.5) * res), 3)]
 
     byid = {i.id: i for i in a["insts"]}
-    cur = cell(a["start"])
-    paths, goals = [], []
-    for st in a["stages"]:
+    cur_xy = np.asarray(a["start"], float)
+    cur = cell(cur_xy)
+    paths, goals, plans = [], [], []
+    for si, st in enumerate(a["stages"]):
         inst = byid[st["target"]]
-        if st["skill"] == "go_to":
-            gpt = inst.pos
+        kind = st.get("kind", "flag" if st["skill"] == "go_to" else "kick")
+        if kind == "cross_ramp":
+            pl = ramp_crossing(inst, st["entry_end"], cfg["ramp"]["cross"])   # entry end fixed at placement
+            if not (_segment_free(occ_noramp, origin, res, pl["align_xy"], pl["entry_xy"])
+                    and _segment_free(occ_noramp, origin, res, pl["exit_xy"], pl["out_xy"])):
+                return None
+            if occ[cell(pl["out_xy"])[1], cell(pl["out_xy"])[0]]:
+                return None
+            p = astar(occ, cur, cell(pl["align_xy"]))
+        elif kind == "flag":
+            stand = _flag_stand_point(inst, a, si, byid, rc, cfg, occ, origin, res)
+            pl = {"astar_goal_xy": stand.tolist(), "tail": [], "goal_xy": stand.tolist(), "flag_xy": [float(v) for v in inst.pos[:2]]}
+            p = astar(occ, cur, cell(pl["astar_goal_xy"]))
         else:
-            goal = byid[st["goal"]]
-            gc = goal.pos
-            d = np.asarray(gc) - inst.pos
-            d /= np.linalg.norm(d)
-            gpt = inst.pos - d * rc["pre_kick_back_m"]
-        g = cell(gpt)
-        p = astar(occ, cur, g)
+            pl = pre_kick(inst.pos, byid[st["goal"]].pos, rc)
+            if not _segment_free(occ, origin, res, pl["align_xy"], pl["pre_kick_xy"]):
+                return None
+            amax = rc.get("kick_approach_max_deg")
+            if amax is not None:        # start the kick stage from behind the ball (see configs/randomize.yaml)
+                back = -np.array([math.cos(pl["shot_dir_rad"]), math.sin(pl["shot_dir_rad"])])
+                v = cur_xy - np.asarray(inst.pos[:2], float)
+                if v @ back < math.cos(math.radians(amax)) * np.linalg.norm(v):
+                    return None
+            p = astar(occ, cur, cell(pl["astar_goal_xy"]))
         if p is None:
             return None
-        paths.append([world(c) for c in p])
-        goals.append([round(float(gpt[0]), 3), round(float(gpt[1]), 3)])
-        cur = g
+        end = pl["tail"][-1] if pl["tail"] else pl["astar_goal_xy"]
+        paths.append([world(c) for c in p] + [[round(v, 3) for v in q] for q in pl["tail"]])
+        goals.append([round(float(end[0]), 3), round(float(end[1]), 3)])
+        plans.append(pl)
+        cur_xy = np.asarray(end, float)
+        cur = cell(cur_xy)
     return {"resolution_m": res, "origin": origin.tolist(), "shape": list(occ.shape), "robot_radius_m": cfg["robot"]["radius_m"],
             "occupancy_rows": ["".join("1" if v else "0" for v in row) for row in occ],
-            "stage_goals": goals, "paths": paths,
-            "note": "row j = y index (south -> north), column i = x index; ramps treated as blocked"}
+            "stage_goals": goals, "paths": paths, "stage_plans": plans,
+            "note": "row j = y index (south -> north), column i = x index; ramps blocked for the A*, crossed along their axis "
+                    "(cross_ramp stage: A* path to the approach point + entry, exit, out points)"}
 
 
 def _subinstructions(rng, cfg, stages) -> list[dict]:
     sc = cfg["subinstructions"]
     out = []
     for k, st in enumerate(stages):
-        if st["skill"] == "go_to":
+        if st.get("kind") == "cross_ramp":
+            key, fmt = "cross_ramp", {}
+        elif st["skill"] == "go_to":
             key = "go_to_flag"
             fmt = {"color": st["color"]}
         else:
@@ -479,8 +637,11 @@ def generate(seed: int, template: str | None = None, cfg: dict | None = None) ->
     cam = {k: float(crng.uniform(*cp[k])) for k in ("pitch_deg", "roll_deg", "yaw_deg", "height_m", "focal_scale")}
     cam["principal_px"] = [float(crng.uniform(*cp["principal_px"])), float(crng.uniform(*cp["principal_px"]))]
     stages = _subinstructions(crng, cfg, a["stages"])
+    for st, pl in zip(stages, reach["stage_plans"]):
+        st["plan"] = pl
+    task_text = cfg["subinstructions"].get("task_joiner", ", then ").join(st["text"] for st in stages)
     samples = {"arena_size_m": [a["W"], a["H"]], "start": [float(a["start"][0]), float(a["start"][1])],
                "start_yaw_rad": a["start_yaw"], "module_colors": colors, "arena_colors": arena_cols,
                "rejections": reasons}
     return Scene(seed=int(seed), split=split, template=template, layout=layout, appearance=look, camera_perturbation=cam,
-                 stages=stages, reachability=reach, samples=samples, attempts=attempt)
+                 stages=stages, reachability=reach, samples=samples, attempts=attempt, task_text=task_text)

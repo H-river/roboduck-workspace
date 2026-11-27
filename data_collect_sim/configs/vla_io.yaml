@@ -1,0 +1,51 @@
+# VLA input / output FORMAT CONTRACT (2026-11-28 overnight). Collection, labelling, training and evaluation take every
+# encoding / decoding from duckrt/vla_io.py, which reads this file; nothing else may define them.
+# Bump `version` on any change; the version and the file's sha256 go into every dataset and every model checkpoint.
+version: 1
+
+image:
+  frame: model                  # duckrt/preprocess.py model image: 224 x 224, pixel centres at integer (u, v)
+  size: 224
+  patch: 14                     # DINOv2-S/14 patches
+  grid: 16                      # 16 x 16 = 256 patches
+
+position:                       # position head: 256 logits (one per patch, index = row * 16 + col)
+  # row = floor((v + 0.5) / 14), col = floor((u + 0.5) / 14); offset dx = ((u + 0.5) mod 14) / 14, dy likewise.
+  # Soft label (not stored; built at training time from patch_index): Gaussian over the patch grid centred on the
+  # target patch, sigma in patches, normalised to sum 1.
+  soft_label_sigma_patches: 1.0
+offset:                         # offset head: (dx, dy) per patch through a sigmoid, in [0, 1); L1 on the target patch only
+  activation: sigmoid
+
+skills:
+  source: configs/skills.yaml   # ids 0..7 in that order (frozen prefix)
+  n: 8
+  needs_point: [go_to, approach_kick_left]
+  # classes that have data; the logits of all others are masked (set to -inf) in training and decoding
+  with_data: [go_to, turn_right, stand, approach_kick_left]
+  # approach_kick_left is masked as well when the kick stage fails its gate (dataset stats.json: kick_gate_passed)
+
+labels:                         # ground-truth fields of every labelled frame
+  target_uv: "float32[2], model-image pixel (u, v); NaN when there is no point"
+  patch_index: "int16 0..255 (-1 when no point)"
+  patch_offset: "float32[2] in [0, 1) (NaN when no point)"
+  skill_id: "int16 0..7"
+  point_valid: "bool: the skill needs a point and the point is inside the valid model-image region"
+  phase: "vla / committed / look_down / kick / settle"
+  train_mask: "bool: phase == vla (and the stage succeeded: stage_ok, applied at export)"
+phases: [vla, committed, look_down, kick, settle]
+train_phases: [vla]
+
+inputs:
+  image: model                  # uint8 [224, 224, 3] RGB
+  instruction:
+    text: subinstr_text         # the per-stage sub-instruction
+    vocab: fixed                # every template of configs/randomize.yaml subinstructions, expanded; id = index (vla_io.instruction_vocab)
+  attitude:
+    default: cam_att_meas       # [pitch, roll] of the camera relative to gravity as the robot computes it
+    alternatives: [imu_pitch_roll]
+    unit: rad                   # (the recorder stores cam_att_meas in degrees; export converts)
+
+decode:                         # model output -> (u, v): argmax patch + its offset; p_point = softmax peak of the position
+                                # head, p_skill = softmax max of the (masked) skill head
+  point_from: argmax
