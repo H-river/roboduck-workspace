@@ -15,7 +15,6 @@ import os
 import sys
 import time
 from collections import Counter, defaultdict
-from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 os.environ.setdefault("MUJOCO_GL", "egl")
@@ -74,8 +73,10 @@ def main():
             if a.ideal:
                 jobs.append({"cfg": cfg, "seed": seed, "template": t, "root": str(root / "ideal"), "eid": f"ideal_{t}_s{seed}", "onnx": None})
     t0 = time.time()
-    with ProcessPoolExecutor(max_workers=a.workers, max_tasks_per_child=2) as pool:
-        res = list(pool.map(job, jobs))
+    import multiprocessing as mp
+
+    with mp.get_context("spawn").Pool(processes=a.workers, maxtasksperchild=2) as pool:
+        res = list(pool.imap_unordered(job, jobs))
     for r in res:
         if r.get("traceback"):
             print(r["traceback"])

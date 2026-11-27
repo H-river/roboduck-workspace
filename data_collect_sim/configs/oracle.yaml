@@ -29,7 +29,11 @@ executor:
   rate_hz: 10                   # = configs/sim.yaml runtime.upper_hz
   settle_s: 0.5                 # stand after a stage switch (phase settle, not for training)
   vla_stale_s: 1.5              # no new VLA point for this long while following -> stand and wait
-  lock_m: 0.60                  # a fresh VLA point nearer than this (flat ground) is locked
+  lock_m: 0.60                  # a fresh VLA point nearer than this (flat ground) is locked, if it is stationary:
+  stationary:                   # the same world point (odometry frame) as the previous output while the robot walked
+    tol_m: 0.06                 # (the path's end / the ball stay put; look-ahead and pulled-back points move along)
+    min_robot_move_m: 0.04
+    max_gap_s: 1.2
   arrive_m: {flag: 0.07, kick: 0.05, cross_ramp: 0.15}
   follow:
     vx_max: 0.25
@@ -62,7 +66,7 @@ executor:
     hold_s: 0.8                 # entering "on the ramp": the deviation must hold this long (straight walking)
     leave_hold_s: 0.4           # leaving: back within flat_thresh this long
     ramp_len_m: 1.6             # ramp_up_down module: 0.6 up + 0.4 top + 0.6 down (all generated ramps)
-    lock_after_m: 1.9           # cross_ramp: the path's end may be locked after the descent, or after this much odometry
+    odo_after_m: 0.4            # completion without a detected descent: ramp_len_m + this walked since the climb, flat again
     flat_thresh_deg: 0.35
     flat_after_m: 0.25          # crossing done this far (odometry) after the pitch is flat again
     dir_point_m: 1.0            # direction-only point distance
@@ -79,16 +83,18 @@ executor:
     max_detect_fail: 2
     foot: left
     foot_y: 0.042               # hd1910_kick_left task.spawn.offset_xy
-    bias_comp_deg: 3.7          # SKILLS_REPORT: kick after walking goes -3.7 +- 2.5 deg (right) -> aim this much left
+    bias_comp_deg: 8.8          # SKILLS_REPORT: kick from standing goes -8.8 +- 1.0 deg (right) -> aim this much left
     turn_tol_deg: 6
     turn_timeout_s: 4.0
-    trigger_x: 0.10             # KICK when the ball estimate is at x <= this ...
+    stop_x: 0.10                # stop walking when the ball estimate is at x <= this (the stop carries < 1 cm) ...
     y_tol: 0.03                 # ... and |y - foot_y| <= this (kick_test: y 0.012..0.072 all hit at x 0.06..0.105)
     straight_x: 0.16            # ball nearer than this: straight steps only (kicking out of a turn toppled the robot)
     k_lat_rad_per_m: 4.0        # farther: heading offset towards the foot line, at most lat_max_deg
     lat_max_deg: 12
     face_tol_deg: 12            # arrival: face the locked point (turn in place) before looking down
-    abort_x: 0.065
+    stop_s: 0.6                 # ... stand this long, then KICK from standing if the ball is in the window
+    window_x_max: 0.11          # kick window x (kick_test: 0.06-0.105 all hit, 0.12 mostly missed)
+    abort_x: 0.06
     window_timeout_s: 8.0
     vx: 0.15
     k_heading: 2.0

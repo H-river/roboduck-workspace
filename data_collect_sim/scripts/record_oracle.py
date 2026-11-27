@@ -16,7 +16,6 @@ import os
 import sys
 import time
 from collections import Counter, defaultdict
-from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 os.environ.setdefault("MUJOCO_GL", "egl")
@@ -185,8 +184,11 @@ def main() -> None:
             for t in (args.templates or cc["templates"]) for s in range(args.seeds or cc["seeds"])]
     t0 = time.time()
     eps = []
-    with ProcessPoolExecutor(max_workers=args.workers or cc["workers"], max_tasks_per_child=4) as pool:
-        for e in pool.map(run_job, jobs):
+    import multiprocessing as mp
+
+    # multiprocessing.Pool (spawn): ProcessPoolExecutor(max_tasks_per_child=...) hung after replacing workers (CPython 3.13)
+    with mp.get_context("spawn").Pool(processes=args.workers or cc["workers"], maxtasksperchild=2) as pool:
+        for e in pool.imap_unordered(run_job, jobs):
             print(f"  {e['episode_id']}: {'ok' if e['ok'] else 'FAILED ' + str(e['fail'])}  "
                   + "; ".join(f"{r['kind']} {r['reason']} {r['t']:.1f}s" for r in e["stages"]), flush=True)
             if e.get("traceback"):

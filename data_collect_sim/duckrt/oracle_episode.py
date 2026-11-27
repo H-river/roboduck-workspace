@@ -34,9 +34,11 @@ def run_episode(cfg: dict, seed: int, template: str | None, root: str, episode_i
     (model_image uint8, subinstr_text, att_rad) -> (skill_id, uv | None, info) (e.g. duckrt.vla_policy.OnnxVLA) drives it,
     on the same frames, with the same delay; labels are still the ideal VLA's (agreement in exec / policy tables)."""
     set_robot("hd1910")
+    import mujoco
+
     from duckrt import vla_io
     from duckrt.camera import robot_frame
-    from duckrt.evaluation import fallen
+    from duckrt.evaluation import _fall_height
     from duckrt.executor import Disturbance, Executor, Odometry, label_phase, se2_inv_apply, wrap
     from duckrt.ideal_vla import VlaInput, ideal_vla
     from duckrt.messages import Mode
@@ -113,6 +115,28 @@ def run_episode(cfg: dict, seed: int, template: str | None, root: str, episode_i
     geom_mod = {m.geom(g).id: (inst.id, inst.type, g) for inst in b.world.modules for g in inst.geoms}
     balls = {inst.id: m.jnt_qposadr[m.joint(f"mod_{inst.id}_free").id] for inst in b.world.modules if inst.type == "ball"}
     zones = [inst.footprint() for inst in b.world.modules if inst.type == "forbidden_zone"]
+    walk_geoms = set(int(g) for g in vis.ground_ids)
+    _gid = np.zeros(1, dtype=np.int32)
+    _grp = np.array([1, 1, 0, 0, 0, 0], dtype=np.uint8)
+
+    def ground_z(x: float, y: float) -> float:
+        """Height of the WALKABLE surface (floor, mats, zones, ramp surfaces) under (x, y). backend.ground_height takes
+        any group-0 geom, so under a flag's cloth / pole it reported ~0.2 m (false falls, wrong label heights)."""
+        z0 = 2.0
+        for _ in range(6):
+            d = mujoco.mj_ray(m, b.data, np.array([x, y, z0]), np.array([0.0, 0.0, -1.0]), _grp, 1, -1, _gid)
+            if d < 0:
+                return 0.0
+            if int(_gid[0]) in walk_geoms:
+                return float(z0 - d)
+            z0 = z0 - d - 1e-4
+        return 0.0
+
+    fall_h = _fall_height()
+
+    def fallen_now() -> bool:
+        p_ = b.base_pos()
+        return bool(rt.switcher.fall_flag or b.has_nan() or p_[2] - ground_z(float(p_[0]), float(p_[1])) < fall_h)
     split = scene.split
     eid = episode_id or f"{split}_s{int(seed):07d}_{template}"
 
@@ -148,7 +172,7 @@ def run_episode(cfg: dict, seed: int, template: str | None, root: str, episode_i
         inp = VlaInput(stage_kind=st["kind"], subinstr_text=st["text"], target_ids=(st["target"],) if st.get("target") else (),
                        visible=objs, ground_mask=vis.ground_mask(seg_m), T_world_cam=T_wc, K_model=K,
                        robot_xy=np.asarray(robot_xy[:2], float), valid_mask=valid_mask, target_xy=txy)
-        return ideal_vla(inp, navs[si], b.ground_height, cfg, skill_ids), objs, si, st
+        return ideal_vla(inp, navs[si], ground_z, cfg, skill_ids), objs, si, st
 
     def label(stream, step, t, img, k, out, objs, si, st, att_deg, pr_rad, w_cam, stale, T_wc):
         ph = label_phase(ex.phase)
@@ -329,7 +353,7 @@ def run_episode(cfg: dict, seed: int, template: str | None, root: str, episode_i
                     finish_stage(False, "timeout")
                     break
         rt.tick()
-        if fallen(rt):
+        if fallen_now():
             finish_stage(False, "fall")
             break
         p = b.base_pos()[:2]

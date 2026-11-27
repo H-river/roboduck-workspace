@@ -23,7 +23,6 @@ import shutil
 import sys
 import time
 from collections import Counter, deque
-from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
 from pathlib import Path
 
 os.environ.setdefault("MUJOCO_GL", "egl")
@@ -77,6 +76,7 @@ def main() -> None:
     ap.add_argument("--worker-gb", type=float, default=1.6)
     ap.add_argument("--disk-cap-gb", type=float, default=None)
     ap.add_argument("--set", nargs="*", default=[])
+    ap.add_argument("--templates", nargs="*", default=None, help="only seeds whose template (from configs/randomize.yaml weights) is one of these")
     a = ap.parse_args()
     root = resolve(a.root)
     root.mkdir(parents=True, exist_ok=True)
@@ -95,12 +95,14 @@ def main() -> None:
     stop_file = ROOT / "outputs" / "overnight" / "STOP_COLLECT"
     (root / "collect_config.json").write_text(json.dumps({"args": vars(a), "oracle_cfg": cfg, "disk_cap_gb": cap}, indent=1))
 
+    from duckrt.scene.randomize import template_of
+
     def jobs():
         for split, n in (("layout_holdout", a.holdout), ("appearance_holdout", a.holdout), ("train", a.train_max)):
             k = sum(v for (s, _), v in counts.items() if s == split)
             seed = SPLIT_START[split]
             while k < n:
-                if seed not in done:
+                if seed not in done and (a.templates is None or template_of(seed) in a.templates):
                     k += 1
                     yield {"cfg": cfg, "seed": seed, "template": None, "root": str(root), "split": split}
                 seed += 1
@@ -113,7 +115,34 @@ def main() -> None:
     pending = {}
     exhausted = False
     reason = "all jobs done"
-    with ProcessPoolExecutor(max_workers=a.workers, max_tasks_per_child=a.per_worker) as pool:
+    import multiprocessing as mp
+    import queue as _q
+
+    done_q: _q.Queue = _q.Queue()
+
+    def record(j, e):
+        nonlocal n_done
+        n_done += 1
+        ok = bool(e["ok"])
+        hist.append(ok)
+        counts[(j["split"], ok)] += 1
+        rec = {"seed": j["seed"], "split": j["split"], "episode_id": e["episode_id"], "template": e.get("template"), "ok": ok,
+               "fail": e.get("fail"), "stages": [(s["kind"], s["reason"], round(s["t"], 1)) for s in e.get("stages", [])],
+               "duration_s": e.get("duration_s"), "path": e.get("path"), "finished": dt.datetime.now().isoformat(timespec="seconds")}
+        if e.get("traceback"):
+            rec["traceback"] = e["traceback"][-2000:]
+        with open(ledger, "a") as fh:
+            fh.write(json.dumps(rec) + "\n")
+        if n_done % 10 == 0 or not ok:
+            el = time.time() - t0
+            cs = ", ".join(f"{s}:{'ok' if o else 'fail'} {v}" for (s, o), v in sorted(counts.items()))
+            print(f"[collect] {dt.datetime.now():%H:%M:%S} done {n_done} ({n_done / el * 3600:.0f}/h); {cs}; "
+                  f"last: {rec['episode_id']} {'ok' if ok else rec['fail']}; mem {mem_available_gb():.1f} GB", flush=True)
+
+    # multiprocessing.Pool (spawn, maxtasksperchild): ProcessPoolExecutor(max_tasks_per_child=...) hung after replacing workers
+    pool = mp.get_context("spawn").Pool(processes=a.workers, maxtasksperchild=a.per_worker)
+    in_flight = 0
+    try:
         while True:
             stop = None
             if deadline and time.time() > deadline:
@@ -125,7 +154,7 @@ def main() -> None:
             if stop:
                 reason = stop
                 break
-            while not exhausted and len(pending) < a.workers:
+            while not exhausted and in_flight < a.workers:
                 if mem_available_gb() < a.min_free_gb + a.worker_gb:
                     break
                 if n_done % 20 == 0 and dir_gb(root) > cap:
@@ -137,42 +166,30 @@ def main() -> None:
                 except StopIteration:
                     exhausted = True
                     break
-                pending[pool.submit(run_job, j)] = j
-            if not pending:
+                pool.apply_async(run_job, (j,), callback=lambda e, j=j: done_q.put((j, e)),
+                                 error_callback=lambda err, j=j: done_q.put((j, {"episode_id": f"s{j['seed']}", "ok": False,
+                                                                               "fail": f"pool error {err}", "stages": []})))
+                in_flight += 1
+            if in_flight == 0:
                 if exhausted:
                     break
                 time.sleep(5)
                 continue
-            fin, _ = wait(list(pending), timeout=30, return_when=FIRST_COMPLETED)
-            for f in fin:
-                j = pending.pop(f)
-                e = f.result()
-                n_done += 1
-                ok = bool(e["ok"])
-                hist.append(ok)
-                counts[(j["split"], ok)] += 1
-                rec = {"seed": j["seed"], "split": j["split"], "episode_id": e["episode_id"], "template": e.get("template"), "ok": ok,
-                       "fail": e.get("fail"), "stages": [(s["kind"], s["reason"], round(s["t"], 1)) for s in e.get("stages", [])],
-                       "duration_s": e.get("duration_s"), "path": e.get("path"), "finished": dt.datetime.now().isoformat(timespec="seconds")}
-                if e.get("traceback"):
-                    rec["traceback"] = e["traceback"][-2000:]
-                with open(ledger, "a") as fh:
-                    fh.write(json.dumps(rec) + "\n")
-                if n_done % 10 == 0 or not ok:
-                    el = time.time() - t0
-                    print(f"[collect] {dt.datetime.now():%H:%M:%S} done {n_done} ({n_done / el * 3600:.0f}/h); "
-                          f"{dict((f'{s}:{"ok" if o else "fail"}', v) for (s, o), v in sorted(counts.items()))}; "
-                          f"last: {rec['episode_id']} {'ok' if ok else rec['fail']}; mem {mem_available_gb():.1f} GB", flush=True)
-        if pending:
-            print(f"[collect] stopping ({reason}); waiting for {len(pending)} running episodes", flush=True)
-            for f in pending:
-                e = f.result()
-                j = pending[f]
-                with open(ledger, "a") as fh:
-                    fh.write(json.dumps({"seed": j["seed"], "split": j["split"], "episode_id": e["episode_id"], "template": e.get("template"),
-                                         "ok": bool(e["ok"]), "fail": e.get("fail"),
-                                         "stages": [(s["kind"], s["reason"], round(s["t"], 1)) for s in e.get("stages", [])],
-                                         "path": e.get("path"), "finished": dt.datetime.now().isoformat(timespec="seconds")}) + "\n")
+            try:
+                j, e = done_q.get(timeout=30)
+            except _q.Empty:
+                continue
+            in_flight -= 1
+            record(j, e)
+        if in_flight:
+            print(f"[collect] stopping ({reason}); waiting for {in_flight} running episodes", flush=True)
+            while in_flight:
+                j, e = done_q.get()
+                in_flight -= 1
+                record(j, e)
+    finally:
+        pool.close()
+        pool.join()
     print(f"[collect] END {dt.datetime.now():%H:%M:%S}: {reason}; {n_done} episodes this run; dataset {dir_gb(root):.2f} GB", flush=True)
 
 

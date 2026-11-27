@@ -145,10 +145,10 @@ class ExecCmd:
     info: dict = field(default_factory=dict)
 
 
-LOCKED_PHASES = ("committed", "confirm_wait", "look_down", "kick_turn", "kick_window", "kick", "kick_after", "done")
+LOCKED_PHASES = ("committed", "confirm_wait", "look_down", "kick_turn", "kick_window", "kick_stop", "kick", "kick_after", "done")
 _LABEL_PHASE = {"settle": "settle", "follow": "vla", "turn": "vla", "stand": "vla", "ramp": "vla",
                 "committed": "committed", "confirm": "committed", "confirm_wait": "committed", "done": "committed",
-                "look_down": "look_down", "kick_turn": "kick", "kick_window": "kick", "kick": "kick", "kick_after": "kick"}
+                "look_down": "look_down", "kick_turn": "kick", "kick_window": "kick", "kick_stop": "kick", "kick": "kick", "kick_after": "kick"}
 
 
 def label_phase(exec_phase: str) -> str:
@@ -186,6 +186,7 @@ class Executor:
         self.ramp_flat_from = None
         self._ramp_hold, self._t_prev_hold = 0.0, None
         self.stage_dist = 0.0           # odometry path length in this stage
+        self._prev_pt = None
         self.up_at_dist = None
         self._last_xy = None
         self.ball_odom = None
@@ -246,9 +247,15 @@ class Executor:
             p_r = np.array([math.cos(bearing), math.sin(bearing)]) * c["ramp"]["dir_point_m"]
         self._take_point(p_r, dironly, t_exposure, now)
         d_exp = float(np.linalg.norm(p_r))
-        # cross_ramp: the path's end (past the exit) once off the ramp; a false lock is caught by the truth check
-        # cross_ramp: only the path's end (past the exit) can come nearer than lock_m; not while pitched on the ramp
-        lockable = self.stage_kind in ("flag", "kick") or (self.stage_kind == "cross_ramp" and not on_ramp)
+        # the path's END stays put in the world while the robot walks; look-ahead / pulled-back points move with it
+        st = c["stationary"]
+        stationary = False
+        if self._prev_pt is not None and not dironly and now - self._prev_pt[2] <= st["max_gap_s"]:
+            moved = float(np.linalg.norm(self.odo.pose[:2] - self._prev_pt[1]))
+            stationary = moved >= st["min_robot_move_m"] and float(np.linalg.norm(self.point_odom - self._prev_pt[0])) <= st["tol_m"]
+        self._prev_pt = None if dironly else (self.point_odom.copy(), self.odo.pose[:2].copy(), now)
+        # cross_ramp: not while pitched on the ramp (no flat-ground distance there)
+        lockable = (self.stage_kind in ("flag", "kick") or (self.stage_kind == "cross_ramp" and not on_ramp)) and stationary
         if not dironly and lockable and d_exp < c["lock_m"]:
             self.lock_odom = self.point_odom.copy()
             self.lock_info = {"t": now, "d_at_lock": d_exp, "pose_at_lock": self.odo.pose.tolist(), "skill": out.skill}
@@ -295,8 +302,12 @@ class Executor:
         if self._ramp_hold >= need:
             self.on_ramp = want
             self._ramp_hold = 0.0
-            self.ramp_up = self.ramp_up or (want and dev < 0)
+            if want and dev < 0 and not self.ramp_up:
+                self.ramp_up = True
+                self.up_at_dist = self.stage_dist
             self.ramp_down = self.ramp_down or (want and dev > 0)
+            if not want and self.ramp_down and self.ramp_flat_from is None:
+                self.ramp_flat_from = self.stage_dist
 
     def _arrive(self, t: float) -> ExecCmd:
         if self.stage_kind == "kick":
@@ -363,7 +374,7 @@ class Executor:
             return ExecCmd(Mode.WALK_FLAT, self._goto(p, {**f, "vx_max": f["vx_min"]}, near=near), phase="committed")
         if ph == "confirm":
             if self.stage_kind == "cross_ramp" and not self.ramp_up:
-                # never climbed: the locked point was not past the ramp (arrival needs the pitch evidence) -> go on
+                # no climb seen: the locked point was not past the ramp (arrival needs the pitch evidence) -> go on
                 self.n_unlocks += 1
                 self.lock_odom = None
                 self._set("settle", t - c["settle_s"])
@@ -412,10 +423,9 @@ class Executor:
         if ph == "kick_window":
             b = self.robot_point(self.ball_odom)
             ey = b[1] - k["foot_y"]
-            if b[0] <= k["trigger_x"] and abs(ey) <= k["y_tol"]:
-                self._set("kick", t)
-                self.detect_info["ball_robot_at_trigger"] = [float(b[0]), float(b[1])]
-                return ExecCmd(Mode.KICK, kick_foot=k["foot"], phase="kick")
+            if b[0] <= k["stop_x"] and abs(ey) <= k["y_tol"]:
+                self._set("kick_stop", t)          # stop, then kick from standing (kicks out of a walk toppled it)
+                return ExecCmd(Mode.STAND, phase="kick_stop")
             if b[0] < k["abort_x"] or t - self.t_phase > k["window_timeout_s"]:
                 self._set("done", t)
                 return ExecCmd(Mode.STAND, phase="done", fail="kick_misaligned", info={"ball_robot": [float(b[0]), float(b[1])]})
@@ -424,6 +434,17 @@ class Executor:
             off = float(np.clip(k["k_lat_rad_per_m"] * ey, -math.radians(k["lat_max_deg"]), math.radians(k["lat_max_deg"])))
             wz = float(np.clip(k["k_heading"] * wrap(self.kick_heading + off - self.odo.pose[2]), -k["wz_max"], k["wz_max"]))
             return ExecCmd(Mode.WALK_FLAT, (k["vx"], 0.0, wz), phase="kick_window")
+        if ph == "kick_stop":
+            if t - self.t_phase < k["stop_s"]:
+                return ExecCmd(Mode.STAND, phase="kick_stop")
+            b = self.robot_point(self.ball_odom)
+            ey = b[1] - k["foot_y"]
+            if k["abort_x"] <= b[0] <= k["window_x_max"] and abs(ey) <= k["y_tol"]:
+                self._set("kick", t)
+                self.detect_info["ball_robot_at_trigger"] = [float(b[0]), float(b[1])]
+                return ExecCmd(Mode.KICK, kick_foot=k["foot"], phase="kick")
+            self._set("done", t)
+            return ExecCmd(Mode.STAND, phase="done", fail="kick_misaligned", info={"ball_robot": [float(b[0]), float(b[1])], "at": "stop"})
         if ph == "kick":
             if t - self.t_phase > 0.15 and not kick_active:
                 self._set("kick_after", t)

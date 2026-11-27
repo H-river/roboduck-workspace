@@ -688,6 +688,15 @@ def _subinstructions(rng, cfg, stages) -> list[dict]:
     return out
 
 
+def template_of(seed: int, cfg: dict | None = None) -> str:
+    """The template generate(seed) would draw (same first draw of the layout RNG), without generating the scene."""
+    cfg = cfg or load_cfg()
+    lrng = np.random.default_rng([int(seed), 0])
+    names = list(cfg["templates"]["weights"])
+    w = np.array([cfg["templates"]["weights"][n] for n in names], float)
+    return names[int(lrng.choice(len(names), p=w / w.sum()))]
+
+
 def generate(seed: int, template: str | None = None, cfg: dict | None = None) -> Scene:
     cfg = cfg or load_cfg()
     split = split_of(int(seed), cfg)
