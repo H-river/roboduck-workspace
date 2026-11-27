@@ -186,6 +186,7 @@ class Executor:
         self.ramp_flat_from = None
         self._ramp_hold, self._t_prev_hold = 0.0, None
         self.stage_dist = 0.0           # odometry path length in this stage
+        self._confirm_yaw0 = None
         self._prev_pt = None
         self.up_at_dist = None
         self._last_xy = None
@@ -222,6 +223,7 @@ class Executor:
             if out.uv is not None:
                 p_r, _ = self.pixel_to_robot(out.uv, T_robot_cam_meas)
                 if p_r is not None and np.linalg.norm(p_r) >= c["confirm"]["min_point_m"]:
+                    self._confirm_yaw0 = None
                     self.n_unlocks += 1
                     self.lock_odom = None
                     self._take_point(p_r, False, t_exposure, now)
@@ -242,7 +244,7 @@ class Executor:
             return
         p_r, bearing = self.pixel_to_robot(out.uv, T_robot_cam_meas)
         on_ramp = self.stage_kind == "cross_ramp" and self.on_ramp
-        dironly = p_r is None or on_ramp
+        dironly = p_r is None or (on_ramp and not self.ramp_down)
         if dironly:            # direction only: a point dir_point_m along the pixel's bearing (no flat-ground distance)
             p_r = np.array([math.cos(bearing), math.sin(bearing)]) * c["ramp"]["dir_point_m"]
         self._take_point(p_r, dironly, t_exposure, now)
@@ -255,7 +257,9 @@ class Executor:
             stationary = moved >= st["min_robot_move_m"] and float(np.linalg.norm(self.point_odom - self._prev_pt[0])) <= st["tol_m"]
         self._prev_pt = None if dironly else (self.point_odom.copy(), self.odo.pose[:2].copy(), now)
         # cross_ramp: not while pitched on the ramp (no flat-ground distance there)
-        lockable = (self.stage_kind in ("flag", "kick") or (self.stage_kind == "cross_ramp" and not on_ramp)) and stationary
+        # cross_ramp: not on the climb; on the descent (seen by the IMU) the exit point may be locked, else it drops out
+        # of the picture before the pitch reads flat again (the distance is then a little short: fine for "crossed")
+        lockable = (self.stage_kind in ("flag", "kick") or (self.stage_kind == "cross_ramp" and (not on_ramp or self.ramp_down))) and stationary
         if not dironly and lockable and d_exp < c["lock_m"]:
             self.lock_odom = self.point_odom.copy()
             self.lock_info = {"t": now, "d_at_lock": d_exp, "pose_at_lock": self.odo.pose.tolist(), "skill": out.skill}
@@ -355,6 +359,11 @@ class Executor:
             if self.stage_kind == "cross_ramp":
                 self._ramp_update(t, imu_pitch_deg, cmd)
             return ExecCmd(Mode.WALK_FLAT, cmd, phase=ph)
+        if ph == "committed" and t - self.t_phase > c["committed"]["timeout_s"]:
+            self.n_unlocks += 1               # cannot reach the locked point (e.g. against a rail): back to the VLA
+            self.lock_odom = None
+            self._set("settle", t - c["settle_s"])
+            return ExecCmd(Mode.STAND, phase="settle")
         if ph == "committed":
             p = self.robot_point(self.lock_odom)
             d = float(np.linalg.norm(p))
@@ -374,11 +383,21 @@ class Executor:
             return ExecCmd(Mode.WALK_FLAT, self._goto(p, {**f, "vx_max": f["vx_min"]}, near=near), phase="committed")
         if ph == "confirm":
             if self.stage_kind == "cross_ramp" and not self.ramp_up:
-                # no climb seen: the locked point was not past the ramp (arrival needs the pitch evidence) -> go on
+                # no climb seen by the IMU (seen in 29 / 29 real crossings): the locked point is not past the ramp -> go on
                 self.n_unlocks += 1
                 self.lock_odom = None
                 self._set("settle", t - c["settle_s"])
                 return ExecCmd(Mode.STAND, phase="settle")
+            if self.stage_kind in c["confirm"]["turn_full_circle"]:
+                if self._confirm_yaw0 is None:
+                    self._confirm_yaw0, self._confirm_turned = float(self.odo.pose[2]), 0.0
+                    self._confirm_prev = float(self.odo.pose[2])
+                self._confirm_turned += abs(wrap(float(self.odo.pose[2]) - self._confirm_prev))
+                self._confirm_prev = float(self.odo.pose[2])
+                if self._confirm_turned < 2 * math.pi and t - self.t_phase < c["confirm"]["turn_timeout_s"]:
+                    return ExecCmd(Mode.WALK_FLAT, (0.0, 0.0, -c["turn"]["wz"]), phase="confirm")
+                self._set("done", t)
+                return ExecCmd(Mode.STAND, phase="done", done=True, info={"how": "lock_arrival_full_turn", "unlocks": self.n_unlocks})
             if t - self.t_phase >= c["confirm"]["wait_s"]:
                 self._set("done", t)
                 return ExecCmd(Mode.STAND, phase="done", done=True, info={"how": "lock_arrival_confirmed", "unlocks": self.n_unlocks})

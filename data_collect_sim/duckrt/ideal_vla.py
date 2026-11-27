@@ -90,7 +90,8 @@ def lookahead(inp: VlaInput, nav: StageNav, ground_z, c: dict):
     n = inp.ground_mask.shape[0]
     for s in np.arange(s_star, 0.0, -step):      # pull back along the path
         xy = polyline_point(poly, float(s))
-        if s < L - 1e-9 and np.linalg.norm(xy - r0) < float(c["pullback_min_m"]):
+        pmin = c.get("pullback_min_by_stage", {}).get(inp.stage_kind, c["pullback_min_m"])
+        if s < L - 1e-9 and np.linalg.norm(xy - r0) < float(pmin):
             break      # a point nearer than this would be taken for the path's end (locked): give up -> turn_right
         if s >= L - 1e-9:
             # the path's end is what the executor locks on and then walks to blind: it needs the full planning

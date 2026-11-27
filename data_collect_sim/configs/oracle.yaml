@@ -13,6 +13,7 @@ ideal_vla:
   lookahead_max_arc_m: 1.2      # do not jump ahead along a path that doubles back
   lookahead_step_m: 0.025
   pullback_min_m: 0.15          # not visible: pull the point back ALONG THE PATH towards the robot, at most this near
+  pullback_min_by_stage: {}
                                 # (a pulled-back point nearer than lock_m can be locked by mistake: the executor's
                                 # arrival confirmation releases it)
   ground_check_px: 1            # 3 x 3 window, majority walkable ground
@@ -21,6 +22,9 @@ ideal_vla:
   corridor_m: 0.15              # duckrt.nav: robot within this of a straight tail -> path = rest of the tail
   ramp_corridor_m: 0.25         # ... for the ramp's straight tail (alignment point -> entry -> exit -> out)
   los_robot_radius_m: 0.08      # straight-line check for label points: obstacles inflated by the robot's half width
+  ramp_side_clearance_m: 0.08   # ... ramp sides / end corners kept this far (0.15 tried: more false locks, reverted;
+                                # the corner round the ramp's end and got stuck beside it)
+  ramp_lane_margin_m: 0.08      # ... free lane along the ramp axis: |lateral| <= inner half width - this
 
 latency:                        # VLA inference delay: drawn once per episode (PLACEHOLDER until measured on the robot)
   range_s: [0.08, 0.25]
@@ -50,21 +54,25 @@ executor:
     near_m: 0.20                # closer than this: no in-place turns, |wz| <= near_wz_max (sharp turns here toppled it)
     near_wz_max: 0.3
     behind_x: 0.03              # the point fell behind the robot (x < this) while near: arrived
+    timeout_s: 15.0             # locked point not reached in this time: unlock, back to the VLA
   confirm:                      # flag / cross_ramp: after reaching the locked point, stand and read the next VLA output(s)
     min_point_m: 0.30           # a point at least this far = the locked point was not the path's end: unlock, follow
     wait_s: 1.2                 # no such point within this time -> stage done
+    turn_timeout_s: 15.0
+    turn_full_circle: [cross_ramp]   # these stages: turn in place a full circle while confirming (a locked corner before
+                                # the ramp showed no further point while the robot faced the approach direction)
   camera_model:                 # the executor's T_robot_cam = IMU x head FK x CALIBRATED mount (true mount + residual)
     residual_pitch_deg: 0.5     # PLACEHOLDER: real_ground_check precision
     residual_roll_deg: 0.3
     residual_height_m: 0.005
   ramp:                         # cross_ramp only (IMU pitch, low-passed while walking straight)
-    pitch_lp_s: 1.0
+    pitch_lp_s: 0.6
     straight_wz_max: 0.3
     flat_pitch_deg: 0.0         # measured 2026-11-28: flat straight walking -0.03 / +0.06 deg (vx 0.2 / 0.25)
     up_thresh_deg: 0.7          # measured: 3 deg up -0.84, 5 deg up -1.37 (raw mean); flat lp p1..p99 -0.42..0.31
     down_thresh_deg: 0.9        # measured: 3 deg down +1.35, 5 deg down +1.54
     hold_s: 0.8                 # entering "on the ramp": the deviation must hold this long (straight walking)
-    leave_hold_s: 0.4           # leaving: back within flat_thresh this long
+    leave_hold_s: 0.2           # leaving: back within flat_thresh this long
     ramp_len_m: 1.6             # ramp_up_down module: 0.6 up + 0.4 top + 0.6 down (all generated ramps)
     odo_after_m: 0.4            # completion without a detected descent: ramp_len_m + this walked since the climb, flat again
     flat_thresh_deg: 0.35

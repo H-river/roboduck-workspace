@@ -101,7 +101,12 @@ reachability:
   # than this (outside the lock zone, before the ramp's straight tail). The model image is only ~54 deg wide
   # (21.6 left / 32.6 right); with "target not in the picture -> turn_right" and no executor memory, such detours
   # cannot be followed (the robot spins). Restricts the data distribution; null disables.
-  max_view_divergence_deg: 45
+  max_view_divergence_deg: 45   # enables the check (null disables); the limits are the two below
+  # signed: target LEFT of the look-ahead direction at most view_left_max_deg, RIGHT at most view_right_max_deg (model
+  # image 21.6 deg left / 32.6 deg right of the optical axis, minus a margin). 45 deg symmetric let the target slip out
+  # to the left again and again (one full search circle each time).
+  view_left_max_deg: 18
+  view_right_max_deg: 28
   view_lookahead_m: 0.7
   view_lock_m: 0.6
   pole_radius_m: 0.03           # flag poles block (the mat itself is walkable)

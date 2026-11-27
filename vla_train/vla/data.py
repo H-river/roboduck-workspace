@@ -104,26 +104,22 @@ class VLADataset(torch.utils.data.Dataset):
     def __getitem__(self, i):
         r = self.s[i]
         img = cv2.cvtColor(cv2.imread(r["image"], cv2.IMREAD_COLOR), cv2.COLOR_BGR2RGB)
+        model_img = self.pp.upright_to_model(img)
         uv = r["target_uv"] if r["point_valid"] else None
         if self.augment:
+            # duckrt.augment on the MODEL image (same pinhole model, K_model; the crop keeps the full width, so the
+            # rolling-shutter columns are unchanged): ~5x cheaper than on the upright render (219 ms / sample there)
             from duckrt.augment import Augmenter
 
             if self.aug is None:
                 self.aug = Augmenter()
             rng = np.random.default_rng([self.seed, self.epoch, i])
-            K = np.asarray(r["K_render"], float)
-            res = self.aug(img, K, np.asarray(r["cam_ang_vel"], float), rng)
-            img = res.image
+            res = self.aug(model_img, np.asarray(r["K_model"], float), np.asarray(r["cam_ang_vel"], float), rng)
+            model_img = res.image
             if uv is not None:
-                sc = r["render_w"] / self.pp.up_w
-                up = self.pp.model_to_upright_px(np.asarray(uv, float))
-                rp = (up + 0.5) * sc - 0.5
-                rp2 = res.map_points(rp.reshape(1, 2))[0]
-                up2 = (rp2 + 0.5) / sc - 0.5
-                m2 = self.pp.upright_to_model_px(up2)
+                m2 = res.map_points(np.asarray(uv, float).reshape(1, 2))[0]
                 uv = (float(m2[0]), float(m2[1]))
         f = self._labels(r, uv)
-        model_img = self.pp.upright_to_model(img)
         att = np.zeros(2, np.float32) if self.no_att else np.asarray(r[self.att_key], np.float32)
         return {"img": torch.from_numpy(np.ascontiguousarray(model_img)), "text": self.text[int(r["subinstr_id"])],
                 "att": torch.from_numpy(att), "skill_id": torch.tensor(f["skill_id"], dtype=torch.long),

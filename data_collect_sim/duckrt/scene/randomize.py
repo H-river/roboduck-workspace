@@ -508,9 +508,10 @@ def _flag_stand_point(inst, a, si, byid, rc, cfg, occ, origin, res) -> np.ndarra
     return best
 
 
-def block_ramp_sides(occ: np.ndarray, origin, res: float, ramps, robot_r: float) -> np.ndarray:
-    """Mark the sides of each ramp (rails + robot_r) as occupied, leaving the lane along its axis free (|lateral| <=
-    inner half width - robot_r) and its two ends open: for straight-line checks along / onto a ramp."""
+def block_ramp_sides(occ: np.ndarray, origin, res: float, ramps, robot_r: float, lane_margin: float | None = None) -> np.ndarray:
+    """Mark the sides of each ramp (rails + robot_r, also past both ends' corners) as occupied, leaving the lane along its
+    axis free (|lateral| <= inner half width - lane_margin, default robot_r) and its two ends open: for straight-line
+    checks along / onto a ramp."""
     occ = occ.copy()
     ny, nx = occ.shape
     X = origin[0] + (np.arange(nx) + 0.5) * res
@@ -523,7 +524,7 @@ def block_ramp_sides(occ: np.ndarray, origin, res: float, ramps, robot_r: float)
         dx, dy = XX - r.pos[0], YY - r.pos[1]
         u, lat = c * dx + s * dy, -s * dx + c * dy
         outer = p["width_m"] / 2 + p["rail_thickness_m"] + robot_r
-        lane = p["width_m"] / 2 - robot_r
+        lane = p["width_m"] / 2 - (robot_r if lane_margin is None else lane_margin)
         occ |= (u >= -robot_r) & (u <= L + robot_r) & (np.abs(lat) <= outer) & (np.abs(lat) > lane)
     return occ
 
@@ -540,9 +541,12 @@ def _string_pull(pts, occ, origin, res):
     return out
 
 
-def _route_divergence(route, targets, lookahead_m: float, lock_m: float, skip_from: int | None = None) -> float:
-    """Largest angle [deg] between the look-ahead direction along `route` (polyline) and the nearest-in-angle target
-    point, over route points farther than lock_m from every target (points from index skip_from on are ignored)."""
+def _route_divergence(route, targets, lookahead_m: float, lock_m: float, skip_from: int | None = None,
+                      left_max: float = 180.0, right_max: float = 180.0) -> float:
+    """Largest violation of the view limits along `route` (polyline): at each route point farther than lock_m from
+    every target, the signed angle of the nearest-in-angle target relative to the look-ahead direction (+ = target to
+    the LEFT) divided by left_max (target left) or right_max (target right); > 1 = the target leaves the camera view
+    when the robot heads for the look-ahead. Points from segment index skip_from on are ignored."""
     pts = [np.asarray(p, float) for p in route]
     seg = [(a, b) for a, b in zip(pts[:-1], pts[1:]) if np.linalg.norm(b - a) > 1e-9]
     if not seg:
@@ -566,8 +570,9 @@ def _route_divergence(route, targets, lookahead_m: float, lock_m: float, skip_fr
         ahead = ahead[ahead > start]
         q = dense[ahead[0]] if len(ahead) else dense[-1]
         u = q - p
-        ang = min(abs(math.degrees(math.atan2(u[0] * v[1] - u[1] * v[0], u @ v))) for v in (T - p))
-        worst = max(worst, ang)
+        angs = [math.degrees(math.atan2(u[0] * v[1] - u[1] * v[0], u @ v)) for v in (T - p)]
+        ang = min(angs, key=abs)
+        worst = max(worst, ang / left_max if ang >= 0 else -ang / right_max)
     return worst
 
 
@@ -652,9 +657,10 @@ def _reachability(a: dict, cfg: dict) -> dict | None:
             else:
                 tg = [inst.pos[:2], *inst.footprint()]
             n_astar = len(route) - len(pl["tail"]) - 1
-            div = _route_divergence(route, tg, rc["view_lookahead_m"], rc["view_lock_m"], skip_from=n_astar if kind == "cross_ramp" else None)
-            pl["view_divergence_deg"] = round(div, 1)
-            if div > vd:
+            div = _route_divergence(route, tg, rc["view_lookahead_m"], rc["view_lock_m"], skip_from=n_astar if kind == "cross_ramp" else None,
+                                    left_max=rc["view_left_max_deg"], right_max=rc["view_right_max_deg"])
+            pl["view_divergence_ratio"] = round(div, 2)
+            if div > 1.0:
                 return None
         paths.append([world(c) for c in p] + [[round(v, 3) for v in q] for q in pl["tail"]])
         goals.append([round(float(end[0]), 3), round(float(end[1]), 3)])

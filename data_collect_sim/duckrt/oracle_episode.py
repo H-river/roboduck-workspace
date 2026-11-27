@@ -98,9 +98,10 @@ def run_episode(cfg: dict, seed: int, template: str | None, root: str, episode_i
     occ_t, res_t, org_t = occupancy(W_, H_, insts, balls_xy, {**rcfg["reachability"], "pole_margin_m": 0.0},
                                     cfg["ideal_vla"]["los_robot_radius_m"], exclude=ramp_ids)
     ramps = [i for i in insts if i.type == "ramp"]
-    los = Grid(block_ramp_sides(occ_t, org_t, res_t, ramps, cfg["ideal_vla"]["los_robot_radius_m"]), res_t, org_t)
+    rs_out, rs_lane = cfg["ideal_vla"]["ramp_side_clearance_m"], cfg["ideal_vla"]["ramp_lane_margin_m"]
+    los = Grid(block_ramp_sides(occ_t, org_t, res_t, ramps, rs_out, rs_lane), res_t, org_t)
     occ_e, _, _ = occupancy(W_, H_, insts, balls_xy, rcfg["reachability"], rcfg["robot"]["radius_m"], exclude=ramp_ids)
-    end_grid = Grid(block_ramp_sides(occ_e, org_t, res_t, ramps, cfg["ideal_vla"]["los_robot_radius_m"]), res_t, org_t)
+    end_grid = Grid(block_ramp_sides(occ_e, org_t, res_t, ramps, rs_out, rs_lane), res_t, org_t)
     navs = [None if st["kind"] == "wait" else StageNav(grid, st["plan"], cfg["ideal_vla"]["ramp_corridor_m"] if st["kind"] == "cross_ramp"
                                                        else cfg["ideal_vla"]["corridor_m"], los_grid=los, end_grid=end_grid)
             for st in scene.stages]
