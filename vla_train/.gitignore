@@ -1,0 +1,7 @@
+# weights, checkpoints, ONNX, derived text table, env: not in git
+.venv/
+runs/
+artifacts/
+__pycache__/
+*.onnx
+*.pt
