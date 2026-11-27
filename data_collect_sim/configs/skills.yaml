@@ -1,0 +1,96 @@
+# VLA skill classes (phase 3, decided 2026-11-27). FROZEN: ids 0..7 in this order; new skills
+# may only be APPENDED (id 8, 9, ...). duckrt/skills.py checks the frozen prefix, the ids, the
+# runtime modes, the policy roles against the robot config and the parameters against the cards.
+#
+# The VLA outputs (skill id, target point (u, v) in the model image). Avoiding obstacles is not
+# a class: the target point routes around them. Fall recovery is the walk policy's own job.
+# Execution logic (the executor at 10 Hz) is the next phase; here: what each class maps to.
+schema_version: 1
+# The robot whose policies the parameters are checked against (the VLA data robot).
+robot: hd1910
+target_point:
+  frame: model                 # (u, v) in the 224 x 224 model image (duckrt/preprocess.py)
+  meaning: ground contact point of the target, projected to the floor with K_model and the frame's extrinsics
+
+skills:
+  - id: 0
+    name: go_to
+    needs_target: true
+    target: ground point to walk to (a flag mat centre, a waypoint around an obstacle)
+    execution: walk tracks the target point
+    mode: WALK_FLAT
+    policy_roles: [walk_flat]
+    params:
+      arrive_radius_m: 0.15     # executor: target reached
+      # Velocity envelope for the executor: inside the card's command range and outside the measured
+      # dead zone (hd1910 walk: vx 0.1 does not step; turn-in-place |wz| <= 0.375 does not turn,
+      # outputs/hd1910/SKILLS_REPORT.md).
+      vx_range: [0.15, 0.3]
+      wz_max: 0.6
+
+  - id: 1
+    name: turn_left
+    needs_target: false
+    execution: walk, turn in place to the left
+    mode: WALK_FLAT
+    policy_roles: [walk_flat]
+    params: {cmd: [0.0, 0.0, 0.6]}    # turn-in-place training range |wz| in [0.4, 1.0]
+
+  - id: 2
+    name: turn_right
+    needs_target: false
+    execution: walk, turn in place to the right
+    mode: WALK_FLAT
+    policy_roles: [walk_flat]
+    params: {cmd: [0.0, 0.0, -0.6]}
+
+  - id: 3
+    name: stand
+    needs_target: false
+    execution: walk with zero velocity
+    mode: STAND
+    policy_roles: [stand]
+    params: {cmd: [0.0, 0.0, 0.0]}
+
+  - id: 4
+    name: approach_kick_left
+    needs_target: true
+    target: ground contact point of the ball
+    execution: walk to the stance for a left-foot kick, then trigger kick_left (one-shot window)
+    mode: WALK_FLAT
+    then_mode: KICK
+    policy_roles: [walk_flat, kick_left]
+    params:
+      kick_foot: left
+      # Stance: ball in the trunk root's yaw frame at the kick card's spawn offset (hd1910_kick_left
+      # task.spawn.offset_xy = [0.09, 0.042], training noise +-0.015); measured window in
+      # outputs/hd1910/kick_test/report.md.
+      stance_from_card: true
+      stance_tolerance_m: 0.015
+      heading_tolerance_deg: 10
+
+  - id: 5
+    name: approach_kick_right
+    needs_target: true
+    target: ground contact point of the ball
+    execution: walk to the stance for a right-foot kick, then trigger kick_right (one-shot window)
+    mode: WALK_FLAT
+    then_mode: KICK
+    policy_roles: [walk_flat, kick_right]
+    params: {kick_foot: right, stance_from_card: true, stance_tolerance_m: 0.015, heading_tolerance_deg: 10}
+
+  - id: 6
+    name: celebrate
+    needs_target: false
+    execution: for now the same as stand; also the "arrived / task done" signal
+    mode: STAND
+    policy_roles: [stand]
+    params: {cmd: [0.0, 0.0, 0.0], signals_done: true}
+
+  - id: 7
+    name: reserved
+    needs_target: null
+    execution: reserved, not emitted
+    mode: null
+    policy_roles: []
+    params: {}

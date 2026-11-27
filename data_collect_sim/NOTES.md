@@ -622,3 +622,12 @@
 
 ### 2.3 调了哪些参数、为什么
 - 没调。r0 保持默认 560（上面的发现建议重定，等真机实测）；渲染分辨率 360×640（配置项）；`sensor_pixel_pitch_m` 只影响 MuJoCo 的长度单位换算，不影响图像。
+
+---
+
+## 第 3 步：技能表（2026-11-27）
+- `configs/skills.yaml`：id 0–7（go_to、turn_left、turn_right、stand、approach_kick_left、approach_kick_right、celebrate、reserved），顺序冻结、只能追加；每项写了运行时 Mode（kick 两项是 `WALK_FLAT` → `then_mode: KICK`）、策略角色、是否需要目标点和参数。目标点约定：model 图像（224×224）上目标的**触地点**。
+- `duckrt/skills.py`：`load_skills()` = 结构校验（id 连续、冻结前缀 `FROZEN` 写在代码里、名字唯一、Mode 合法、需要目标点的有说明、kick 技能的踢球脚和角色一致）+ 机器人校验（默认按表里的 `robot: hd1910`：角色在 `runtime.policies` 里，缺的标 `available: false`；速度参数在 walk card 的命令范围内，原地转 |ωz| 不低于训练下限 0.4）。`tests/test_skills.py` 4 个全过。
+- 参数的取法：原地转 ±0.6 rad/s（训练原地转范围 [0.4, 1.0]；1.5 测得 ≤ 0.375 不转）；go_to 的 vx 包络 [0.15, 0.3]（0.1 不迈步）；kick 站位取 kick card 的 `spawn.offset_xy`（左脚 (0.09, +0.042)），容差 0.015 m（训练噪声）。
+- 发现：hd1910 上 `approach_kick_right` 不可用（没有 kick_right 权重，§0.1-A3）；表里保留它，执行器读 `available` 决定。
+- 没调参数。
