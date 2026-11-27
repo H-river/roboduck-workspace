@@ -134,30 +134,56 @@ def overhead(seconds: float) -> dict:
     return out
 
 
+def same_seed_twice(record_demo, root: Path, shake) -> dict:
+    """Record the same seed twice (with the given shake): every row's camera pose, measurable
+    attitude and dynamic offset must be identical."""
+    out = {}
+    for tag in ("a", "b"):
+        r = root.parent / f"{root.name}_det_{tag}"
+        shutil.rmtree(r, ignore_errors=True)
+        record_demo.record_episodes(r, seeds=[0], shake=shake)
+        ep = Dataset(r).episode(Dataset(r).episode_ids()[0])
+        out[tag] = {k: ep.column(k) for k in ("T_world_cam", "cam_att_meas", "cam_dyn_offset", "t")}
+        shutil.rmtree(r, ignore_errors=True)
+    return {k: bool(out["a"][k].shape == out["b"][k].shape and np.array_equal(out["a"][k], out["b"][k])) for k in out["a"]}
+
+
 def main() -> None:
+    import argparse
+
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--shake", type=float, default=None, help="record with dynamic camera shake at this multiplier")
+    ap.add_argument("--root", default=None)
+    args = ap.parse_args()
     set_robot("hd1910")
     import record_demo
 
     rc = load_yaml(CONFIG_DIR / "recorder.yaml")
     cc = rc["check_dataset"]
-    root = resolve(cc["root"])
+    root = resolve(args.root or (cc["root"] if args.shake is None else f"{cc['root']}_shake{args.shake:g}"))
     shutil.rmtree(root, ignore_errors=True)
-    print("[1] record")
-    record_demo.record_episodes(root, rc["record_demo"]["episodes"], debug_seg=True)
+    print("[1] record" + (f" (dynamic shake x{args.shake:g})" if args.shake is not None else ""))
+    record_demo.record_episodes(root, rc["record_demo"]["episodes"], debug_seg=True, shake=args.shake)
     print("[2-3] reload / checks")
     ds = Dataset(root)
     res = [check_episode(ds.episode(e), 1.0 / rc["image_hz"], cc["geometry_tolerance_px"]) for e in ds.episode_ids()]
     print("[4] overhead")
     ov = overhead(cc["speed_seconds"])
+    det = None
+    if args.shake is not None:
+        print("[5] same seed twice")
+        det = same_seed_twice(record_demo, root, args.shake)
     checks = {
         "1_recorded": len(res) == rc["record_demo"]["episodes"],
         "2_columns_time_seq_meta": all(r["columns_ok"] and r["t_monotonic"] and r["image_dt_ok"] and r["seq_consecutive"] and r["meta_ok"] for r in res),
         "3_geometry": all(r["geometry_ok"] for r in res),
         "4_measured": True,
     }
-    rep = {"episodes": res, "overhead": ov, "checks": checks, "pass": all(checks.values())}
+    if det is not None:
+        checks["5_same_seed_identical"] = all(det.values())
+    rep = {"episodes": res, "overhead": ov, "checks": checks, "same_seed": det, "shake": args.shake, "pass": all(checks.values())}
     (root / "check_report.json").write_text(json.dumps(rep, indent=1, default=float))
-    L = [f"# check_dataset：{'PASS' if rep['pass'] else 'FAIL'}", "",
+    L = [f"# check_dataset：{'PASS' if rep['pass'] else 'FAIL'}" + (f"（动态抖动 ×{args.shake:g}）" if args.shake is not None else ""), "",
          md_table(["检查", "结果"], [[k, "✔" if v else "✘"] for k, v in checks.items()]), "",
          md_table(["episode", "行", "帧", "列齐全", "t 单调", "帧-行最大时差 s", "seq 连续", "meta", "几何（帧数 / 最大 / 平均 px）",
                    "磁盘 MB（其中帧）"],

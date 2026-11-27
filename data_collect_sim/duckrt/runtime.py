@@ -77,6 +77,8 @@ class SimRuntime:
 
     def reset(self, seed: int | None = None, start=None) -> None:
         self.backend.reset(seed, start=start)
+        if self.camera is not None and self.camera.shake is not None:
+            self.camera.reset_shake()
         self.switcher.reset()
         self._solver_for = None
         self.last_cmd_msg: CommandMsg | None = None
@@ -146,6 +148,8 @@ class SimRuntime:
                 self.next_frame_t += 1.0 / self.camera.fps
             b.step_physics(targets)
         b.forward()
+        if self.camera is not None and self.camera.shake is not None:   # dynamic camera shake (duckrt.shake)
+            self.camera.update_shake(b.data)
         self.ticks += 1
         if self.on_tick is not None:
             self.on_tick(state, frame, self.last_cmd_msg)

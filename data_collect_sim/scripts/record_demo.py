@@ -70,7 +70,10 @@ def goto(rt, xy, g):
     return fn
 
 
-def record_episodes(root, n: int | None = None, debug_seg: bool = False, extra_spec_fn=None) -> list[Path]:
+def record_episodes(root, n: int | None = None, debug_seg: bool = False, extra_spec_fn=None, shake=None,
+                    seeds: list[int] | None = None) -> list[Path]:
+    """shake: None = off, a float = that multiplier for every episode, "random" = sampled per episode
+    from configs/shake.yaml multiplier_range (seeded by the episode seed)."""
     rc = load_yaml(CONFIG_DIR / "recorder.yaml")
     dc = rc["record_demo"]
     if debug_seg:
@@ -90,7 +93,13 @@ def record_episodes(root, n: int | None = None, debug_seg: bool = False, extra_s
     flag = rt.backend.module_state("flag_red")["pos"][:2]
     base = rt.backend.world.robot_start
     out = []
-    for k, seed in enumerate(dc["seeds"][: (n or dc["episodes"])]):
+    sh_cfg = load_yaml(CONFIG_DIR / "shake.yaml")
+    for k, seed in enumerate(seeds if seeds is not None else dc["seeds"][: (n or dc["episodes"])]):
+        if shake is not None:
+            from duckrt.shake import ShakeInjector
+
+            m = ShakeInjector.sample_multiplier(sh_cfg, seed) if shake == "random" else float(shake)
+            rt.camera.enable_shake(ShakeInjector(sh_cfg, seed=seed, multiplier=m, dt=rt.policies["walk_flat"].period))
         rng = np.random.default_rng(seed)
         j = dc["start_jitter"]
         start = RobotStart(pos=base.pos + np.array([*rng.uniform(-j["xy_m"], j["xy_m"], 2), 0.0]),
@@ -118,9 +127,11 @@ def main() -> None:
     ap.add_argument("--root", default="outputs/datasets/demo")
     ap.add_argument("--episodes", type=int, default=None)
     ap.add_argument("--debug-seg", action="store_true", help="also store segmentation centroids of the flag mats")
+    ap.add_argument("--shake", default=None, help="dynamic camera shake: a multiplier, or 'random' (configs/shake.yaml)")
     args = ap.parse_args()
     set_robot("hd1910")
-    record_episodes(args.root, args.episodes, args.debug_seg)
+    shake = None if args.shake is None else (args.shake if args.shake == "random" else float(args.shake))
+    record_episodes(args.root, args.episodes, args.debug_seg, shake=shake)
 
 
 if __name__ == "__main__":

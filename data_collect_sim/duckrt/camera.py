@@ -212,17 +212,117 @@ class HeadCamera:
             self._nominal_intrinsic = backend.model.cam_intrinsic[self.cid].copy()
             self.perturbation = self.zero_perturbation()
             self.K = self.K_nominal.copy()
+            self.mount_bid = backend.model.body(hc["mount_body"]).id
+            self.shake = None                       # duckrt.shake.ShakeInjector (dynamic shake), optional
+            self.dynamic = self.zero_dynamic()
+            self._dyn_rate_cam = np.zeros(3)        # camera-frame (MuJoCo axes) rate of the dynamic offset
         else:
             self.width, self.height = int(hc["width"]), int(hc["height"])
             self.fovy = float(backend.model.cam_fovy[self.cid])
             self.K = intrinsics(self.fovy, self.width, self.height)
             self.perturbation = None
+            self.shake = None
 
     # -- real-camera model -------------------------------------------------------------------
     @staticmethod
     def zero_perturbation() -> dict:
         return {"pitch_deg": 0.0, "roll_deg": 0.0, "yaw_deg": 0.0, "height_m": 0.0, "focal_scale": 1.0,
                 "principal_px": [0.0, 0.0]}
+
+    @staticmethod
+    def zero_dynamic() -> dict:
+        return {"pitch_deg": 0.0, "roll_deg": 0.0, "yaw_deg": 0.0, "height_m": 0.0}
+
+    def _site_pose(self):
+        hc = self.cfg
+        if hc.get("site_pose_override"):
+            return hc["site_pose_override"]["pos"], hc["site_pose_override"]["quat"]
+        site = self.backend.world.spec.site(hc["mount_site"])
+        return site.pos, site.quat
+
+    def _local_pose(self, pert: dict, dyn: dict) -> tuple[np.ndarray, np.ndarray]:
+        """Camera pose in the mount body: nominal mount + mount offset (pert) + dynamic shake (dyn)."""
+        hc = self.cfg
+        site_pos, site_quat = self._site_pose()
+        off = np.asarray(hc["pos_offset_m"], float) + np.array([0.0, 0.0, float(pert["height_m"]) + float(dyn["height_m"])])
+        return head_cam_local_pose(site_pos, site_quat, off, hc["pitch_down_deg"] + pert["pitch_deg"] + dyn["pitch_deg"],
+                                   hc.get("roll_deg", 0.0) + pert["roll_deg"] + dyn["roll_deg"],
+                                   hc.get("yaw_deg", 0.0) + pert["yaw_deg"] + dyn["yaw_deg"])
+
+    def _apply_pose(self) -> None:
+        pos, quat = self._local_pose(self.perturbation, self.dynamic)
+        m = self.backend.model
+        m.cam_pos[self.cid] = pos
+        m.cam_quat[self.cid] = quat
+
+    def _world_R_cv(self, data, pert: dict, dyn: dict) -> tuple[np.ndarray, np.ndarray]:
+        """(R_world_cam in OpenCV axes, camera position) for a mount / dynamic combination, from the
+        mount body's pose in `data` (kinematics must be current)."""
+        pos, quat = self._local_pose(pert, dyn)
+        Rl = np.zeros(9)
+        mujoco.mju_quat2Mat(Rl, quat)
+        Rb = data.xmat[self.mount_bid].reshape(3, 3)
+        return Rb @ Rl.reshape(3, 3) @ _MJ_TO_CV, data.xpos[self.mount_bid] + Rb @ pos
+
+    # -- dynamic shake (duckrt.shake) ------------------------------------------------------------
+    def enable_shake(self, injector) -> None:
+        """Attach a ShakeInjector (None = off). The runtime calls update_shake() after every tick."""
+        if not self.real:
+            raise RuntimeError("dynamic shake needs the real-camera model")
+        self.shake = injector
+        self.reset_shake()
+
+    def reset_shake(self) -> None:
+        if self.shake is not None:
+            self.shake.reset()
+        if self.real:
+            self.dynamic = self.zero_dynamic()
+            self._dyn_rate_cam = np.zeros(3)
+            self._apply_pose()
+
+    def native_attitude(self, data) -> dict:
+        """Camera pitch / roll relative to gravity and height WITHOUT dynamic shake (mount offset included)."""
+        from duckrt.evaluation import cam_angles
+
+        R, p = self._world_R_cv(data, self.perturbation, self.zero_dynamic())
+        T = np.eye(4)
+        T[:3, :3], T[:3, 3] = R, p
+        pitch, roll = cam_angles(T)
+        return {"pitch_deg": pitch, "roll_deg": roll, "height_m": float(p[2])}
+
+    def measurable_attitude(self, data) -> tuple[float, float]:
+        """Camera pitch / roll relative to gravity as the robot itself can compute them: body pose
+        (IMU) x head forward kinematics x NOMINAL mount, plus the dynamic shake (which the IMU would
+        see) but NOT the mount offset (which nothing on the robot measures)."""
+        from duckrt.evaluation import cam_angles
+
+        R, p = self._world_R_cv(data, self.zero_perturbation(), self.dynamic)
+        T = np.eye(4)
+        T[:3, :3], T[:3, 3] = R, p
+        return cam_angles(T)
+
+    def update_shake(self, data) -> None:
+        if self.shake is None:
+            return
+        prev = self._local_pose(self.perturbation, self.dynamic)[1]
+        off = self.shake.update(self.native_attitude(data))     # cam_angles convention
+        # mount convention: + mount roll = - measured roll (checked numerically), pitch / yaw / height same
+        self.dynamic = {"pitch_deg": off["pitch_deg"], "roll_deg": -off["roll_deg"], "yaw_deg": off["yaw_deg"],
+                        "height_m": off["height_m"]}
+        self._apply_pose()
+        now = self.backend.model.cam_quat[self.cid].copy()
+        dq = np.zeros(4)
+        mujoco.mju_mulQuat(dq, np.array([prev[0], -prev[1], -prev[2], -prev[3]]), now)
+        w = np.zeros(3)
+        mujoco.mju_quat2Vel(w, dq, self.shake.dt)
+        self._dyn_rate_cam = w
+
+    def angular_velocity(self, data) -> np.ndarray:
+        """True camera angular velocity [rad/s] in the camera's OpenCV frame: the mount body's
+        (mj_objectVelocity, needs cvel: call after mj_forward) plus the dynamic-shake rate."""
+        res = np.zeros(6)
+        mujoco.mj_objectVelocity(self.backend.model, data, mujoco.mjtObj.mjOBJ_CAMERA, self.cid, res, 1)
+        return _MJ_TO_CV @ (res[:3] + (self._dyn_rate_cam if self.real else 0.0))
 
     @property
     def K_model(self) -> np.ndarray | None:
@@ -241,16 +341,9 @@ class HeadCamera:
             if k not in self.PERTURB_KEYS:
                 raise KeyError(f"unknown camera perturbation {k!r}")
             q[k] = v
-        hc, m = self.cfg, self.backend.model
-        spec_site = self.backend.world.spec.site(hc["mount_site"])
-        site_pos, site_quat = spec_site.pos, spec_site.quat
-        if hc.get("site_pose_override"):
-            site_pos, site_quat = hc["site_pose_override"]["pos"], hc["site_pose_override"]["quat"]
-        off = np.asarray(hc["pos_offset_m"], float) + np.array([0.0, 0.0, float(q["height_m"])])
-        pos, quat = head_cam_local_pose(site_pos, site_quat, off, hc["pitch_down_deg"] + q["pitch_deg"],
-                                        hc.get("roll_deg", 0.0) + q["roll_deg"], hc.get("yaw_deg", 0.0) + q["yaw_deg"])
-        m.cam_pos[self.cid] = pos
-        m.cam_quat[self.cid] = quat
+        m = self.backend.model
+        self.perturbation = q
+        self._apply_pose()
         K = self.K_nominal.copy()
         K[0, 0] *= q["focal_scale"]
         K[1, 1] *= q["focal_scale"]
@@ -276,7 +369,8 @@ class HeadCamera:
         ext = extrinsics_from_data(b.model, b.rdata, HEAD_CAM, b.base_pos(), b.base_yaw())
         meta = {"K": self.K.copy(), "fovy_deg": self.fovy}
         if self.real:
-            meta.update({"image_frame": "upright", "K_model": self.K_model, "perturbation": dict(self.perturbation)})
+            meta.update({"image_frame": "upright", "K_model": self.K_model, "perturbation": dict(self.perturbation),
+                         "dynamic_shake": dict(self.dynamic)})
         if self.debug_segmentation:
             meta["segmentation"] = b.render(HEAD_CAM, self.width, self.height, segmentation=True)
         return FrameMsg(t_exposure=b.time, image=img, head_q=b.head_q(), imu_quat=b.imu_quat(),

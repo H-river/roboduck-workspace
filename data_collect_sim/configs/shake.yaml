@@ -1,0 +1,44 @@
+# Camera shake: statistics (scripts/shake_stats.py, shake_compare.py), dynamic shake injection
+# (duckrt/shake.py ShakeInjector, HeadCamera.enable_shake) and the measurable-sensing model
+# (recorder columns cam_att_meas / gyro_body_meas). PLACEHOLDER = to be set from real-robot data.
+
+# Gait main frequency [Hz] of the sim walk (camera pitch / roll), measured by scripts/shake_stats.py
+# (median over the walking commands). Injection centre frequency.
+gait_freq_hz: 1.73
+# Band used for "gait-band" RMS: [lo, hi] x gait_freq_hz (statistics and the injection check)
+band_rel: [0.67, 1.5]
+# Total shake / native sim shake, one per episode. PLACEHOLDER: real walking logs
+# (docs/real_walk_log.md -> scripts/shake_compare.py) give the range that covers the real robot.
+multiplier_range: [0.5, 2.0]
+bandpass_q: 1.0               # resonant band-pass for the m < 1 reduction (zero phase at f0)
+phase_max_deg: 60.0           # m > 1: phase of the injected gait-band copy, U(+-this) per episode (PLACEHOLDER)
+freq_jitter: {sigma: 0.05, max_rel: 0.12, tau_s: 3.0}   # slow wander of that phase (= relative frequency jitter)
+yaw_ratio_of_roll: 0.3        # m > 1: injected yaw RMS = this x injected roll RMS
+height: true                  # m > 1: also inject height at the native gait-band height RMS ratio
+
+sensing:                      # recorder: what the robot itself can measure
+  cam_att_meas:
+    noise_deg: 0.0            # PLACEHOLDER: real IMU + encoder noise on the computed camera pitch / roll
+    delay_ticks: 0            # PLACEHOLDER (policy ticks, 20 ms): real IMU / encoder latency
+  gyro_body_meas:
+    noise_rad_s: 0.0          # PLACEHOLDER: real gyro noise
+    includes_dynamic_shake: true   # the injected camera shake is motion the IMU would see
+
+stats:                        # scripts/shake_stats.py
+  seeds: 3
+  settle_s: 3.0
+  measure_s: 15.0
+  commands:                   # name: [vx, vy, wz]; dead zones (vx 0.1, |wz| <= 0.375 in place) left out
+    stand: [0.0, 0.0, 0.0]
+    vx_0.15: [0.15, 0.0, 0.0]
+    vx_0.2: [0.2, 0.0, 0.0]
+    vx_0.3: [0.3, 0.0, 0.0]
+    vx_0.4: [0.4, 0.0, 0.0]
+    turn_+0.6: [0.0, 0.0, 0.6]
+    turn_-0.6: [0.0, 0.0, -0.6]
+    turn_+1.0: [0.0, 0.0, 1.0]
+    turn_-1.0: [0.0, 0.0, -1.0]
+    random: random            # uniform in the walk card's range, 2-5 s segments
+  verify_multipliers: [0.5, 1.0, 2.0]
+  verify_commands: [vx_0.2, vx_0.3]
+  verify_tolerance: 0.10      # measured / set multiplier within 10 %

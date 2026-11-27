@@ -17,6 +17,8 @@ dependencies = [
   # Shared image preprocessing (duckrt/preprocess.py) and the dataset format (duckrt/recorder.py), phase 3.
   "opencv-python-headless==5.1.0.95",
   "pyarrow==26.0.1",
+  # plots of the phase-3 supplement reports (already locked as a dependency of bam)
+  "matplotlib==3.11.2",
 ]
 
 [dependency-groups]

@@ -1,0 +1,17 @@
+# scripts/shake_compare.py (real walking log vs sim shake)
+settle_s: 2.0          # dropped at the start of every segment
+margin: 1.2            # suggested multiplier range = [min ratio / margin, max ratio x margin]
+clip: [0.3, 3.0]
+step_detect_roll_gait_rms_deg: 0.5   # vx 0.1 segment: above this trunk roll gait RMS = stepping (sim walking ~2.5, standing ~0.01)
+self_test:
+  scale: 1.5           # trunk pitch / roll gait band of the synthetic "real" log
+  noise_deg: 0.05
+  noise_rad_s: 0.01
+  tolerance: 0.10
+  segments:            # name: [[vx, vy, wz], seconds] (same as docs/real_walk_log.md)
+    stand: [[0.0, 0.0, 0.0], 10.0]
+    vx0.2: [[0.2, 0.0, 0.0], 20.0]
+    vx0.3: [[0.3, 0.0, 0.0], 20.0]
+    turn+0.6: [[0.0, 0.0, 0.6], 10.0]
+    turn-0.6: [[0.0, 0.0, -0.6], 10.0]
+    vx0.1: [[0.1, 0.0, 0.0], 10.0]

@@ -10,12 +10,23 @@ Privileged values are snapshotted at the end of every tick, i.e. at the start of
 each row's privileged block is at the same time as its robot-side block (row t = state.t).
 
 Row columns (ROW_SCHEMA): index (episode_id, step, t, image_file, image_t); robot-side (imu_quat,
-gyro, imu_pitch, imu_roll, joint_pos, joint_vel, head_q); command (cmd_mode, cmd, head_cmd,
+gyro, imu_pitch_roll, joint_pos, joint_vel, head_q); measurable camera / motion (cam_att_meas,
+gyro_body_meas, see below); truth at the row / exposure time (cam_ang_vel, cam_dyn_offset); command (cmd_mode, cmd, head_cmd,
 body_cmd, cmd_seq, skill_id, subinstr_text, subinstr_id); runtime (phase, fall_flag, events);
 camera (T_world_cam, T_robot_cam: of the frame when there is one, else at the row time);
 privileged (base_pos, base_quat, base_yaw, base_lin_vel, ball_pos, ball_vel). Label columns
 (target point truth, validity, skill truth) are NOT here: the next phase computes them offline
 from the privileged state into labels.parquet (LABEL_SCHEMA documents the plan).
+
+Schema 2 (phase 3 supplement): with dynamic camera shake the trunk attitude and the picture no longer
+agree, so two attitudes are kept for the VLA input:
+  imu_pitch_roll  trunk pitch / roll [rad] from the IMU quaternion: unaffected by any camera perturbation;
+  cam_att_meas    camera pitch / roll relative to gravity [deg] as the robot can compute it (body pose x head
+                  FK x nominal mount): INCLUDES the dynamic shake (the IMU would see that motion), EXCLUDES
+                  the mount offset (nothing measures it), plus configs/shake.yaml sensing noise / delay.
+  gyro_body_meas  trunk gyro [rad/s, trunk frame] + (optionally) the injected shake's rate + noise.
+  cam_ang_vel     true camera angular velocity [rad/s, camera OpenCV frame] incl. the dynamic shake.
+  cam_dyn_offset  dynamic shake offsets [pitch, roll, yaw deg (cam_angles convention), height m].
 """
 
 from __future__ import annotations
@@ -36,7 +47,7 @@ import pyarrow.parquet as pq
 
 from duckrt.config import CONFIG_DIR, ROOT, load_yaml, resolve
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 F32, F64 = pa.float32(), pa.float64()
 
 
@@ -47,8 +58,10 @@ def _vec(t, n):
 ROW_SCHEMA = pa.schema([
     ("episode_id", pa.string()), ("step", pa.int32()), ("t", F64),
     ("image_file", pa.string()), ("image_t", F64),
-    ("imu_quat", _vec(F64, 4)), ("gyro", _vec(F32, 3)), ("imu_pitch", F32), ("imu_roll", F32),
+    ("imu_quat", _vec(F64, 4)), ("gyro", _vec(F32, 3)), ("imu_pitch_roll", _vec(F32, 2)),
     ("joint_pos", _vec(F32, 14)), ("joint_vel", _vec(F32, 14)), ("head_q", _vec(F32, 4)),
+    ("cam_att_meas", _vec(F32, 2)), ("gyro_body_meas", _vec(F32, 3)), ("cam_ang_vel", _vec(F32, 3)),
+    ("cam_dyn_offset", _vec(F32, 4)),
     ("cmd_mode", pa.string()), ("cmd", _vec(F32, 3)), ("head_cmd", _vec(F32, 4)), ("body_cmd", _vec(F32, 6)),
     ("cmd_seq", pa.int64()), ("skill_id", pa.int16()), ("subinstr_text", pa.string()), ("subinstr_id", pa.int32()),
     ("phase", pa.string()), ("fall_flag", pa.bool_()), ("events", pa.list_(pa.string())),
@@ -105,6 +118,7 @@ class Recorder:
         if rt.camera is None or not getattr(rt.camera, "real", False):
             raise RuntimeError("the recorder needs the real-camera model (robot camera config with intrinsics_from)")
         self.debug_types = set(self.cfg.get("debug_segmentation_types") or [])
+        self.sensing = load_yaml(CONFIG_DIR / "shake.yaml")["sensing"]
         self.overhead_s = 0.0
 
     # -- episode control -----------------------------------------------------------------------
@@ -134,6 +148,9 @@ class Recorder:
         self._events: list[str] = []
         self._kick_prev = rt.switcher.kick is not None
         self._fall_prev = rt.switcher.fall_flag
+        sseed = (self.scene.get("scene_seed") or 0) if isinstance(self.scene.get("scene_seed"), int) else 0
+        self._sense_rng = np.random.default_rng([int(sseed), 21])
+        self._att_hist: list[np.ndarray] = []
         self._snap = self._snapshot()
         self.active = True
         return self.episode_id
@@ -215,8 +232,30 @@ class Recorder:
         for ms in self.rt.backend.world.modules:
             if ms.type == "ball":
                 ball = ms
+        cam = self.rt.camera
+        ext = cam.extrinsics()
+        sc = self.sensing
+        att = np.asarray(cam.measurable_attitude(b.data), float)
+        self._att_hist.append(att)
+        d = int(sc["cam_att_meas"]["delay_ticks"])
+        del self._att_hist[:-(d + 1)]
+        att_meas = self._att_hist[0] + self._sense_rng.normal(0.0, float(sc["cam_att_meas"]["noise_deg"]), 2) \
+            if sc["cam_att_meas"]["noise_deg"] > 0 else self._att_hist[0].copy()
+        gyro_b = b.base_ang_vel_body()
+        if sc["gyro_body_meas"]["includes_dynamic_shake"] and cam.shake is not None:
+            from duckrt.camera import _MJ_TO_CV
+            w_world = ext.T_world_cam[:3, :3] @ (_MJ_TO_CV @ cam._dyn_rate_cam)
+            Rb = np.zeros(9)
+            import mujoco as _mj
+            _mj.mju_quat2Mat(Rb, b.base_quat())
+            gyro_b = gyro_b + Rb.reshape(3, 3).T @ w_world
+        if sc["gyro_body_meas"]["noise_rad_s"] > 0:
+            gyro_b = gyro_b + self._sense_rng.normal(0.0, float(sc["gyro_body_meas"]["noise_rad_s"]), 3)
+        dyn = cam.dynamic
         out = {"base_pos": b.base_pos(), "base_quat": b.base_quat(), "base_yaw": b.base_yaw(),
-               "base_lin_vel": b.base_lin_vel_world(), "ext": self.rt.camera.extrinsics(), "ball_pos": None, "ball_vel": None}
+               "base_lin_vel": b.base_lin_vel_world(), "ext": ext, "ball_pos": None, "ball_vel": None,
+               "cam_att_meas": att_meas, "gyro_body_meas": gyro_b, "cam_ang_vel": cam.angular_velocity(b.data),
+               "cam_dyn_offset": [dyn["pitch_deg"], -dyn["roll_deg"], dyn["yaw_deg"], dyn["height_m"]]}
         if ball is not None:
             m = b.model
             j = m.joint(f"mod_{ball.id}_free").id
@@ -236,8 +275,10 @@ class Recorder:
         a = self.annotation
         return {
             "episode_id": self.episode_id, "step": len(self.rows), "t": float(state.t), "image_file": img_file, "image_t": img_t,
-            "imu_quat": state.imu_quat.tolist(), "gyro": state.gyro.tolist(), "imu_pitch": pitch, "imu_roll": roll,
+            "imu_quat": state.imu_quat.tolist(), "gyro": state.gyro.tolist(), "imu_pitch_roll": [pitch, roll],
             "joint_pos": state.joint_pos.tolist(), "joint_vel": state.joint_vel.tolist(), "head_q": self.rt.backend.head_q().tolist(),
+            "cam_att_meas": list(map(float, s["cam_att_meas"])), "gyro_body_meas": list(map(float, s["gyro_body_meas"])),
+            "cam_ang_vel": list(map(float, s["cam_ang_vel"])), "cam_dyn_offset": list(map(float, s["cam_dyn_offset"])),
             "cmd_mode": None if cmd is None else cmd.mode.value if hasattr(cmd.mode, "value") else str(cmd.mode),
             "cmd": [0.0, 0.0, 0.0] if cmd is None else list(cmd.cmd),
             "head_cmd": [0.0] * 4 if (cmd is None or cmd.head_cmd is None) else list(cmd.head_cmd),
@@ -302,7 +343,10 @@ class Recorder:
                        "crop": {"r0": pp.r0, "size": pp.crop, "model_size": pp.model_size,
                                 "note": "crop used at recording time; duckrt.dataset applies the CURRENT camera_real.yaml crop"},
                        "camera_real_yaml_sha256": _sha256(resolve(c.cfg["intrinsics_from"]))},
-            "row_hz": self.cfg["row_hz"], "labels_planned": LABEL_SCHEMA, **self.extra_meta,
+            "row_hz": self.cfg["row_hz"], "labels_planned": LABEL_SCHEMA, "sensing": self.sensing,
+            "shake": None if c.shake is None else {"multiplier": c.shake.m, "seed": c.shake.seed, "phase0_rad": c.shake.phi0,
+                                                   "gait_freq_hz": c.shake.f0, "config": c.shake.cfg},
+            **self.extra_meta,
         })
 
     def _update_index(self, meta: dict, status: str, dest: Path) -> None:

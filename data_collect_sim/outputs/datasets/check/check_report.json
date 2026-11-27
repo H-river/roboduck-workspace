@@ -16,7 +16,7 @@
    "geometry_max_px": 0.2283814378689422,
    "geometry_mean_px": 0.17712078590957137,
    "geometry_ok": true,
-   "disk_mb": 1.017095,
+   "disk_mb": 1.023993,
    "frames_mb": 0.918089
   },
   {
@@ -35,7 +35,7 @@
    "geometry_max_px": 0.27929490304382865,
    "geometry_mean_px": 0.1499409726017803,
    "geometry_ok": true,
-   "disk_mb": 1.02763,
+   "disk_mb": 1.034644,
    "frames_mb": 0.926861
   },
   {
@@ -54,25 +54,25 @@
    "geometry_max_px": 0.3784597521183673,
    "geometry_mean_px": 0.15676354855118904,
    "geometry_ok": true,
-   "disk_mb": 1.058831,
+   "disk_mb": 1.066062,
    "frames_mb": 0.954828
   }
  ],
  "overhead": {
   "no_camera": {
    "sim_s": 10.0,
-   "wall_s": 0.31003415299983317,
-   "realtime_factor": 32.25451100545488
+   "wall_s": 0.2894906870005798,
+   "realtime_factor": 34.543425571337885
   },
   "camera_5hz": {
    "sim_s": 10.0,
-   "wall_s": 0.544951668000067,
-   "realtime_factor": 18.350251200623486
+   "wall_s": 0.5385223449993646,
+   "realtime_factor": 18.569331603151582
   },
   "recorder": {
    "sim_s": 10.0,
-   "wall_s": 0.6362405989993931,
-   "realtime_factor": 15.71732457143864
+   "wall_s": 0.6102866130004259,
+   "realtime_factor": 16.385743660402103
   }
  },
  "checks": {
@@ -81,5 +81,7 @@
   "3_geometry": true,
   "4_measured": true
  },
+ "same_seed": null,
+ "shake": null,
  "pass": true
 }
