@@ -105,7 +105,7 @@ duckrt/
 | `export_dataset.py --root <root>` | 导出训练表（每个划分一张 `samples_<split>.parquet`）+ `contract.json` + `stats.json` + README | `<root>/export/` |
 | `preview_episode.py <episode 或 root> [--video]` | 俯视图（轨迹按阶段着色）、带标签的帧、信号曲线、视频 | `<episode>/preview/` |
 | `run_vla.py --onnx <vla.onnx> --split layout_holdout --templates ... --n 20 [--ideal]` | 闭环评估：训练好的模型（ONNX）代替理想 VLA，同一个执行器；和理想 VLA 并排 | `outputs/vla_eval/<name>/report.md` |
-| 测试 | `env -u PYTHONPATH uv run --group dev pytest -q`（84 个，约 20 s；含 `tests/test_vla_io.py` 契约测试） | |
+| 测试 | `env -u PYTHONPATH uv run --group dev pytest -q`（85 个，约 35 s；含 `tests/test_vla_io.py` 契约测试、`tests/test_augment.py` 快速运动模糊与参考实现一致） | |
 
 代码：`configs/vla_io.yaml` + `duckrt/vla_io.py`（**格式契约，唯一的编码 / 解码**）、`duckrt/ideal_vla.py`（理想 VLA，纯函数）、
 `duckrt/executor.py`（执行器，所有状态）、`duckrt/nav.py`（每阶段距离场路径）、`duckrt/visibility.py`（分割 → 可见集合）、

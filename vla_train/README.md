@@ -32,15 +32,22 @@ the kick gate passed). Only `train_mask and stage_ok` frames; class-balanced sam
 image with K_model (motion blur / rolling shutter from the recorded camera angular velocity, photometric, JPEG); the label
 point follows `map_points`; a point leaving the valid region makes `point_valid` false.
 
+## Speed
+
+The loader does the augmentation on the CPU (`duckrt.augment`, ~10 ms / sample after the per-column-homography rewrite of
+the motion blur); `VLADataset` keeps its fields in numpy arrays and `train.py` calls `gc.freeze()` before the workers
+fork, so many workers share the sample list. RTX 4080 Laptop: ~6-8 steps/s at batch 64 with 12-14 workers and
+augmentation, ~13 steps/s without (GPU-bound: frozen DINOv2-S forward).
+
 ## Commands
 
 ```bash
 env -u PYTHONPATH uv run pytest -q tests                      # shapes, parameter count, targets == duckrt.vla_io reference
-env -u PYTHONPATH uv run python train.py --data ../data_collect_sim/outputs/datasets/vla_v1 --minutes 35 --out runs/final
+env -u PYTHONPATH uv run python train.py --export ../data_collect_sim/outputs/datasets/vla_v1/export/samples_train.parquet --minutes 35 --workers 14 --out runs/final
 env -u PYTHONPATH uv run python evaluate.py --ckpt runs/final/model.pt --data ../data_collect_sim/outputs/datasets/vla_v1
 env -u PYTHONPATH uv run python export_onnx.py --ckpt runs/final/model.pt --bench     # vla.onnx + text_table.npz
 env -u PYTHONPATH uv run python visualize.py --ckpt runs/final/model.pt --episodes <ep dirs> --out runs/final/viz
-env -u PYTHONPATH uv run python ablate.py --data ../data_collect_sim/outputs/datasets/vla_v1 --minutes 10 --out runs/ablations
+env -u PYTHONPATH uv run python ablate.py --data ../data_collect_sim/outputs/datasets/vla_v1 --max-steps 4000 --workers 12 --out runs/ablations_eq
 # closed loop (data_collect_sim env, ONNX on CPU):
 cd ../data_collect_sim && env -u PYTHONPATH uv run python scripts/run_vla.py --onnx ../vla_train/runs/final/vla.onnx \
     --split layout_holdout --templates single_flag two_flags flag_then_kick --n 20 --root outputs/vla_eval/final --ideal

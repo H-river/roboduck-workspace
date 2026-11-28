@@ -15,6 +15,7 @@ from pathlib import Path
 
 import cv2
 import numpy as np
+import pyarrow as pa
 import pyarrow.parquet as pq
 import torch
 
@@ -70,8 +71,19 @@ def from_episodes(roots, streams=("fixed", "latest"), only_train: bool = True, s
     return out
 
 
+EXPORT_COLS = ["episode_id", "step", "stream", "stage_kind", "subinstr_text", "subinstr_id", "skill_id", "skill_name", "point_valid",
+               "target_uv", "patch_index", "patch_offset", "phase", "train_mask", "stage_ok", "cam_att_meas_rad", "imu_pitch_roll_rad",
+               "cam_ang_vel", "T_world_cam", "image", "split", "template", "shake", "K_model"]
+
+
 def from_export(path, streams=("fixed", "latest"), kick: bool = True) -> list[dict]:
-    rows = pq.read_table(path).to_pylist()
+    # filter in arrow and keep only the columns used here: the full table (1.3 M rows x 38 columns) as Python dicts
+    # took 6 GB (2026-11-28 07:06 out-of-memory)
+    import pyarrow.compute as pc
+
+    t = pq.read_table(path, columns=EXPORT_COLS)
+    m = pc.and_(pc.and_(pc.is_in(t["stream"], value_set=pa.array(list(streams))), t["train_mask"]), t["stage_ok"])
+    rows = t.filter(m).to_pylist()
     root = Path(path).parent
     out = []
     for r in rows:
