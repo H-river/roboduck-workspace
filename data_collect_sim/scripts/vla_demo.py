@@ -132,6 +132,7 @@ def main():
     ap.add_argument("--out")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--videos-only", action="store_true")
+    ap.add_argument("--episode-timeout", type=float, default=900.0, help="seconds to wait for the next episode result")
     a = ap.parse_args()
     from run_vla import SPLIT_START, job
     from record_oracle import load_cfg
@@ -148,8 +149,16 @@ def main():
             j["cfg"] = cfg
         import multiprocessing as mp
 
+        res = []
         with mp.get_context("spawn").Pool(processes=a.workers, maxtasksperchild=2) as pool:
-            res = list(pool.imap_unordered(job, jobs))
+            it = pool.imap_unordered(job, jobs)
+            for _ in jobs:   # a worker killed from outside (OOM) loses its task: do not wait forever (as run_vla.py)
+                try:
+                    res.append(it.next(timeout=a.episode_timeout))
+                except mp.TimeoutError:
+                    print(f"[demo] no result for {a.episode_timeout:.0f} s: giving up on {len(jobs) - len(res)} episodes", flush=True)
+                    break
+            pool.terminate()
         for r in res:
             if r.get("traceback"):
                 print(r["traceback"])
