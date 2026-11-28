@@ -25,6 +25,9 @@ ideal_vla:
   ramp_side_clearance_m: 0.08   # ... ramp sides / end corners kept this far (0.15 tried: more false locks, reverted;
                                 # the corner round the ramp's end and got stuck beside it)
   ramp_lane_margin_m: 0.08      # ... free lane along the ramp axis: |lateral| <= inner half width - this
+  los_start_skip_m: 0.16        # straight-line checks ignore blocked cells this near the robot (2026-11-28 afternoon: beside a
+                                # ramp end the side band's corner, 0.07-0.15 m from the robot, rejected every point of a
+                                # free path while the target was in view -> search timeouts after the crossing)
 
 latency:                        # VLA inference delay: drawn once per episode (PLACEHOLDER until measured on the robot)
   range_s: [0.08, 0.25]
@@ -36,8 +39,8 @@ executor:
   lock_m: 0.60                  # a fresh VLA point nearer than this (flat ground) is locked, if it is stationary:
   stationary:                   # the same world point (odometry frame) as the previous output while the robot walked
     tol_m: 0.06                 # (the path's end / the ball stay put; look-ahead and pulled-back points move along)
-    min_robot_move_m: 0.04
-    max_gap_s: 1.2
+    min_robot_move_m: 0.04      # tried 2026-11-28: window + shift <= 0.4 x robot travel -> fewer false arrivals but the
+    max_gap_s: 1.2              # end / ball often left the picture unlocked (search timeouts; ftk flag 98 -> 88 %): reverted
   arrive_m: {flag: 0.07, kick: 0.05, cross_ramp: 0.15}
   follow:
     vx_max: 0.25

@@ -47,10 +47,15 @@ class Grid:
     def blocked(self, c) -> bool:
         return bool(self.occ[c[1], c[0]])
 
-    def line_free(self, p0, p1) -> bool:
+    def line_free(self, p0, p1, skip_m: float = 0.0) -> bool:
+        """No blocked cell on the straight line p0 -> p1, ignoring the first skip_m from p0 (the robot standing in an
+        inflated margin: its own body is already there)."""
         p0, p1 = np.asarray(p0, float), np.asarray(p1, float)
-        n = max(2, int(math.ceil(np.linalg.norm(p1 - p0) / (self.res / 2))) + 1)
+        L = float(np.linalg.norm(p1 - p0))
+        n = max(2, int(math.ceil(L / (self.res / 2))) + 1)
         for t in np.linspace(0.0, 1.0, n):
+            if t * L < skip_m:
+                continue
             if self.blocked(self.cell(p0 + t * (p1 - p0))):
                 return False
         return True

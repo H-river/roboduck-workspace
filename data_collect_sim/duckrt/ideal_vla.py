@@ -86,7 +86,8 @@ def lookahead(inp: VlaInput, nav: StageNav, ground_z, c: dict):
     grid = nav.los_grid
     start = r0 if not grid.blocked(grid.cell(r0)) else None
     eg = nav.end_grid
-    end_ok = eg.line_free(r0, poly[-1]) if not eg.blocked(eg.cell(r0)) else True
+    skip = float(c.get("los_start_skip_m", 0.0))
+    end_ok = eg.line_free(r0, poly[-1], skip) if not eg.blocked(eg.cell(r0)) else True
     n = inp.ground_mask.shape[0]
     for s in np.arange(s_star, 0.0, -step):      # pull back along the path
         xy = polyline_point(poly, float(s))
@@ -98,7 +99,7 @@ def lookahead(inp: VlaInput, nav: StageNav, ground_z, c: dict):
             # clearance (robot radius + pole margin) on the straight line, not just the robot's half width
             if not end_ok:
                 continue
-        elif start is not None and not grid.line_free(start, xy):
+        elif start is not None and not grid.line_free(start, xy, skip):
             continue
         p = np.array([xy[0], xy[1], ground_z(float(xy[0]), float(xy[1]))])
         uv = ground_to_pixel(p, inp.K_model, inp.T_world_cam, n, n)
