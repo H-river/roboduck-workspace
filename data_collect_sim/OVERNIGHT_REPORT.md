@@ -324,3 +324,52 @@ Reading:
 Wrap-up checks (15:00): data_collect_sim tests 85 passed, vla_train tests 3 passed; XL330 quick accept identical to
 `baseline_quick` after phases A, C, D and F (`outputs/overnight/xl330_*`). Commits local only, not pushed; dataset and
 weights are not in git (`outputs/` and `vla_train/runs`, `artifacts` ignored).
+
+## Afternoon 2026-11-28 (user: continue with the next steps)
+
+### Kick re-check before the trigger: tried, OFF by default
+
+`executor.kick.recheck`: standing at the stop, look down again (head_cmd), detect, kick only on a fresh in-window
+detection; otherwise back off to 0.30 m and approach again; a second miss returns the stage to the VLA. A/B on the same
+60 flag_then_kick seeds (7000-7059, `outputs/kick_recheck`):
+
+| arm | kick stage ok | weak | misaligned | direction |
+|---|---|---|---|---|
+| off (stop_x 0.10, as collected) | 38/59 (64 %) | 4 | 1 | 13 |
+| on, first version (turn / step in from 0.1-0.2 m) | 32/59 (54 %) | 6 | 6 | 12 |
+| on, back off to 0.30 m and re-approach | 36/59 (61 %) | 6 | 3 | 11 |
+| off, stop_x 0.085 | 31/59 (53 %) | 9 | 6 | 10 |
+| on, stop_x 0.085, second miss -> VLA | 21/59 (36 %) | 8 | 4 | 11 (+ obstacle 11) |
+
+The re-detection is accurate (estimate vs truth at the trigger ~1 cm), but the weak kicks come from the walk-in pushing
+the ball (the re-check finds it at 0.18-0.40 m after the walk); backing off / re-approaching pushes it more, and stopping
+closer is worse. Kept in the code, `recheck: false`. The kick's real limits: the walk-in touches the ball, and the shot
+direction (approach within 25 deg of the shot line + kick spread vs the 30 deg gate). Both need the executor to see the
+goal or a slower final approach - not done.
+
+### Ramp crossing fixed (course gate passes)
+
+All failed ramp stages of the night's course gates (18 of 51) had the robot standing beside one end of the ramp, |lateral|
+0.3-0.7 m, never crossed: heading for the alignment point the ramp is under / behind the camera ("target not visible"),
+facing the ramp the path is off-screen -> no output for a full turn -> search timeout. The scene generator's view filter
+exempted every route point within 0.6 m of any ramp corner, i.e. exactly there. Now (`randomize.yaml view_ramp_*`) the ramp
+counts as seen only through outline / axis points >= 0.45 m away (nearest visible ground standing), and only the 0.3 m
+around the alignment point are exempt. `max_attempts` 1000 -> 3000 (10 % of course seeds needed more; seeds that
+succeeded before give the same scene). Course gates, 40 new seeds each (`outputs/ramp_fix/gate1`, `gate2`):
+
+| gate | cross_ramp (80 %) | flag (85 %) | kick (60 %) |
+|---|---|---|---|
+| night gateC_course / course2 | 67 % / 62 % | 83 % / 65 % | 69 % / 56 % |
+| gate1 (re-check still on) | **27/30 (90 %)** | 39/47 (83 %) | 11/25 (44 %) |
+| gate2 (re-check off) | **33/37 (89 %)** | 46/52 (88 %) | 12/30 (40 %) |
+
+Kick in course stays below its gate (obstacle contacts with other flags' poles / the goal frame in the denser layouts,
+weak / direction as above): per Mo's rule course is collected and its kick frames are not trained (its export's
+`kick_gate_passed` false; `train.py` applies each export's own gate).
+
+### Course collection (running)
+
+`collect.py --root outputs/datasets/vla_v1_course --holdout 100 --train-max 3000 --workers 4 --templates course`, from the
+frozen worktree `~/roboduck_collect` at 3cc2911, as user service `roboduck-course` (MemoryMax 10G). ~450-530 episodes / h,
+~17 MB each; about 30 % of course episodes are ok end to end (4-5 stages), so the failure alarm now counts the last 60
+STAGE outcomes. Seeds without a valid scene are skipped; lost workers no longer hang the run.
