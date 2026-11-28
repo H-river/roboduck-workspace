@@ -89,3 +89,5 @@ B1 contract vla_io (+3 tests) | B2 generator wait stage + gen_scenes --check | B
 - 20:20 STOPPED SAFELY (user). No services / processes running. Course collection paused at 1214 ledger entries (resume command in
   OVERNIGHT_REPORT "Intermediate combined model"). v2_course_n1000: course 0/40 in closed loop - model walks back over the ramp
   during the completion turn (symmetric-view ambiguity); planned executor fix written in the report, not implemented.
+- 23:18 executor ramp fix committed (33fd57a); course collection resumed (1214 -> 3200); roboduck-final waits for it, then phaseG.sh RUN=runs/v3_final.
+- 23:13 power loss (battery), not OOM.

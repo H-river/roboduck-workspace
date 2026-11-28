@@ -431,3 +431,31 @@ to follow (search turn). Checked offline on 300 oracle crossings: IMU-only compl
 ramp in ~5-10 %, descent seen in only 147 / 300, ~8 % would complete on the ramp), hence the "nothing to follow" condition
 and keeping lock + confirmation as the main path. Then: closed loop of v2_course_n1000 on the 20 + 20 course holdouts with
 the fix, course + ftk + two_flags oracle gates (regression), resume the collection, final combined training.
+
+### Night 2 (22:30-): ramp completion fixed in the executor, collection resumed
+
+Implemented the planned fix (commit 33fd57a, `executor.ramp.back_filter_m / back_cone_deg / crossed_m /
+crossed_flat_walk_m`): the executor remembers where the IMU saw the climb; >= 1.2 m from it, VLA points within 60 deg of the
+direction back there are ignored (also during the completion turn); when the VLA has nothing to follow, the stage is done if
+the robot is flat, >= 1.9 m from the climb and has walked >= 0.3 m straight on flat ground since the ramp (without the last
+condition the oracle completed 2 / 36 crossings early: a false climb before the ramp + turning on the descent, which reads
+flat when facing across the slope).
+
+| check (same seeds) | before | after |
+|---|---|---|
+| v2_course_n1000 closed loop, course layout holdout | cross_ramp 0/19, episodes 0/20 | cross_ramp 12/19 and 10/19 (two runs), episodes 4/20 |
+| v2_course_n1000, course appearance holdout | cross_ramp 0/13, episodes 0/20 | 7/14, 4/20 (first version; the rerun was cut by a power loss) |
+| skill agreement with the ideal (course) | 74-75 % | 85-89 % |
+| oracle course gate (40 seeds) | cross_ramp 92 %, flag 85 %, kick 63 % | 89 %, 85 %, 66 % |
+| oracle flag_then_kick / two_flags | 98 % + 79 % / 95 % | identical |
+
+Remaining model failures on course are mostly search timeouts (target not found after a stage change) and a few falls.
+
+Power: the machine went down at 23:13:53 with no shutdown sequence and no OOM / kernel error; the battery was at 36 % and
+charging afterwards - most likely the battery ran out (adapter unplugged, or full CPU + GPU load drawing more than it
+supplies). Long runs need the adapter connected.
+
+Collection resumed 23:18 from 1214 episodes with 33fd57a (episodes before it were collected with the previous executor;
+the ideal VLA never points back over the ramp, so its trajectories differ only in rare completions). A follow-up service
+runs `outputs/phaseG.sh` with RUN=runs/v3_final when the collection ends (export, 35 min combined training, evaluation,
+ONNX, closed loop on both course holdouts + the other templates).
