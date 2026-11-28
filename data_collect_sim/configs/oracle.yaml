@@ -94,8 +94,9 @@ executor:
     # walk-out (2026-11-29): the model often stopped 0.1-0.3 m past the exit and search-turned in place until the timeout
     # (crossed in truth, but never the straight flat walk above). After walk_out_after_s of search turn, off the ramp and
     # >= walk_out_from_m from the climb: face away from the climb point and walk straight until the crossing condition
-    # above holds (<= walk_out_max_m, odometry); the ramp state is also updated while turning. (v1 started at once and
-    # counted the commanded speed: it cut the oracle's lock + confirmation short and stopped ~1.8 m from the climb.)
+    # above holds (<= walk_out_max_m straight-line odometry displacement); the ramp state is also updated while turning. (v1 started at once and
+    # counted the commanded speed: it cut the oracle's lock + confirmation short and stopped ~1.8 m from the climb; v2
+    # counted the odometry PATH, which the sideways gait sway doubles: v4_ft stopped 1.70-1.87 m from the climb.)
     walk_out: true
     walk_out_after_s: 5.0
     walk_out_from_m: 1.3

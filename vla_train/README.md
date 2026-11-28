@@ -1,4 +1,7 @@
-# vla_train: RoboDuck VLA (2026-11-28 overnight)
+# vla_train: RoboDuck VLA (2026-11-28 overnight; final model 2026-11-29)
+
+Released model: `runs/release` (symlink to the chosen run; `vla.onnx` + `text_table.npz` are what the robot side loads,
+`../data_collect_sim/duckrt/vla_policy.py`). Acceptance: `../data_collect_sim/ACCEPTANCE.md`.
 
 Model, training and evaluation for the HD1910 duck's VLA. Data, preprocessing, augmentation and the **format contract** come
 from `../data_collect_sim/duckrt` (`vla_io.py`, `preprocess.py`, `augment.py`); nothing here re-defines them.
@@ -45,6 +48,8 @@ augmentation, ~13 steps/s without (GPU-bound: frozen DINOv2-S forward).
 env -u PYTHONPATH uv run pytest -q tests                      # shapes, parameter count, targets == duckrt.vla_io reference
 env -u PYTHONPATH uv run python train.py --export ../data_collect_sim/outputs/datasets/vla_v1/export/samples_train.parquet --minutes 35 --workers 14 --out runs/final
 env -u PYTHONPATH uv run python evaluate.py --ckpt runs/final/model.pt --data ../data_collect_sim/outputs/datasets/vla_v1
+# final combined model (non-course + course exports; each export's own kick gate) and its continuation:
+#   ../data_collect_sim/outputs/phaseG.sh (RUN=runs/v3_final, 35 min), ../data_collect_sim/outputs/phaseH.sh (--init runs/v3_final/model.pt, 60 min)
 env -u PYTHONPATH uv run python export_onnx.py --ckpt runs/final/model.pt --bench     # vla.onnx + text_table.npz
 env -u PYTHONPATH uv run python visualize.py --ckpt runs/final/model.pt --episodes <ep dirs> --out runs/final/viz
 env -u PYTHONPATH uv run python ablate.py --data ../data_collect_sim/outputs/datasets/vla_v1 --max-steps 4000 --workers 12 --out runs/ablations_eq

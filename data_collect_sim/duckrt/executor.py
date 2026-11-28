@@ -310,14 +310,15 @@ class Executor:
             return None
         v = self.odo.pose[:2] - self.up_xy
         e = wrap(math.atan2(v[1], v[0]) - float(self.odo.pose[2]))
-        xy0 = self.odo.pose[:2].copy()
+        if self._wo_xy is None:   # straight-line odometry displacement from the walk-out's start (not the command: the
+            self._wo_xy = self.odo.pose[:2].copy()   # walk is slower than commanded; not the path: the gait sways sideways)
+        self.walk_out_m = float(np.linalg.norm(self.odo.pose[:2] - self._wo_xy))
+        if self.walk_out_m >= r["walk_out_max_m"]:
+            return None
         if abs(e) > math.radians(r["walk_out_align_deg"]):
             cmd = (0.0, 0.0, math.copysign(self.cfg["turn"]["wz"], e))
         else:
             cmd = (r["walk_out_vx"], 0.0, float(np.clip(2.0 * e, -r["straight_wz_max"], r["straight_wz_max"])))
-            if self._wo_xy is not None:      # odometry, not the command (the walk is slower than commanded at low vx)
-                self.walk_out_m += float(np.linalg.norm(xy0 - self._wo_xy))
-        self._wo_xy = xy0 if cmd[0] > 0 else None
         self._ramp_update(t, imu_pitch_deg, cmd)
         return ExecCmd(Mode.WALK_FLAT, cmd, phase="walk_out")
 

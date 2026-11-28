@@ -498,4 +498,14 @@ condition holds; the ramp state is also updated while turning.
   flag 86 %, kick 62 %), but 3 oracle crossings that completed by lock + confirmation before now timed out: the walk-out
   started before the oracle had searched, and at vx 0.15 the robot moves ~0.07 m/s, so the 0.6 m "walked" were 0.3 m and it
   stopped ~1.8 m from the climb (< crossed_m 1.9).
-- v2: starts after 5 s of search, distance from odometry, walks until crossed (<= 0.8 m) - results below.
+- v2 (kept, commit 075f2ec): starts after 5 s of search, distance from odometry, walks until crossed (<= 0.8 m).
+  v3_final course: cross_ramp **24/34** (v1 22/34, without 15/34), episodes 6/40 (layout 3/20, appearance 3/20; the
+  episode count is dominated by the later stages: kick 6/17, falls 7); oracle course gate on the same 40 seeds as before:
+  cross_ramp 32/36 = 89 % (before 89 %), flag 87 %, kick 63 %, 19/40 episodes (before 19/40) - no regression.
+  Remaining course failures of the model: falls at the ramp's side edges or on the slope during in-place turns (7 / 40;
+  the executor has no ramp memory outside the cross_ramp stage - not attempted this late), search timeouts, obstacle
+  contacts, kicks.
+
+**`vla_train/runs/v4_ft`**: v3_final continued for 60 min (`--init runs/v3_final/model.pt --lr 1.5e-4`, 25,242 steps;
+`outputs/phaseH.sh`, log `outputs/phaseH.log`). Offline, all four holdouts (16 k): within 1 patch **0.899** (v3 0.879),
+patch hit 0.486 (0.435), pixel p50 / p95 5.96 / 35.9 (7.03 / 40.1), skill 0.946 (0.939). CPU ONNX 34.5 ms (machine busy).
