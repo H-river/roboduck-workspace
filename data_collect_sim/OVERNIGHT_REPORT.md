@@ -10,7 +10,7 @@
 | VLA model (agreed structure) | frozen DINOv2-S/14 + CLIP text table + FiLM + 2-layer fusion, 2.49 M trainable; 35 min / 12,114 steps; ONNX 98.5 MB, CPU 29 ms | `vla_train/runs/final` (not in git) |
 | Offline, both holdouts | within 1 patch **0.941**, patch hit 0.514, pixel p50 / p95 5.9 / 23 px, ground error p50 **3.4 cm** at 0.5-1 m, skill accuracy **0.973** | `runs/final/eval_holdout.json` |
 | Closed loop, 120 held-out scenes | model **98/120** vs ideal VLA 100/120; flag stages 95 % vs 97 %; kick stages 62 % vs 62 %; skill agreement 94.6 % | `outputs/vla_eval/final_*` |
-| Ablations (4000 steps each) | attitude input (camera / IMU / none) and frame stream make no measurable difference; augmentation costs ~0.02 within-1-patch at equal steps; training steps were the main lever | `vla_train/runs/ablations_eq/ablations.md` |
+| Ablations (4000 steps each) | attitude input (camera / IMU / none): no difference; augmentation costs 0.01 within-1-patch on clean sim frames (kept for the real camera); selected-frame streams +0.01 (on their own, sharper frames); 25 / 50 / 100 % of the train episodes: no difference at 4000 steps (compute-limited, not data-limited); training steps were the main lever (v1 878 steps 0.75 -> final 12,114 steps 0.94) | `vla_train/runs/ablations_eq/ablations.md` |
 
 Not done / deviations:
 - **course (ramp) not collected** (D12): the ramp crossing reached 62-78 % in four gate batches, below its 80 % gate, and
@@ -294,3 +294,33 @@ Flag stages: model 149/157 (95 %) vs ideal 154/159 (97 %). Kick stages: model 23
 **Visualisation** (`vla_train/runs/final/viz/*.mp4`, 6 held-out episodes, 2 per template; `viz_closed_loop_failures/`,
 4 failed closed-loop episodes): model image | softmax heat map over the 16 x 16 patches, model point (red cross), label
 point (green circle), predicted / true skill, p_point, phase, sub-instruction. Skill agreement per video 0.86-0.99.
+
+## Phase F: ablations and wrap-up (14:50-15:40)
+
+Equal-step ablations (`vla_train/runs/ablations_eq/ablations.md`; 4000 steps, batch 64, each evaluated on 6000 held-out
+frames of its evaluation stream; one seed each, so differences below ~0.01 are noise):
+
+| variant | patch hit | within 1 patch | pixel p50 / p95 | skill acc | within 1 patch by shake 0.5-1 / 1-1.5 / 1.5-2 |
+|---|---|---|---|---|---|
+| base (camera attitude, fixed + latest, augmentation, all 3000 episodes) | 0.404 | 0.891 | 7.9 / 31.5 | 0.954 | 0.91 / 0.87 / 0.89 |
+| att_imu | 0.407 | 0.888 | 7.9 / 31.7 | 0.953 | 0.90 / 0.87 / 0.89 |
+| att_none | 0.405 | 0.889 | 7.9 / 31.8 | 0.954 | 0.91 / 0.87 / 0.89 |
+| no_aug | 0.425 | 0.901 | 7.8 / 29.5 | 0.962 | 0.92 / 0.89 / 0.89 |
+| stream_sel_tg (train + eval on trunk-gyro-selected frames) | 0.403 | 0.904 | 8.2 / 27.0 | 0.964 | 0.92 / 0.90 / 0.90 |
+| stream_sel_fk (train + eval on camera-FK-selected frames) | 0.421 | 0.902 | 7.8 / 30.0 | 0.957 | 0.92 / 0.89 / 0.90 |
+| data_25pct (first 750 train episodes) | 0.397 | 0.897 | 8.1 / 28.9 | 0.957 | 0.91 / 0.88 / 0.90 |
+| data_50pct (first 1500) | 0.385 | 0.892 | 8.3 / 30.1 | 0.957 | 0.92 / 0.87 / 0.89 |
+
+Reading:
+- The attitude input adds nothing measurable in sim (the image already shows the horizon); it stays because the real
+  camera's mount differs per robot (placeholder residuals).
+- Augmentation costs ~0.01 on clean sim frames; it is there for the real camera (blur, rolling shutter, compression), so
+  the final model keeps it. Shake bins differ by at most 0.04 in every variant.
+- Frame selection: models trained and evaluated on selected (sharper) frames score ~0.01 higher; the default stays the
+  latest frame (Mo's decision), the selection metrics remain recorded.
+- Data size: at 4000 steps (256 k samples seen) 750 episodes are as good as 3000. Steps, not data, limited the night's
+  models (metrics vs steps: 878 steps 0.75, 4000 steps 0.89, 12,114 steps 0.94 within 1 patch).
+
+Wrap-up checks (15:00): data_collect_sim tests 85 passed, vla_train tests 3 passed; XL330 quick accept identical to
+`baseline_quick` after phases A, C, D and F (`outputs/overnight/xl330_*`). Commits local only, not pushed; dataset and
+weights are not in git (`outputs/` and `vla_train/runs`, `artifacts` ignored).
