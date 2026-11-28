@@ -1,7 +1,7 @@
 """Model vs ideal-VLA table from closed-loop evaluations (scripts/run_vla.py report.json files).
 
     uv run python scripts/vla_eval_table.py outputs/vla_eval/accept_v4_ft_layout_holdout outputs/vla_eval/accept_v4_ft_appearance_holdout
-        [--model-only <other run roots ...> --label v3_final]
+        [--model-only <other run roots ...> --label v3_final] [--ideal-from <runs with the ideal on the same seeds>]
 Prints a markdown table per template: episodes ok and per-stage success, model / ideal, both splits pooled and per split.
 """
 
@@ -48,8 +48,13 @@ def main():
     ap.add_argument("roots", nargs="+")
     ap.add_argument("--model-only", nargs="*", default=[], help="extra runs (model only) shown as another column")
     ap.add_argument("--label", default="other")
+    ap.add_argument("--ideal-from", nargs="*", default=[], help="take the ideal-VLA episodes from these runs (same seeds and "
+                    "executor: the ideal's episodes do not depend on the model) instead of the roots")
     a = ap.parse_args()
     d = load(a.roots)
+    if a.ideal_from:
+        d = {k: v for k, v in d.items() if k[0] != "ideal"}
+        d.update({k: v for k, v in load(a.ideal_from).items() if k[0] == "ideal"})
     o = load(a.model_only) if a.model_only else {}
     splits = [s for s in ("layout", "appearance") if any(k[2] == s for k in d)]
     head = "| template | split | model episodes | ideal episodes |" + (f" {a.label} episodes |" if o else "") + " stages: model / ideal" + (f" / {a.label}" if o else "") + " |"

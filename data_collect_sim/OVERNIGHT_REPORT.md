@@ -509,3 +509,40 @@ condition holds; the ramp state is also updated while turning.
 **`vla_train/runs/v4_ft`**: v3_final continued for 60 min (`--init runs/v3_final/model.pt --lr 1.5e-4`, 25,242 steps;
 `outputs/phaseH.sh`, log `outputs/phaseH.log`). Offline, all four holdouts (16 k): within 1 patch **0.899** (v3 0.879),
 patch hit 0.486 (0.435), pixel p50 / p95 5.96 / 35.9 (7.03 / 40.1), skill 0.946 (0.939). CPU ONNX 34.5 ms (machine busy).
+
+**Walk-out v3 (kept, commit 0a81647)**: v2 counted the odometry PATH while walking out, which the sideways gait sway
+roughly doubles: v4_ft robots stopped 1.70-1.87 m from the climb (< crossed_m 1.9) and timed out. Now the straight-line
+odometry displacement from the walk-out start (<= 0.8 m). v4_ft course: cross_ramp 18/35 -> **27/36**; oracle course gate
+(same 40 seeds): cross_ramp 33/36 = **92 %**, flag 85 %, kick 63 %, 19/40 episodes (no regression).
+
+**Acceptance evaluation (final executor, all four templates, first 20 seeds of both holdouts = 160 scenes)**,
+`outputs/final_eval.sh`, `outputs/vla_eval/accept_{v3_final,v4_ft}_{layout,appearance}_holdout` (the ideal VLA ran in the
+v4_ft directories; its episodes do not depend on the model), table: `scripts/vla_eval_table.py`:
+
+| | single_flag | two_flags | flag_then_kick | course | all |
+|---|---|---|---|---|---|
+| v3_final | 40/40 | 36/40 | 26/40 | 5/40 | **107/160** |
+| v4_ft | 39/40 | 35/40 | 22/40 | 6/40 | 102/160 |
+| ideal VLA | 39/40 | 36/40 | 24/40 | 16/40 | 115/160 |
+
+Course stages, v3_final / ideal: flag 71 % / 74 %, cross_ramp 76 % / 94 %, kick 28 % / 67 %. Non-course templates: model
+102/120 vs ideal 99/120. Repeated runs of the same seeds mostly reproduce (v4_ft's non-course results were identical under
+two executors; v3_final's two_flags appearance gave 19 then 18).
+
+**Release: `vla_train/runs/release -> v3_final`** (better in closed loop; v4_ft is better offline: 0.899 vs 0.879 within
+1 patch). The first attempt to run v3_final after v4_ft in one unit was OOM-killed at its 10 GB cap when the second pool
+started while the first was still shutting down; rerun alone with 11 GB.
+
+**Course dataset audit** (`vla_v1_course/audit`): first run OOM at 3 GB (the A5 re-render of 200 frames: one simulator per
+sampled episode); with 80 re-rendered frames (`audit_reseg80/`): A1, A3, A4, A6 pass; A2 1 frame of 3.6 M (target_uv
+float32-rounded onto a patch boundary, v = 195.5: stored row 13 offset 0.9999998 vs re-encoded row 14 offset 0 - the same
+pixel within 3e-6 px); A5 2 / 76 "other" (a ramp rail, the goal's back: label pixels at object edges, where the audit's
+re-render camera, which ignores roll, can miss by a pixel) > its 2 % limit; vla_v1 had 2 / 196. Re-run with 200 frames at
+5 GB (`audit/`): A2 the same 1 frame; A5 5 / 192 "other" (2.6 % > 2 %) - 4 ramp rails + the goal back, all near the
+image edge; 4 of them have a camera roll of 5-17 deg, which the audit's roll-free re-render camera displaces by 8-30 px
+there (an audit limitation), the fifth (roll 0.15 deg) is a genuine 1-px edge case next to a rail. Recording-time labels
+pass the ideal VLA's own segmentation check. Threshold and logic unchanged: A5 reported as FAILED; suggested fix: render
+A5 with the full camera orientation.
+
+**Acceptance package**: `ACCEPTANCE.md` (Chinese), one-command demo `scripts/vla_demo.py` (closed loop + videos: head
+camera | model heat map with model / ideal point | top view), `outputs/vla_demo/v3_final*`.
