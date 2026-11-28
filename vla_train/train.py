@@ -2,7 +2,7 @@
 
     env -u PYTHONPATH uv run python train.py --data ../data_collect_sim/outputs/datasets/vla_v1 --out runs/v1 --minutes 35
     ... --overfit 200            # pipeline check: 200 samples, no augmentation, until < 1 px and all skills right
-Options: --export <samples_train.parquet> (instead of --data), --val-data / --val-export (held-out), --streams fixed latest,
+Options: --export <samples_train.parquet> [...] (instead of --data; each export's stats.json kick gate applies), --val-data / --val-export (held-out), --streams fixed latest,
 --att cam_att_meas_rad | imu_pitch_roll_rad | none, --no-aug, --no-kick (mask approach_kick_left), --random-vision,
 --max-steps, --max-episodes N (data-size curve).
 Writes <out>/model.pt (head weights + metadata: contract version / sha, vision / text sources, args), log.jsonl,
@@ -54,7 +54,7 @@ def evaluate(model, samples, ds_args, mask, device, max_n=4000, bs=64):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--data", nargs="*", default=[])
-    ap.add_argument("--export")
+    ap.add_argument("--export", nargs="*", default=[], help="one or more samples_train.parquet (each export's own kick gate applies)")
     ap.add_argument("--val-data", nargs="*", default=[])
     ap.add_argument("--val-export", nargs="*", default=[])
     ap.add_argument("--streams", nargs="*", default=["fixed", "latest"])
@@ -78,8 +78,18 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     kick = not a.no_kick
+
+    def export_kick(p) -> bool:
+        # each export keeps approach_kick_left frames only if ITS kick gate passed (stats.json next to the table;
+        # Mo 2026-11-28: a template whose kick fails the gate is collected, its kick frames are not trained)
+        st = Path(p).parent / "stats.json"
+        return kick and (json.loads(st.read_text()).get("kick_gate_passed", True) if st.exists() else True)
+
     if a.export:
-        train = D.from_export(a.export, streams=a.streams, kick=kick)
+        train = []
+        for p in a.export:
+            train += D.from_export(p, streams=a.streams, kick=export_kick(p))
+        kick = kick and any(export_kick(p) for p in a.export)   # the class keeps its logit if any source has data
     else:
         train = D.from_episodes(a.data, streams=a.streams, splits=["train"], kick=kick)
     if a.max_episodes:
@@ -87,7 +97,7 @@ def main():
         train = [r for r in train if r["episode_id"] in keep]
     val = []
     for p in a.val_export:
-        val += D.from_export(p, streams=["latest"], kick=kick)
+        val += D.from_export(p, streams=["latest"], kick=export_kick(p))
     if a.val_data:
         val += D.from_episodes(a.val_data, streams=["latest"], splits=["layout_holdout", "appearance_holdout"], kick=kick)
     if a.overfit:
