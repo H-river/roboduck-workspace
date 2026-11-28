@@ -75,7 +75,8 @@ distractors:
 wait:
   probability: 0.10
   duration_s: [3.0, 6.0]
-max_attempts: 1000              # resampling attempts per scene before giving up
+max_attempts: 3000              # resampling attempts per scene before giving up (1000 -> 3000 2026-11-28: the stricter
+                                # ramp view filter left ~10 % of course seeds without a scene in 1000; same scenes otherwise)
 reachability:
   resolution_m: 0.05
   # Kick stage: the stage path ends at the pre-kick stand point, the root this far behind the ball on the
@@ -109,6 +110,13 @@ reachability:
   view_right_max_deg: 28
   view_lookahead_m: 0.7
   view_lock_m: 0.6
+  # cross_ramp (2026-11-28 afternoon): the gate's ramp failures were all the robot beside the ramp's end, ramp out of the
+  # picture (behind / under the camera) while the path to the alignment point was in it -> search timeout. Ramp points
+  # nearer than view_ramp_near_m do not count as seen (standing: nearest visible ground ~0.45 m), and the lock exemption is
+  # only around the alignment point (the executor locks nothing before the crossing).
+  view_ramp_near_m: 0.45
+  view_ramp_align_exempt_m: 0.3
+  view_ramp_step_m: 0.1
   pole_radius_m: 0.03           # flag poles block (the mat itself is walkable)
   pole_margin_m: 0.03           # extra clearance around poles (thin: the swinging feet reached them at robot_radius)
 

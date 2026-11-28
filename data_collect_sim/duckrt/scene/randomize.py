@@ -444,6 +444,19 @@ def ramp_ends(inst) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     return foot, foot + L * a, a
 
 
+def ramp_view_points(inst, step: float = 0.1) -> list:
+    """Points of a ramp that the camera can see: its outline and axis, every `step` m (world xy)."""
+    fp = np.asarray(inst.footprint(), float)
+    pts = [np.asarray(inst.pos[:2], float)]
+    for a, b in zip(fp, np.roll(fp, -1, axis=0)):
+        n = max(1, int(np.linalg.norm(b - a) / step))
+        pts += [a + (b - a) * t for t in np.linspace(0, 1, n, endpoint=False)]
+    foot, far, _ = ramp_ends(inst)
+    n = max(1, int(np.linalg.norm(far - foot) / step))
+    pts += [foot + (far - foot) * t for t in np.linspace(0, 1, n + 1)]
+    return pts
+
+
 def ramp_crossing(inst, entry: str, cross_cfg: dict) -> dict:
     """Planning points for crossing `inst` entering at `entry` ('foot' or 'far')."""
     foot, far, a = ramp_ends(inst)
@@ -542,11 +555,13 @@ def _string_pull(pts, occ, origin, res):
 
 
 def _route_divergence(route, targets, lookahead_m: float, lock_m: float, skip_from: int | None = None,
-                      left_max: float = 180.0, right_max: float = 180.0) -> float:
+                      left_max: float = 180.0, right_max: float = 180.0, near_m: float = 0.0, exempt=None) -> float:
     """Largest violation of the view limits along `route` (polyline): at each route point farther than lock_m from
     every target, the signed angle of the nearest-in-angle target relative to the look-ahead direction (+ = target to
     the LEFT) divided by left_max (target left) or right_max (target right); > 1 = the target leaves the camera view
-    when the robot heads for the look-ahead. Points from segment index skip_from on are ignored."""
+    when the robot heads for the look-ahead. Points from segment index skip_from on are ignored. near_m: target points
+    nearer than this to the route point do not count (below the picture; none left = not in view). exempt: [(xy, r)]:
+    route points within r of xy are not checked (instead of lock_m around the targets)."""
     pts = [np.asarray(p, float) for p in route]
     seg = [(a, b) for a, b in zip(pts[:-1], pts[1:]) if np.linalg.norm(b - a) > 1e-9]
     if not seg:
@@ -561,7 +576,10 @@ def _route_divergence(route, targets, lookahead_m: float, lock_m: float, skip_fr
     worst = 0.0
     T = np.asarray(targets, float)
     for p in samples:
-        if np.min(np.linalg.norm(T - p, axis=1)) < lock_m:
+        if exempt is not None:
+            if any(np.linalg.norm(p - np.asarray(xy, float)) < r for xy, r in exempt):
+                continue
+        elif np.min(np.linalg.norm(T - p, axis=1)) < lock_m:
             continue
         d = np.linalg.norm(dense - p, axis=1)
         ahead = np.nonzero(d >= lookahead_m)[0]
@@ -570,7 +588,11 @@ def _route_divergence(route, targets, lookahead_m: float, lock_m: float, skip_fr
         ahead = ahead[ahead > start]
         q = dense[ahead[0]] if len(ahead) else dense[-1]
         u = q - p
-        angs = [math.degrees(math.atan2(u[0] * v[1] - u[1] * v[0], u @ v)) for v in (T - p)]
+        V = [v for v in (T - p) if np.linalg.norm(v) >= near_m]
+        if not V:
+            worst = max(worst, 10.0)             # every target point is under the camera: not in view at all
+            continue
+        angs = [math.degrees(math.atan2(u[0] * v[1] - u[1] * v[0], u @ v)) for v in V]
         ang = min(angs, key=abs)
         worst = max(worst, ang / left_max if ang >= 0 else -ang / right_max)
     return worst
@@ -655,10 +677,15 @@ def _reachability(a: dict, cfg: dict) -> dict | None:
             elif kind == "kick":
                 tg = [inst.pos[:2]]
             else:
-                tg = [inst.pos[:2], *inst.footprint()]
+                tg = ramp_view_points(inst, rc.get("view_ramp_step_m", 0.1))
             n_astar = len(route) - len(pl["tail"]) - 1
+            ramp_kw = {}
+            if kind == "cross_ramp" and rc.get("view_ramp_near_m") is not None:
+                # the ramp must be in the picture all the way to the alignment point (no lock before the crossing): only
+                # ramp points at least view_ramp_near_m away count, and only the alignment point's surroundings are exempt
+                ramp_kw = {"near_m": rc["view_ramp_near_m"], "exempt": [(pl["align_xy"], rc["view_ramp_align_exempt_m"])]}
             div = _route_divergence(route, tg, rc["view_lookahead_m"], rc["view_lock_m"], skip_from=n_astar if kind == "cross_ramp" else None,
-                                    left_max=rc["view_left_max_deg"], right_max=rc["view_right_max_deg"])
+                                    left_max=rc["view_left_max_deg"], right_max=rc["view_right_max_deg"], **ramp_kw)
             pl["view_divergence_ratio"] = round(div, 2)
             if div > 1.0:
                 return None

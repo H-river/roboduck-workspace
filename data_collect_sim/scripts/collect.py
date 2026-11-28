@@ -76,6 +76,7 @@ def main() -> None:
     ap.add_argument("--worker-gb", type=float, default=1.6)
     ap.add_argument("--disk-cap-gb", type=float, default=None)
     ap.add_argument("--set", nargs="*", default=[])
+    ap.add_argument("--lost-after-s", type=float, default=1800.0, help="no result for this long with episodes running -> give them up")
     ap.add_argument("--templates", nargs="*", default=None, help="only seeds whose template (from configs/randomize.yaml weights) is one of these")
     a = ap.parse_args()
     root = resolve(a.root)
@@ -124,11 +125,14 @@ def main() -> None:
         nonlocal n_done
         n_done += 1
         ok = bool(e["ok"])
-        hist.append(ok)
+        gen_fail = "SceneGenerationError" in str(e.get("fail") or "")
+        if not gen_fail:            # a seed without a valid scene is skipped, not a failed episode (no failure alarm)
+            hist.append(ok)
         counts[(j["split"], ok)] += 1
         rec = {"seed": j["seed"], "split": j["split"], "episode_id": e["episode_id"], "template": e.get("template"), "ok": ok,
                "fail": e.get("fail"), "stages": [(s["kind"], s["reason"], round(s["t"], 1)) for s in e.get("stages", [])],
-               "duration_s": e.get("duration_s"), "path": e.get("path"), "finished": dt.datetime.now().isoformat(timespec="seconds")}
+               "duration_s": e.get("duration_s"), "path": e.get("path"), "finished": dt.datetime.now().isoformat(timespec="seconds"),
+               **({"skipped": "no valid scene"} if gen_fail else {})}
         if e.get("traceback"):
             rec["traceback"] = e["traceback"][-2000:]
         with open(ledger, "a") as fh:
@@ -142,6 +146,8 @@ def main() -> None:
     # multiprocessing.Pool (spawn, maxtasksperchild): ProcessPoolExecutor(max_tasks_per_child=...) hung after replacing workers
     pool = mp.get_context("spawn").Pool(processes=a.workers, maxtasksperchild=a.per_worker)
     in_flight = 0
+    lost = 0
+    last_result = time.time()
     try:
         while True:
             stop = None
@@ -178,19 +184,36 @@ def main() -> None:
             try:
                 j, e = done_q.get(timeout=30)
             except _q.Empty:
+                # a worker killed from outside (OOM killer) loses its task: Pool never reports it. No result for
+                # --lost-after-s while episodes are running -> give those up (the pool is terminated at the end)
+                if time.time() - last_result > a.lost_after_s:
+                    print(f"[collect] {dt.datetime.now():%H:%M:%S} no result for {a.lost_after_s:.0f} s: giving up {in_flight} "
+                          f"running episodes (worker lost?)", flush=True)
+                    lost += in_flight
+                    in_flight = 0
+                    last_result = time.time()
                 continue
-            in_flight -= 1
+            in_flight = max(0, in_flight - 1)    # a given-up episode may still report later
+            last_result = time.time()
             record(j, e)
         if in_flight:
             print(f"[collect] stopping ({reason}); waiting for {in_flight} running episodes", flush=True)
             while in_flight:
-                j, e = done_q.get()
+                try:
+                    j, e = done_q.get(timeout=a.lost_after_s)
+                except _q.Empty:
+                    lost += in_flight
+                    break
                 in_flight -= 1
                 record(j, e)
     finally:
-        pool.close()
+        if lost:
+            pool.terminate()          # lost tasks stay in the pool's cache: close() + join() would wait forever
+        else:
+            pool.close()
         pool.join()
-    print(f"[collect] END {dt.datetime.now():%H:%M:%S}: {reason}; {n_done} episodes this run; dataset {dir_gb(root):.2f} GB", flush=True)
+    print(f"[collect] END {dt.datetime.now():%H:%M:%S}: {reason}; {n_done} episodes this run" + (f", {lost} lost" if lost else "")
+          + f"; dataset {dir_gb(root):.2f} GB", flush=True)
 
 
 if __name__ == "__main__":
