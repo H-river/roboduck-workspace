@@ -44,6 +44,13 @@ def main():
     pp = Preprocess()
     cfg = load_yaml(CONFIG_DIR / "oracle.yaml")
     rows = {"train": [], "layout_holdout": [], "appearance_holdout": []}
+    tables = {k: [] for k in rows}   # rows are moved into Arrow tables every CHUNK rows (Python dicts of a 3200-episode
+    CHUNK = 20000                    # course dataset do not fit in 11 GB)
+
+    def flush(split):
+        if rows.get(split):
+            tables.setdefault(split, []).append(pa.Table.from_pylist(rows[split]))
+            rows[split] = []
     kick_n = kick_ok = 0
     stats = Counter()
     for mp in sorted(root.glob("*/meta.json")) + sorted(root.glob("failed/*/meta.json")):
@@ -71,6 +78,8 @@ def main():
                        "K_render": cam["K_upright_render"], "render_w": int(cam["render_size"][0]), "K_model": K,
                        "crop_r0": cam["crop"]["r0"], "shake": o.get("shake_multiplier"), "latency_s": o.get("latency_s")})
             rows.setdefault(split, []).append(r2)
+            if len(rows[split]) >= CHUNK:
+                flush(split)
             stats[f"{split}:frames"] += 1
             if r["train_mask"] and r["stage_ok"] and r["stream"] in ("fixed", "latest"):
                 stats[f"{split}:train_default"] += 1
@@ -79,9 +88,10 @@ def main():
     thr = cfg["gates"]["thresholds"]["kick"]
     kick_rate = kick_ok / max(kick_n, 1)
     kick_pass = (kick_rate >= thr) if a.kick_ok == "auto" else (a.kick_ok == "yes")
-    for split, rr in rows.items():
-        if rr:
-            pq.write_table(pa.Table.from_pylist(rr), out / f"samples_{split}.parquet")
+    for split in list(rows):
+        flush(split)
+        if tables.get(split):
+            pq.write_table(pa.concat_tables(tables.pop(split), promote_options="permissive"), out / f"samples_{split}.parquet")
     ci = vla_io.contract_info()
     (out / "contract.json").write_text(json.dumps({**ci, "contract": vla_io.contract(), "skill_mask_kick": vla_io.skill_mask(kick_pass).tolist(),
                                                    "instruction_vocab": list(vla_io.instruction_vocab())}, indent=1))

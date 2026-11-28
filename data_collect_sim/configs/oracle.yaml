@@ -91,6 +91,17 @@ executor:
     back_cone_deg: 60
     crossed_m: 1.9
     crossed_flat_walk_m: 0.3     # ... and walked straight this far on flat ground since it was last on the ramp
+    # walk-out (2026-11-29): the model often stopped 0.1-0.3 m past the exit and search-turned in place until the timeout
+    # (crossed in truth, but never the straight flat walk above). After walk_out_after_s of search turn, off the ramp and
+    # >= walk_out_from_m from the climb: face away from the climb point and walk straight until the crossing condition
+    # above holds (<= walk_out_max_m, odometry); the ramp state is also updated while turning. (v1 started at once and
+    # counted the commanded speed: it cut the oracle's lock + confirmation short and stopped ~1.8 m from the climb.)
+    walk_out: true
+    walk_out_after_s: 5.0
+    walk_out_from_m: 1.3
+    walk_out_max_m: 0.8
+    walk_out_vx: 0.15
+    walk_out_align_deg: 20
     follow: {vx_max: 0.24, k_yaw: 2.0}
   kick:
     stand_back_m: 0.30          # stop this far before the locked point (the ball's contact point)

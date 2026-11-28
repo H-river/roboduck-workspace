@@ -72,6 +72,7 @@ def main():
     ap.add_argument("--eval-every", type=int, default=500)
     ap.add_argument("--out", required=True)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--init", help="start from this checkpoint's head weights (model.pt), e.g. to continue a training")
     a = ap.parse_args()
     torch.manual_seed(a.seed)
     out = Path(a.out)
@@ -113,6 +114,10 @@ def main():
                                      persistent_workers=a.workers > 0, prefetch_factor=4 if a.workers else None)
     vision = M.VisionEncoder(random=a.random_vision).to(dev)
     model = M.VLA(vision).to(dev)
+    if a.init:
+        ck = torch.load(a.init, map_location=dev, weights_only=False)
+        model.head.load_state_dict(ck["head"])
+        print(f"init from {a.init} (step {ck['meta'].get('step')})", flush=True)
     mask = vla_io.skill_mask(kick=kick)
     mask_t = torch.as_tensor(mask, device=dev)
     opt = torch.optim.AdamW([p for p in model.head.parameters()], lr=a.lr, weight_decay=0.05)

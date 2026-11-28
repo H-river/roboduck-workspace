@@ -459,3 +459,43 @@ Collection resumed 23:18 from 1214 episodes with 33fd57a (episodes before it wer
 the ideal VLA never points back over the ramp, so its trajectories differ only in rare completions). A follow-up service
 runs `outputs/phaseG.sh` with RUN=runs/v3_final when the collection ends (export, 35 min combined training, evaluation,
 ONNX, closed loop on both course holdouts + the other templates).
+
+### Night 2, continued (02:59-): course data complete, final combined model, executor walk-out
+
+**Course collection finished 02:59**: `outputs/datasets/vla_v1_course`, 3200 ledger entries (train 2999 exported + layout
+holdout 100 + appearance holdout 100), 3.6 M labelled frames, 54 GB; 1.10 M training rows under the default filter. Kick
+gate 1305 / 2381 = 54.8 % < 60 % -> course kick frames are not trained (`export/stats.json kick_gate_passed false`; the
+kick is taught by vla_v1, whose kick gate passed).
+
+**Export OOM (03:01)**: the follow-up service died in the course export at its 11 GB cap (the exporter kept one Python dict
+per frame: 3.6 M dicts). `scripts/export_dataset.py` now moves rows into Arrow tables every 20 k rows (peak < 3 GB, 50 s);
+restarted 03:03. `scripts/audit_dataset.py` likewise keeps a bounded uniform reservoir of label points instead of all.
+
+**`vla_train/runs/v3_final`** (vla_v1 + all course train episodes, 1,493,560 samples, 35 min, ~15.7 k steps; log
+`outputs/phaseG_final.log`):
+
+| | v2_course_n1000 (1000 course eps) | v3_final (2999 course eps) |
+|---|---|---|
+| offline, all four holdouts (16 k): within 1 patch / patch hit / skill acc | 0.881 / - / 0.938 | 0.879 / 0.435 / 0.939 |
+| closed loop course layout holdout (executor 33fd57a): episodes, cross_ramp | 4/20, 10/19 | 3/20, 10/19 |
+| closed loop course appearance holdout | 4/20, 7/14 | 1/20, 5/15 |
+| layout holdout single / two / flag_then_kick (episodes) | 20 / 18 / 9 of 20 | 20 / 18 / 13 of 20 |
+
+Three times the course data did not move the offline numbers at 35 min (compute-limited, as the ablations said).
+
+**Model course failures (v2 + v3, 40 + 40 episodes)**: half are `cross_ramp: search_timeout` AFTER a crossing that the
+truth gate accepts (`max_u > L - 0.05`): the model stops 0.1-0.3 m past the exit (nothing visible to follow), search-turns in
+place, and the executor's odometry completion never fires - it needs 0.3 m of straight flat walking, and the ramp state was
+only updated while walking, so a turn started at the foot of the descent kept "on the ramp" latched. Others: no ramp found
+(robot beside the ramp foot), falls when the next stage's points lead along the ramp's side edge (|lateral| 0.3-0.39 m on a
+0.6 m ramp), obstacle contacts.
+
+**Executor walk-out** (experiment worktree `~/roboduck_exp`, `executor.ramp.walk_out*`): after a fruitless search turn in
+`cross_ramp`, off the ramp and >= 1.3 m from the climb, face away from the climb point and walk straight until the crossing
+condition holds; the ramp state is also updated while turning.
+- v1 (at once, distance from the commanded speed, <= 0.6 m): v3_final course 4/40 -> **10/40** episodes, cross_ramp 15/34 ->
+  22/34 (layout 4/20, 11/19; appearance 6/20, 11/15); oracle course gate still passes (cross_ramp 31/36 = 86 % vs 32/36,
+  flag 86 %, kick 62 %), but 3 oracle crossings that completed by lock + confirmation before now timed out: the walk-out
+  started before the oracle had searched, and at vx 0.15 the robot moves ~0.07 m/s, so the 0.6 m "walked" were 0.3 m and it
+  stopped ~1.8 m from the climb (< crossed_m 1.9).
+- v2: starts after 5 s of search, distance from odometry, walks until crossed (<= 0.8 m) - results below.

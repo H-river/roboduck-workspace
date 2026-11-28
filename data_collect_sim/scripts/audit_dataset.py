@@ -149,6 +149,7 @@ def main():
     seeds = defaultdict(set)
     n_frames = 0
     point_samples = []
+    RESERVOIR, res_rng, n_pts = max(5000, 2 * (a.mosaic + a.reseg)), np.random.default_rng(1), 0
     ep_rows = []
     for ep in episodes(root):
         meta = json.loads((ep / "meta.json").read_text())
@@ -204,7 +205,12 @@ def main():
                     heat[r["patch_index"] // 16, r["patch_index"] % 16] += 1
                     cam = np.asarray(r["T_world_cam"]).reshape(4, 4)[:2, 3]
                     dists.append(float(np.linalg.norm(np.asarray(r["point_world"][:2]) - cam)))
-                    point_samples.append({**r, "_ep": str(ep), "K_model": K.tolist()})
+                    # uniform reservoir sample (bounded memory: a 3.6 M-frame dataset kept every row before)
+                    n_pts += 1
+                    if len(point_samples) < RESERVOIR:
+                        point_samples.append({**r, "_ep": str(ep), "K_model": K.tolist()})
+                    elif (j := int(res_rng.integers(0, n_pts))) < RESERVOIR:
+                        point_samples[j] = {**r, "_ep": str(ep), "K_model": K.tolist()}
             elif r["patch_index"] != -1:
                 errs["A2"] += 1
     # A6

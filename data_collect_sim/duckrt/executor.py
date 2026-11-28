@@ -147,7 +147,7 @@ class ExecCmd:
 
 LOCKED_PHASES = ("committed", "confirm_wait", "look_down", "kick_turn", "kick_window", "kick_stop", "kick_check", "kick_raise",
                  "kick_back", "kick", "kick_after", "done")
-_LABEL_PHASE = {"settle": "settle", "follow": "vla", "turn": "vla", "stand": "vla", "ramp": "vla",
+_LABEL_PHASE = {"settle": "settle", "follow": "vla", "turn": "vla", "stand": "vla", "ramp": "vla", "walk_out": "vla",
                 "committed": "committed", "confirm": "committed", "confirm_wait": "committed", "done": "committed",
                 "look_down": "look_down", "kick_turn": "kick", "kick_window": "kick", "kick_stop": "kick",
                 "kick_check": "look_down", "kick_raise": "kick", "kick_back": "kick", "kick": "kick", "kick_after": "kick"}
@@ -195,6 +195,8 @@ class Executor:
         self.flat_walk_m = 0.0            # straight forward walking off the ramp since it was last on it
         self._flat_xy = None
         self.n_back_ignored = 0
+        self.walk_out_m = 0.0             # walked by the walk-out (cross_ramp, after the crossing, nothing to follow)
+        self._wo_xy = None
         self._last_xy = None
         self.ball_odom = None
         self.kick_heading = None
@@ -297,6 +299,27 @@ class Executor:
 
     def _from_climb_m(self) -> float:
         return float(np.linalg.norm(self.odo.pose[:2] - self.up_xy)) if self.up_xy is not None else 0.0
+
+    def _walk_out(self, t: float, imu_pitch_deg: float, dt: float):
+        """cross_ramp, search turn, off the ramp and >= walk_out_from_m from the climb: instead of turning in place (which
+        never adds the straight flat walking `_crossed` needs; closed loop: the model often stops just past the exit), face
+        away from the climb point and walk straight, at most walk_out_max_m. None = not applicable (turn as usual)."""
+        r = self.cfg["ramp"]
+        if (self.stage_kind != "cross_ramp" or self.up_xy is None or self.on_ramp or self._from_climb_m() < r["walk_out_from_m"]
+                or self.walk_out_m >= r["walk_out_max_m"] or self.turn_time < r["walk_out_after_s"]):
+            return None
+        v = self.odo.pose[:2] - self.up_xy
+        e = wrap(math.atan2(v[1], v[0]) - float(self.odo.pose[2]))
+        xy0 = self.odo.pose[:2].copy()
+        if abs(e) > math.radians(r["walk_out_align_deg"]):
+            cmd = (0.0, 0.0, math.copysign(self.cfg["turn"]["wz"], e))
+        else:
+            cmd = (r["walk_out_vx"], 0.0, float(np.clip(2.0 * e, -r["straight_wz_max"], r["straight_wz_max"])))
+            if self._wo_xy is not None:      # odometry, not the command (the walk is slower than commanded at low vx)
+                self.walk_out_m += float(np.linalg.norm(xy0 - self._wo_xy))
+        self._wo_xy = xy0 if cmd[0] > 0 else None
+        self._ramp_update(t, imu_pitch_deg, cmd)
+        return ExecCmd(Mode.WALK_FLAT, cmd, phase="walk_out")
 
     def _points_back(self, p_r, t_exposure: float) -> bool:
         """cross_ramp, after the climb: does this point lead back towards where the IMU saw the climb (over the ramp
@@ -409,6 +432,12 @@ class Executor:
                 return ExecCmd(Mode.STAND, phase="done", done=True, info={"how": "wait_elapsed"})
             return ExecCmd(Mode.STAND, phase="stand")
         if ph == "turn":
+            wo = None
+            if self.stage_kind == "cross_ramp" and c["ramp"]["walk_out"]:
+                wo = self._walk_out(t, imu_pitch_deg, dt)      # updates the ramp state itself
+                if wo is None:   # keep the ramp state current while turning (it was only updated while walking: a search
+                    # turn started at the foot of the descent kept "on the ramp" latched and the crossing never completed)
+                    self._ramp_update(t, imu_pitch_deg, (0.0, 0.0, self.turn_dir * c["turn"]["wz"]))
             if self._crossed():                   # crossed and nothing left to follow: the ramp stage is done
                 self._set("done", t)
                 return ExecCmd(Mode.STAND, phase="done", done=True,
@@ -417,6 +446,8 @@ class Executor:
             self.turn_time += dt
             if self.turn_time > c["turn"]["timeout_s"]:
                 return ExecCmd(Mode.STAND, phase="turn", fail="search_timeout")
+            if wo is not None:
+                return wo
             return ExecCmd(Mode.WALK_FLAT, (0.0, 0.0, self.turn_dir * c["turn"]["wz"]), phase="turn")
         if ph in ("follow", "ramp"):
             self.turn_time = 0.0
