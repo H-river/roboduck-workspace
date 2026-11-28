@@ -367,9 +367,33 @@ Kick in course stays below its gate (obstacle contacts with other flags' poles /
 weak / direction as above): per Mo's rule course is collected and its kick frames are not trained (its export's
 `kick_gate_passed` false; `train.py` applies each export's own gate).
 
-### Course collection (running)
+### Second fix: line-of-sight checks ignore the robot's own footprint
+
+The first course collection (16:15-16:35, 122 held-out episodes, set aside as `outputs/datasets/_course_try1_old_code`) had
+cross_ramp 90 %, but the stage AFTER the crossing failed often: flag after cross_ramp 73 % (false arrival 10, search
+timeout 9) vs 87 % otherwise. Rebuilding one case offline (`layout_holdout_s1000035`): the robot stood beside the ramp
+end, the target flag in view (~500 px), the path free in the nav grid, but every look-ahead point failed the straight-line
+check - the ramp side band's corner lay 0.07-0.15 m from the robot, i.e. under its own body. `nav.Grid.line_free` now
+ignores blocked cells within `ideal_vla.los_start_skip_m` = 0.16 m of the robot. Same seeds, before -> after
+(`outputs/ramp_fix/base_*` vs `gate3_*`):
+
+| template (40 seeds) | before | after |
+|---|---|---|
+| course | cross_ramp 81 %, flag 82 %, kick 44 % | **cross_ramp 92 %, flag 85 %, kick 63 %** (all gates pass) |
+| two_flags | flag 92 % | flag 95 % |
+| flag_then_kick | flag 98 %, kick 79 % | identical (the change does not touch these scenes) |
+
+Tried and reverted: a stricter "stationary point" lock test (1.2 s window, point shift <= 0.4 x robot travel). It cut
+course false arrivals 5 -> 2 but let the path end / the ball leave the picture before the lock (flag_then_kick flag 98 ->
+88 %, kick 79 -> 66 %; `outputs/ramp_fix/gate3stat_*`).
+
+### Course collection (running, restarted 16:55 with the fixed code)
 
 `collect.py --root outputs/datasets/vla_v1_course --holdout 100 --train-max 3000 --workers 4 --templates course`, from the
-frozen worktree `~/roboduck_collect` at 3cc2911, as user service `roboduck-course` (MemoryMax 10G). ~450-530 episodes / h,
+frozen worktree `~/roboduck_collect` at 520e4b1, as user service `roboduck-course` (MemoryMax 10G); stop with
+`systemctl --user stop roboduck-course` (resumable). ~450-530 episodes / h,
 ~17 MB each; about 30 % of course episodes are ok end to end (4-5 stages), so the failure alarm now counts the last 60
 STAGE outcomes. Seeds without a valid scene are skipped; lost workers no longer hang the run.
+
+Zero-shot baseline: the final model (no ramp data) on 20 course layout-holdout scenes: cross_ramp 0/19, 0/20 episodes;
+the ideal VLA on the same scenes 18/19 crossings, 8/20 episodes (`outputs/vla_eval/final_course_layout`).
