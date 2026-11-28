@@ -9,7 +9,7 @@ weights). Every finished episode (ok or failed) is appended to <root>/collect_lo
 (resume). Episodes run in worker processes that are replaced every --per-worker episodes (renderer memory grows).
 Guards: a new episode starts only while MemAvailable >= --min-free-gb + --worker-gb and the dataset is below --disk-cap-gb
 (default: 60 % of the free space at start); collection stops at --until (local time HH:MM), at --train-max, when the file
-outputs/overnight/STOP_COLLECT exists, or when more than 40 % of the last 30 episodes failed (ALERT in the log; frames of
+outputs/overnight/STOP_COLLECT exists, or when more than 40 % of the last 60 STAGES failed (ALERT in the log; frames of
 the stages that succeeded are usable anyway, but a failure burst means something broke).
 """
 
@@ -84,7 +84,7 @@ def main() -> None:
     cfg = load_cfg(a.set)
     ledger = root / "collect_log.jsonl"
     done = set()
-    hist = deque(maxlen=30)
+    hist = deque(maxlen=60)          # outcomes of the last 60 stages
     counts = Counter()
     if ledger.exists():
         for line in ledger.read_text().splitlines():
@@ -127,7 +127,11 @@ def main() -> None:
         ok = bool(e["ok"])
         gen_fail = "SceneGenerationError" in str(e.get("fail") or "")
         if not gen_fail:            # a seed without a valid scene is skipped, not a failed episode (no failure alarm)
-            hist.append(ok)
+            # alarm on STAGE outcomes: whole-episode success depends on the number of stages (course: 4-5 stages, ~30 %
+            # of the episodes fully ok at 80-90 % per stage); an episode without stages (exception) counts as one failure
+            sts = e.get("stages") or []
+            for st in sts or [{"ok": False}]:
+                hist.append(bool(st.get("ok")))
         counts[(j["split"], ok)] += 1
         rec = {"seed": j["seed"], "split": j["split"], "episode_id": e["episode_id"], "template": e.get("template"), "ok": ok,
                "fail": e.get("fail"), "stages": [(s["kind"], s["reason"], round(s["t"], 1)) for s in e.get("stages", [])],
@@ -156,7 +160,7 @@ def main() -> None:
             elif stop_file.exists():
                 stop = "STOP_COLLECT file"
             elif len(hist) == hist.maxlen and sum(1 for x in hist if not x) / len(hist) > 0.4:
-                stop = "ALERT failure rate > 40 % over the last 30 episodes"
+                stop = f"ALERT stage failure rate > 40 % over the last {hist.maxlen} stages"
             if stop:
                 reason = stop
                 break
