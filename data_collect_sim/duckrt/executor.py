@@ -191,6 +191,10 @@ class Executor:
         self._confirm_yaw0 = None
         self._prev_pt = None
         self.up_at_dist = None
+        self.up_xy = None                 # odometry position where the IMU saw the climb
+        self.flat_walk_m = 0.0            # straight forward walking off the ramp since it was last on it
+        self._flat_xy = None
+        self.n_back_ignored = 0
         self._last_xy = None
         self.ball_odom = None
         self.kick_heading = None
@@ -236,7 +240,9 @@ class Executor:
         if self.phase == "confirm":                           # flag arrival check
             if out.uv is not None:
                 p_r, _ = self.pixel_to_robot(out.uv, T_robot_cam_meas)
-                if p_r is not None and np.linalg.norm(p_r) >= c["confirm"]["min_point_m"]:
+                if p_r is not None and self._points_back(p_r, t_exposure):
+                    self.n_back_ignored += 1
+                elif p_r is not None and np.linalg.norm(p_r) >= c["confirm"]["min_point_m"]:
                     self._confirm_yaw0 = None
                     self.n_unlocks += 1
                     self.lock_odom = None
@@ -257,6 +263,14 @@ class Executor:
                 self._set("turn", now)
             return
         p_r, bearing = self.pixel_to_robot(out.uv, T_robot_cam_meas)
+        if p_r is not None and self._points_back(p_r, t_exposure):
+            self.n_back_ignored += 1              # back over the crossed ramp: as if there were nothing to follow
+            if self.phase != "turn":
+                self.turn_dir = -1
+                self.n_turns += 1
+                self.turn_log.append((now, -1))
+                self._set("turn", now)
+            return
         on_ramp = self.stage_kind == "cross_ramp" and self.on_ramp
         dironly = p_r is None or (on_ramp and not self.ramp_down)
         if dironly:            # direction only: a point dir_point_m along the pixel's bearing (no flat-ground distance)
@@ -281,6 +295,32 @@ class Executor:
             return
         self._set("ramp" if on_ramp else "follow", now)
 
+    def _from_climb_m(self) -> float:
+        return float(np.linalg.norm(self.odo.pose[:2] - self.up_xy)) if self.up_xy is not None else 0.0
+
+    def _points_back(self, p_r, t_exposure: float) -> bool:
+        """cross_ramp, after the climb: does this point lead back towards where the IMU saw the climb (over the ramp
+        just crossed)? Seen from beyond the exit, the (symmetric) ramp looks like it does before the crossing and a
+        memoryless VLA points at it again (2026-11-28: the completion turn was released and the robot walked back)."""
+        r = self.cfg["ramp"]
+        if self.stage_kind != "cross_ramp" or self.up_xy is None or self._from_climb_m() < r["back_filter_m"]:
+            return False
+        q = se2_apply(self.odo.pose_at(t_exposure), np.asarray(p_r, float)) - self.odo.pose[:2]
+        b = self.up_xy - self.odo.pose[:2]
+        if np.linalg.norm(q) < 1e-6:
+            return False
+        ang = math.degrees(math.acos(float(np.clip(q @ b / (np.linalg.norm(q) * np.linalg.norm(b)), -1.0, 1.0))))
+        return ang <= r["back_cone_deg"]
+
+    def _crossed(self) -> bool:
+        """cross_ramp done by the executor's own state: climb seen, now flat and this far (straight line, odometry)
+        from the climb position. Used only when the VLA has nothing to follow (IMU alone gives false climbs)."""
+        r = self.cfg["ramp"]
+        # + walked straight on flat ground since the ramp: turning on the descent reads flat when facing across the slope,
+        # and a false climb before the ramp made the distance alone too short (2026-11-28, oracle gate: 2 / 36 early)
+        return (self.stage_kind == "cross_ramp" and self.up_xy is not None and not self.on_ramp
+                and self._from_climb_m() >= r["crossed_m"] and self.flat_walk_m >= r["crossed_flat_walk_m"])
+
     def _take_point(self, p_r, dironly: bool, t_exposure: float, now: float) -> None:
         self.point_odom = se2_apply(self.odo.pose_at(t_exposure), p_r)
         self.point_t = now
@@ -302,6 +342,12 @@ class Executor:
         threshold for hold_s of straight walking; back to flat when it stays within flat_thresh for hold_s."""
         r = self.cfg["ramp"]
         straight = cmd[0] > 0.05 and abs(cmd[2]) <= r["straight_wz_max"]
+        xy = self.odo.pose[:2].copy()
+        if self.on_ramp:
+            self.flat_walk_m = 0.0
+        elif straight and self._flat_xy is not None:
+            self.flat_walk_m += float(np.linalg.norm(xy - self._flat_xy))
+        self._flat_xy = xy
         if self._t_prev is None:
             self._t_prev = t
             return
@@ -323,6 +369,7 @@ class Executor:
             if want and dev < 0 and not self.ramp_up:
                 self.ramp_up = True
                 self.up_at_dist = self.stage_dist
+                self.up_xy = self.odo.pose[:2].copy()
             self.ramp_down = self.ramp_down or (want and dev > 0)
             if not want and self.ramp_down and self.ramp_flat_from is None:
                 self.ramp_flat_from = self.stage_dist
@@ -362,6 +409,11 @@ class Executor:
                 return ExecCmd(Mode.STAND, phase="done", done=True, info={"how": "wait_elapsed"})
             return ExecCmd(Mode.STAND, phase="stand")
         if ph == "turn":
+            if self._crossed():                   # crossed and nothing left to follow: the ramp stage is done
+                self._set("done", t)
+                return ExecCmd(Mode.STAND, phase="done", done=True,
+                               info={"how": "climb_odometry", "from_climb_m": self._from_climb_m(), "unlocks": self.n_unlocks,
+                                     "back_ignored": self.n_back_ignored})
             self.turn_time += dt
             if self.turn_time > c["turn"]["timeout_s"]:
                 return ExecCmd(Mode.STAND, phase="turn", fail="search_timeout")

@@ -81,6 +81,16 @@ executor:
     flat_thresh_deg: 0.35
     flat_after_m: 0.25          # crossing done this far (odometry) after the pitch is flat again
     dir_point_m: 1.0            # direction-only point distance
+    # after the crossing (2026-11-28 evening): a memoryless VLA sees the symmetric ramp behind the robot as "not crossed
+    # yet" and points at it. The executor remembers where the IMU saw the climb (odometry) and, once back_filter_m from it,
+    # ignores points within back_cone_deg of the direction back there (also during the completion turn); and when the
+    # VLA has nothing to follow (search turn), the stage is done if the robot is flat and crossed_m from the climb.
+    # Replay of 300 oracle crossings: IMU-only completion is unsafe (false climbs before the ramp ~5-10 %, descent seen in
+    # 147 / 300), so lock + full-turn confirmation stays the main path.
+    back_filter_m: 1.2
+    back_cone_deg: 60
+    crossed_m: 1.9
+    crossed_flat_walk_m: 0.3     # ... and walked straight this far on flat ground since it was last on the ramp
     follow: {vx_max: 0.24, k_yaw: 2.0}
   kick:
     stand_back_m: 0.30          # stop this far before the locked point (the ball's contact point)
