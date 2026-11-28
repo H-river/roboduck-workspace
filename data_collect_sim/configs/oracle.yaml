@@ -108,6 +108,17 @@ executor:
     k_heading: 2.0
     wz_max: 0.3
     after_s: 1.0
+    # re-check before the kick (2026-11-28 afternoon, OFF): standing at the stop, look down again, detect, kick only if the
+    # fresh detection is in the window, else walk back to back_to_x and approach again; a second miss gives the stage back
+    # to the VLA. A/B on the same 60 flag_then_kick seeds (outputs/kick_recheck): off 64 %, on 61 %; with stop_x 0.085
+    # off 53 %, on 36 %. The re-detection is accurate (~1 cm) but the weak kicks come from the walk-in pushing the ball
+    # (re-check finds it at 0.18-0.40 m); backing off / re-approaching pushes it more. Kept available, not used.
+    recheck: false
+    check_head_down_s: 1.0      # head down before the detection (look_down uses head_down_s 1.2 from walking)
+    max_checks: 3
+    back_vx: 0.10               # walk backwards at this speed ...
+    back_to_x: 0.30             # ... until the ball estimate is this far ahead (the look-down distance)
+    back_timeout_s: 4.0
 
 odometry:                       # PLACEHOLDER model (true planar motion + drift) until robot odometry is measured
   trans_scale_sigma: 0.05       # per-episode translation scale error

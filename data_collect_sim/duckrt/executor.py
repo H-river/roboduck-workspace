@@ -145,10 +145,12 @@ class ExecCmd:
     info: dict = field(default_factory=dict)
 
 
-LOCKED_PHASES = ("committed", "confirm_wait", "look_down", "kick_turn", "kick_window", "kick_stop", "kick", "kick_after", "done")
+LOCKED_PHASES = ("committed", "confirm_wait", "look_down", "kick_turn", "kick_window", "kick_stop", "kick_check", "kick_raise",
+                 "kick_back", "kick", "kick_after", "done")
 _LABEL_PHASE = {"settle": "settle", "follow": "vla", "turn": "vla", "stand": "vla", "ramp": "vla",
                 "committed": "committed", "confirm": "committed", "confirm_wait": "committed", "done": "committed",
-                "look_down": "look_down", "kick_turn": "kick", "kick_window": "kick", "kick_stop": "kick", "kick": "kick", "kick_after": "kick"}
+                "look_down": "look_down", "kick_turn": "kick", "kick_window": "kick", "kick_stop": "kick",
+                "kick_check": "look_down", "kick_raise": "kick", "kick_back": "kick", "kick": "kick", "kick_after": "kick"}
 
 
 def label_phase(exec_phase: str) -> str:
@@ -194,6 +196,7 @@ class Executor:
         self.kick_heading = None
         self.detect_info = None
         self.n_detect_fail = 0
+        self.n_checks = 0
         self.last_pr = None
         self.stand_since = None
 
@@ -213,6 +216,17 @@ class Executor:
 
     def robot_point(self, p_odom):
         return se2_inv_apply(self.odo.pose, p_odom)
+
+    def _aim(self, t: float) -> None:
+        """Heading that puts the ball (ball_odom) on the kicking foot's line (+ the measured shot bias); -> kick_turn."""
+        k = self.cfg["kick"]
+        b = self.robot_point(self.ball_odom)
+        rho = math.hypot(b[0], b[1])
+        th = math.atan2(b[1], b[0]) - math.asin(max(-1.0, min(1.0, k["foot_y"] / max(rho, 1e-6))))
+        # + measured shot bias compensation (SKILLS_REPORT: after-walk kick goes bias_deg to the side)
+        self.kick_heading = float(wrap(self.odo.pose[2] + th + math.radians(k["bias_comp_deg"])))
+        self.detect_info["turn_deg"] = math.degrees(th) + k["bias_comp_deg"]
+        self._set("kick_turn", t)
 
     # -- VLA input -------------------------------------------------------------------------------------
     def on_vla(self, out, t_exposure: float, T_robot_cam_meas: np.ndarray, now: float) -> None:
@@ -423,13 +437,7 @@ class Executor:
             else:              # only the locked point + odometry: the ball is the locked point
                 self.ball_odom = self.lock_odom.copy()
                 self.detect_info = {"source": "lock_odometry"}
-            b = self.robot_point(self.ball_odom)
-            rho = math.hypot(b[0], b[1])
-            th = math.atan2(b[1], b[0]) - math.asin(max(-1.0, min(1.0, k["foot_y"] / max(rho, 1e-6))))
-            # + measured shot bias compensation (SKILLS_REPORT: after-walk kick goes bias_deg to the side)
-            self.kick_heading = float(wrap(self.odo.pose[2] + th + math.radians(k["bias_comp_deg"])))
-            self.detect_info["turn_deg"] = math.degrees(th) + k["bias_comp_deg"]
-            self._set("kick_turn", t)
+            self._aim(t)
             return ExecCmd(Mode.STAND, phase="kick_turn")
         if ph == "kick_turn":
             err = wrap(self.kick_heading - self.odo.pose[2])
@@ -456,6 +464,9 @@ class Executor:
         if ph == "kick_stop":
             if t - self.t_phase < k["stop_s"]:
                 return ExecCmd(Mode.STAND, phase="kick_stop")
+            if k.get("recheck") and detector is not None and k["detect"] != "lock_odometry":
+                self._set("kick_check", t)      # look down again before kicking: the walk since the look-down was odometry only
+                return ExecCmd(Mode.STAND, head_cmd=tuple(k["head_down_cmd"]), phase="kick_check")
             b = self.robot_point(self.ball_odom)
             ey = b[1] - k["foot_y"]
             if k["abort_x"] <= b[0] <= k["window_x_max"] and abs(ey) <= k["y_tol"]:
@@ -464,6 +475,52 @@ class Executor:
                 return ExecCmd(Mode.KICK, kick_foot=k["foot"], phase="kick")
             self._set("done", t)
             return ExecCmd(Mode.STAND, phase="done", fail="kick_misaligned", info={"ball_robot": [float(b[0]), float(b[1])], "at": "stop"})
+        if ph == "kick_check":
+            if t - self.t_phase < k["check_head_down_s"]:
+                return ExecCmd(Mode.STAND, head_cmd=tuple(k["head_down_cmd"]), phase="kick_check")
+            det = detector()
+            self.n_checks += 1
+            if det is None and self.n_checks > 1:
+                # after backing off and walking in again the ball is not where it was: it was pushed away -> do not kick
+                # blind, give the stage back to the VLA (it finds the ball again; the stage timeout bounds this)
+                self.detect_info["recheck"] = self.detect_info.get("recheck", []) + [None]
+                self.lock_odom = None
+                self.n_checks = 0
+                self._set("settle", t)
+                return ExecCmd(Mode.STAND, phase="settle")
+            if det is None:                      # first check, not in the picture: decide on the odometry estimate as before
+                b = self.robot_point(self.ball_odom)
+                self.detect_info["recheck"] = self.detect_info.get("recheck", []) + [None]
+            else:
+                self.ball_odom = se2_apply(self.odo.pose, det)
+                b = np.asarray(det, float)
+                self.detect_info["recheck"] = self.detect_info.get("recheck", []) + [[float(b[0]), float(b[1])]]
+            ey = b[1] - k["foot_y"]
+            if k["abort_x"] <= b[0] <= k["window_x_max"] and abs(ey) <= k["y_tol"]:
+                self.detect_info["ball_robot_at_trigger"] = [float(b[0]), float(b[1])]
+                self._set("kick_raise", t)       # head back up, then kick from standing
+                return ExecCmd(Mode.STAND, phase="kick_raise")
+            if det is None or self.n_checks >= k["max_checks"]:
+                self._set("done", t)
+                return ExecCmd(Mode.STAND, phase="done", fail="kick_misaligned",
+                               info={"ball_robot": [float(b[0]), float(b[1])], "at": "check", "checks": self.n_checks})
+            # out of the window: back off to the look-down distance and approach again (turning / stepping in this close
+            # pushed the ball away: A/B 2026-11-28, 54 % vs 64 % without the re-check)
+            self._set("kick_back", t)
+            return ExecCmd(Mode.STAND, phase="kick_back")
+        if ph == "kick_raise":
+            if t - self.t_phase < k["head_up_s"]:
+                return ExecCmd(Mode.STAND, phase="kick_raise")
+            self._set("kick", t)
+            return ExecCmd(Mode.KICK, kick_foot=k["foot"], phase="kick")
+        if ph == "kick_back":
+            if t - self.t_phase < k["head_up_s"]:
+                return ExecCmd(Mode.STAND, phase="kick_back")
+            b = self.robot_point(self.ball_odom)
+            if b[0] < k["back_to_x"] and t - self.t_phase < k["head_up_s"] + k["back_timeout_s"]:
+                return ExecCmd(Mode.WALK_FLAT, (-k["back_vx"], 0.0, 0.0), phase="kick_back")
+            self._aim(t)
+            return ExecCmd(Mode.STAND, phase="kick_turn")
         if ph == "kick":
             if t - self.t_phase > 0.15 and not kick_active:
                 self._set("kick_after", t)
