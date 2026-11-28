@@ -52,3 +52,37 @@ B1 contract vla_io (+3 tests) | B2 generator wait stage + gen_scenes --check | B
 - 03:22 kick blind (lock point + odometry only): 53 % stage ok, 15/30 goals (outputs/overnight/kick_blind).
 - 03:24 closed loop v0_scratch (ONNX): single_flag layout_holdout 14/20 vs ideal 19/20; skill agreement 86.9 % (outputs/vla_eval/v0_scratch).
 - Model list: 1 env/tests DONE, 2 overfit DONE, 3 first training (v0 scratch) DONE, 4 run_vla DONE, 5 audit DONE, 7 visualize.py DONE (test), 8 ONNX DONE (37 ms CPU). NEXT: 6 retrain on vla_v1 train data at ~800 / ~1600 / ~3000 episodes; 9 ablations.
+- 03:48 collection 855 (655 train), 1750/h -> ~05:10 done. Frozen-code rates: flag ~95 %, kick ~70 % (gate passes), wait 100 %.
+- 03:48 v1_n650 training (15 min) -> vla_train/runs/v1_n650, log outputs/overnight/train_v1_n650.log
+- Written: vla_train/README.md, evaluate.py, ablate.py, smoke_read.py; data_collect_sim README phase-4 table, NOTES 第四阶段.
+- PLAN: v1 eval+closed loop ~04:05; v2 at ~1300 train (~04:10); after collection END: audit, export, smoke_read, ablations (6x10 min),
+  final training 35 min (8 loader workers), evaluate + run_vla (2 holdouts x 3 templates x 20 + ideal), viz 6 eps + failures, ONNX, report.
+- 04:10 v1 closed loop (layout holdout, model): single 16/20, two 11/20, ftk 7/20; agreement 87.1 % (outputs/vla_eval/v1_n650).
+- 04:17 v2_n1300 training (15 min) -> runs/v2_n1300.
+- ORDER after collection END (~05:10): audit (vla_v1/audit) -> export (vla_v1/export) -> smoke_read -> FINAL training 35 min, 8 loader
+  workers, --export samples_train.parquet, val = holdout exports -> evaluate.py (both holdouts, latest) -> ONNX -> run_vla both
+  holdouts x 3 templates x 20 --ideal -> visualize 6 eps + failed closed-loop eps -> ablations (ablate.py 6 x 10 min) -> report.
+- 04:33 v2: 0.26/0.76/12.8 px/p95 45/skill 0.920. 04:35 ablations started on ~1500 train eps (runs/ablations, log outputs/overnight/ablations.log; ~65 min).
+- 05:45 ablations (10 min, slow loader) done: runs/ablations/ablations.md. no_aug got 13x the steps -> not comparable; att / stream variants within noise.
+- 05:50 loader speedup committed (1559f93): motion blur per-column homography (bit-identical, test), packed dataset arrays + gc.freeze -> 6.3 steps/s with 12 workers (was ~1).
+- 05:51 closed loop of ablation no_aug model (layout holdout 3 templates x 20) -> outputs/vla_eval/abl_no_aug.
+- NEXT: collection END ~06:20 -> audit + export + smoke -> FINAL 35 min with 14 workers (aug on, export) -> eval/ONNX/closed loop; ablation round 2 (fast loader, equal time) + data-size curve.
+- 06:10 collection END: 3200 episodes (100+100 holdout, 3000 train), 18.7 GB. flag 96.6 %, kick 69.3 % (gate passed), wait 100 %; episodes ok 2673.
+- 06:11 export (vla_v1/export: train 447,854 default rows) + full audit A1-A6 all pass (1,431,212 labelled frames). smoke_read 3 x 2000: 0 problems.
+- 05:54 INCIDENT: OOM killer took a run_vla worker (collection + 4 closed-loop + pytest); Pool hung (58/60). Killed; run_vla now waits with a timeout and reports lost episodes. Collection unaffected.
+- train.py: LR cosine by elapsed time / max-steps (step-50 speed estimate wrong with prefetch); --max-episodes.
+- 06:30 ablation round 2 (4000 steps each, fast loader, 8 variants incl. data 25/50 %) -> runs/ablations_eq (~90 min); closed loop no_aug rerun -> vla_eval/abl_no_aug_r2.
+- NEXT ~08:00: FINAL 35 min (recipe per ablations; default aug on) -> eval/ONNX/closed loop both holdouts x 3 x 20 + ideal -> viz -> report.
+- 06:35 closed loop no_aug (7827 steps) layout holdout: single 20/20, two 19/20, ftk 11/20 (flag 20/20, kick 11/20); agreement 92.3 %. -> steps matter most.
+- 06:36 XL330 baseline D identical. Closed loop no_aug on appearance holdout started (vla_eval/abl_no_aug_app).
+- phaseE.sh ready (outputs/overnight/phaseE.sh): final 35 min (14 workers, export) -> eval latest+fixed -> ONNX -> closed loop both holdouts x 3 x 20 + ideal (6 workers) -> viz.
+- 06:50 closed loop no_aug appearance holdout: single 19/20, two 15/20, ftk 13/20; agreement 92.5 %.
+- ablations_eq (4000 steps): base hit1 0.891 pix50 7.9 skill 0.954; att_imu 0.888 / 7.9 / 0.953. Closed loop of eq base (layout) started -> vla_eval/abl_eq_base.
+- 07:01 closed loop eq base (aug, 4000 steps) layout: 20/20, 18/20, 11/20 (kick 11/19); agreement 90.8 %.
+- Kick analysis: weak kicks = true ball x at trigger >= 0.115 m (foot short), oracle and model alike; model-driven runs have larger
+  detection->trigger estimate error (p90 5-8 cm vs oracle 3.6 cm; single detection + odometry). Next step: re-detect at kick_stop.
+- 07:06:21 SESSION DIED: memory test (from_export of the full train table, all columns -> 6.1 GB) on top of the ablation trainer (12 workers).
+  Kernel OOM killed the test; systemd-oomd (user@1000 pressure 58 % > 50 %) killed gnome-session-monitor -> GNOME session ended ->
+  terminal scope killed: Claude Code + ablation (setsid does not leave the cgroup). No reboot. Found 13:59.
+  Lost: ablations_eq no_aug (2500/4000), sel_tg, sel_fk, data_25/50 not run; phase E + F never started.
+- 14:04-15:38 phase E as user service roboduck-phaseE (MemoryMax 11G): final 12,114 steps; offline hit1 0.941, skill 0.973; closed loop model 98/120 vs ideal 100/120; viz; ablations_eq complete. Tests + XL330 F identical. DONE.
