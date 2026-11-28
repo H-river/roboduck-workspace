@@ -397,3 +397,37 @@ STAGE outcomes. Seeds without a valid scene are skipped; lost workers no longer 
 
 Zero-shot baseline: the final model (no ramp data) on 20 course layout-holdout scenes: cross_ramp 0/19, 0/20 episodes;
 the ideal VLA on the same scenes 18/19 crossings, 8/20 episodes (`outputs/vla_eval/final_course_layout`).
+
+### Intermediate combined model and where the work stopped (20:20, user: stop safely)
+
+**Course data**: `outputs/datasets/vla_v1_course`, collection PAUSED at 1214 ledger entries (holdouts 100 + 100 done, train
+~1014); stage rates so far: cross_ramp 91.7 %, flag 85.1 %, kick 56 % (below its gate -> course kick frames excluded from
+training). Resume (same command, the ledger skips finished seeds):
+
+    M=~/Microduck-build-tutorial-main/data_collect_sim
+    systemd-run --user --unit=roboduck-course -p MemoryMax=10G --working-directory=$HOME/roboduck_collect/data_collect_sim \
+      --setenv=HOME=$HOME --setenv=MUJOCO_GL=egl bash -c "exec $M/.venv/bin/python scripts/collect.py \
+      --root $M/outputs/datasets/vla_v1_course --holdout 100 --train-max 3000 --workers 4 --worker-gb 2.0 --min-free-gb 2.5 \
+      --templates course >> $M/outputs/course_collect.log 2>&1"
+
+(the frozen worktree `~/roboduck_collect` is at 520e4b1; move it to the commit you want first.)
+
+**Model `vla_train/runs/v2_course_n1000`** (vla_v1 + 1000 course train episodes, 798 k samples, 35 min, 13,608 steps;
+`outputs/phaseG.sh`, log `outputs/phaseG_n1000.log`): offline on all four holdouts within 1 patch 0.881, skill 0.938 (course
+frames 0.860 / 0.926; single / two / ftk 0.95 / 0.93 / 0.94). Closed loop: other templates fine (layout holdout single 20/20,
+two 18/20, ftk 9/20 - kick), but **course 0/40, cross_ramp 0/32** (ideal on the same scenes 33/36).
+
+**Diagnosis**: the robot does cross (true progress past the exit, IMU climb and descent seen), then the ramp stage's
+completion asks the VLA: lock the exit point, turn a full circle, done if no further point. Turning, the ramp comes into view
+BEHIND the robot; the ideal VLA knows it has crossed (privileged path) and says turn_right, but the image is the same as
+looking at the ramp before the crossing (the ramp is symmetric) and the model says go_to the ramp (ideal turn_right ->
+model go_to: 60-106 decisions per episode) -> the confirmation is released and the robot walks back over the ramp until the
+150 s stage timeout. A memoryless VLA cannot resolve this; the stateful executor must.
+
+**Planned fix (not implemented)**: in the executor, remember the odometry position where the IMU saw the climb; after the
+robot is >= 1.2 m from it, ignore VLA points pointing back towards it (+-60 deg), also during the confirmation turn; and
+complete the stage when the robot is >= 1.9 m (straight-line odometry) from the climb point, flat, and the VLA has nothing
+to follow (search turn). Checked offline on 300 oracle crossings: IMU-only completion is NOT safe (false climbs before the
+ramp in ~5-10 %, descent seen in only 147 / 300, ~8 % would complete on the ramp), hence the "nothing to follow" condition
+and keeping lock + confirmation as the main path. Then: closed loop of v2_course_n1000 on the 20 + 20 course holdouts with
+the fix, course + ftk + two_flags oracle gates (regression), resume the collection, final combined training.

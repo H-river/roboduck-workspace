@@ -86,3 +86,6 @@ B1 contract vla_io (+3 tests) | B2 generator wait stage + gen_scenes --check | B
   terminal scope killed: Claude Code + ablation (setsid does not leave the cgroup). No reboot. Found 13:59.
   Lost: ablations_eq no_aug (2500/4000), sel_tg, sel_fk, data_25/50 not run; phase E + F never started.
 - 14:04-15:38 phase E as user service roboduck-phaseE (MemoryMax 11G): final 12,114 steps; offline hit1 0.941, skill 0.973; closed loop model 98/120 vs ideal 100/120; viz; ablations_eq complete. Tests + XL330 F identical. DONE.
+- 20:20 STOPPED SAFELY (user). No services / processes running. Course collection paused at 1214 ledger entries (resume command in
+  OVERNIGHT_REPORT "Intermediate combined model"). v2_course_n1000: course 0/40 in closed loop - model walks back over the ramp
+  during the completion turn (symmetric-view ambiguity); planned executor fix written in the report, not implemented.
