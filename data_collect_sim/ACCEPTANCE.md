@@ -152,7 +152,7 @@ v4_ft 的离线指标在所有切分和模板上都更好，但在闭环里差 5
 |---|---|---|
 | `outputs/vla_demo/v3_final/` | 一条命令的默认运行：4 个模板，每个 2 个布局留出场景（种子 1000000、1000001），8 次闭环加 8 个视频共 125 s | single_flag 2/2，two_flags 2/2，flag_then_kick 1/2（1 次射门方向偏），course 0/2（两次都在过坡段搜索超时） |
 | `outputs/vla_demo/v3_final_course_layout_s1000002/` | course 布局留出 s1000002 | **完整成功**：旗子 → 过坡 → 旗子 → 射门 |
-| `outputs/vla_demo/v3_final_course_appearance_s2000004/` | course 外观留出 s2000004 | **完整成功**：过坡 → 旗子 → 射门 |
+| `outputs/vla_demo/v3_final_course_appearance_s2000004/` | course 外观留出 s2000004 | **完整成功**：旗子 → 过坡 → 射门 |
 
 这两个 course 场景是从验收评估里模型成功的场景中挑的，用来展示完整的 course。course 的真实成功率是 5/40，见 5.1。
 
